@@ -22,6 +22,8 @@ function config({name, project, database, bucket, region, workersDev = true}) {
     name, main: join(server, made.main), workers_dev: workersDev,
     vars: {PROJECT_ID: project, CLOUDLAKE_VERSION: VERSION, ...(region && {REGION: region})},
     assets: {...made.assets, directory: join(server, made.assets.directory)},
+    // Costs nothing until `cloudlake ai` chooses it. Not in wrangler.jsonc: a local server cannot have it without a login.
+    ai: {binding: 'AI'},
   })
   Object.assign(made.d1_databases[0], {database_name: name, database_id: database, migrations_dir: join(server, 'migrations')})
   Object.assign(made.r2_buckets[0], {bucket_name: bucket, ...(jurisdiction(region) && {jurisdiction: region})})

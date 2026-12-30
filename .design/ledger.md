@@ -35,6 +35,11 @@
 | `Log` (`DataTable` at `--dense` from 1280 px, two lines per request below that; filters are Input and `Pick`, and stay in sight with the heads) | own composition of the kit | no | 2026-12-29 |
 | Sign-in, "Continue as …" (the title, one button, a link to the form), setup and problem pages | plain CSS after Card, Field, Input and Button | yes | 2026-12-29 |
 
+## The Studio plugin `@cloudlake/ai`
+- Base system: the Studio's own `@sanity/ui` and `@sanity/icons`, nothing of ours: it is a guest in somebody's Studio and has to follow its theme.
+- One sparkles button in the row of a field's own buttons, only on text fields (`Menu` of Studio's field actions). Everything else is in one Dialog: Instructions (TextInput, focused), then proposals (ghost Buttons over the full width), a draft (Card) or each changed paragraph as Now and New. One filled button, "Insert" or "Replace". No colours, sizes or motion of its own.
+- 2026-12-30, one critic with the running code instead of the full council (the look is Studio's): fixed proposals that did not look like buttons and had no visible focus, focus on the close button, focus lost after closing, an empty gap without instructions. Not seen again by the critic; covered by browser tests.
+
 ## The example website: "Plain"
 - Base system: other: plain CSS with custom properties, chosen 2026-12-27 because the server's pages run under a strict content security policy without a framework, and the example site is server-made HTML
 - Direction: "Plain", chosen by the owner on 2026-12-27 out of three mockups (Plain, Journal, Night chart). It replaces Hallmark's theme "Editorial" with condensed Bricolage Grotesque, which the owner rejected as unprofessional. Do not bring that back.

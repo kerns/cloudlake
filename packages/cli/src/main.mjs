@@ -17,6 +17,7 @@ const COMMANDS = {
   people: [manage('people'), 'who may sign in', 'Every day'],
   keys: [manage('keys'), 'API tokens', 'Every day'],
   webhooks: [() => import('./webhooks.mjs'), 'messages to a website when content changes', 'Every day'],
+  ai: [() => import('./ai.mjs'), 'which model writes for editors, and how much it is used', 'Look after'],
   update: [manage('update'), 'to the version of this package', 'Look after'],
   domain: [manage('domain'), 'an address of your own', 'Look after'],
   export: [() => import('./dataset.mjs').then(({save}) => save), 'saves a dataset in a file', 'Look after'],
@@ -24,7 +25,7 @@ const COMMANDS = {
 }
 // What people try first, coming from other tools.
 const ALSO = {
-  new: 'create', init: 'create', setup: 'create', ls: 'list', dashboard: 'open', login: 'open', logs: 'log', tail: 'log', users: 'people', members: 'people', invite: 'people',
+  new: 'create', init: 'create', setup: 'create', ls: 'list', dashboard: 'open', login: 'open', logs: 'log', llm: 'ai', model: 'ai', tail: 'log', users: 'people', members: 'people', invite: 'people',
   tokens: 'keys', token: 'keys', key: 'keys', hooks: 'webhooks', webhook: 'webhooks', hook: 'webhooks', upgrade: 'update', deploy: 'studio', domains: 'domain', backup: 'export', rm: 'remove', delete: 'remove', move: 'import', restore: 'import',
 }
 const GLOBAL = {

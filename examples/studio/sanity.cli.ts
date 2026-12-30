@@ -10,8 +10,8 @@ export default defineCliConfig({
   },
   deployment: {autoUpdates: false},
   vite: {
-    // The local file: plugin and Studio must share the same client error classes.
-    resolve: {dedupe: ['@sanity/client']},
+    // The plugins come from this checkout, outside this folder: they share the packages installed here.
+    resolve: {dedupe: ['@sanity/client', '@sanity/icons', '@sanity/ui', 'react', 'sanity']},
     plugins: [cloudlakeTasks(url)],
     build: {license: {fileName: 'cloudlake-licenses.json'}},
   },

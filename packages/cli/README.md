@@ -5,6 +5,7 @@ Sets up and looks after Cloudlake, a content backend for Sanity Studio and `@san
 ```sh
 npx cloudlake create     # a new one, step by step
 npx cloudlake open       # its dashboard, signed in
+npx cloudlake studio     # a Studio, with a media browser and AI if you like
 npx cloudlake --help     # everything else
 ```
 

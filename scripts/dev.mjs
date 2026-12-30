@@ -47,9 +47,13 @@ const state = join(dir, 'state')
 const migrated = spawnSync(wrangler, ['d1', 'migrations', 'apply', 'DB', '--local', '--persist-to', state], {cwd: backend, env, encoding: 'utf8'})
 if (migrated.status !== 0) throw new Error(migrated.stdout + migrated.stderr)
 
+// AI, unless .dev.vars has AI_SETTINGS and AI_KEY of your own: a stand-in that the tests start.
+const own = /^AI_SETTINGS=/m.test(readFileSync(join(backend, '.dev.vars'), 'utf8'))
+const standIn = JSON.stringify({provider: 'openai', model: 'stand-in', url: 'http://127.0.0.1:8798', limit: 1000})
+
 const worker = spawn(
   wrangler,
-  ['dev', '--local', '--local-protocol', 'https', '--port', String(inner), '--persist-to', state, '--show-interactive-dev-session=false'],
+  ['dev', '--local', '--local-protocol', 'https', '--port', String(inner), '--persist-to', state, '--show-interactive-dev-session=false', ...(own ? [] : ['--var', `AI_SETTINGS:${standIn}`, '--var', 'AI_KEY:local-only'])],
   {cwd: backend, env, stdio: ['ignore', 'inherit', 'inherit']},
 )
 worker.on('exit', (code) => process.exit(code ?? 1))

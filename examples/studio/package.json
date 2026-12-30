@@ -10,6 +10,7 @@
     "build": "sanity build"
   },
   "dependencies": {
+    "@cloudlake/ai": "file:../../packages/studio-ai",
     "@cloudlake/studio": "file:../../packages/studio-plugin",
     "@sanity/client": "8.18.0",
     "@sanity/vision": "7.1.0",

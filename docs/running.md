@@ -76,6 +76,34 @@ else stays inside what the plan includes. Prices as of December 2026:
 - Cloudflare can stop at a
   [spending limit](https://developers.cloudflare.com/workers/platform/spend-management/) you set.
 
+## AI
+
+Off until an administrator chooses a model. `npx cloudlake ai` asks for it, checks the key with the provider, keeps both as secrets of the Worker,
+and tries it once. Run it again to see what is used.
+
+```sh
+npx cloudlake ai                              # sets it up, later shows how much it is used
+npx cloudlake ai --model claude-haiku-5-5     # another model, with the key that is there
+npx cloudlake ai --limit 1000                 # requests a day (UTC) for all editors together; 500 when left out
+npx cloudlake ai off                          # deletes the key
+```
+
+| | Key | Who bills |
+| --- | --- | --- |
+| Anthropic, `claude-sonnet-5-5` recommended | yours | Anthropic |
+| OpenAI, such as `gpt-6-luna` | yours | OpenAI |
+| Cloudflare Workers AI, such as Gemma 4 | none | Cloudflare, after 10,000 free Neurons a day |
+
+- The menu in the Studio is a plugin: [@cloudlake/ai](../packages/studio-ai/README.md). Without it editors see nothing of AI.
+- Only editors and administrators can use it. The server never writes to a dataset for it: it returns a proposal, and the Studio
+  saves what the editor accepts, with that person's rights.
+- **The text of the document goes to the provider**, and the picture for an alternative text, each time an editor asks. Leave a field out
+  with `options: {ai: false}`. The log has the request, not the text.
+- The limit bounds your bill: each request counts, whether or not the answer is used, and takes at most 200,000 characters. A long text
+  takes several. Set a spending limit at the provider too.
+- `--url` sends requests to a gateway that speaks the provider's API. A key is only ever sent to the address it was given for.
+- Text in a document can try to steer the model. It has no tools and sees nothing but that document, and a person reads the proposal; so the worst it can do is a bad proposal.
+
 ## The log
 
 What the server was asked and what it did, as it happens: queries, changes, pictures, sign-ins, and the webhooks it sent.

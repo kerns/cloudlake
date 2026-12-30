@@ -10,10 +10,11 @@ Not published: nothing is on npm, the repository is private, and no Cloudlake of
 | --- | --- |
 | GROQ test suite, inside a Durable Object | 10,578 of 10,578 |
 | Random questions, with and without SQL narrowing | no difference in 20,000 per run |
-| Unit and API tests, local | 193 pass; 24 image tests need a deployed copy (DECISIONS 16) |
-| Browser tests, local | 32 of 32 |
+| Unit and API tests, local | 215 pass; 24 image tests need a deployed copy (DECISIONS 16) |
+| Browser tests, local | 38 of 38 |
 | Unit, API and image tests against Cloudflare, 30 December | 203 pass, 14 skipped: they need a receiver on the same computer or a second address |
 | Browser tests against Cloudflare, 30 December | 31 pass, 1 skipped: it needs a second address for the Studio |
+| AI with a real model (Gemma 4 on Workers AI), 30 December | proposals, drafts, edits, a picture and a text of 9,400 characters, in a new Studio at Cloudflare |
 | All local tests on Linux, by the GitHub workflow | pass |
 | The packed packages in an empty folder | install, bundle, `create` and `remove` |
 | `packages/server` alone in a folder | installs and bundles |
@@ -21,7 +22,7 @@ Not published: nothing is on npm, the repository is private, and no Cloudlake of
 Speed with 10,000 documents: `tests/engine/results/bench-local.json` and `bench-deployed.json`.
 
 Beside the basics: live preview, scheduled documents, releases, the Live Content API, comments and tasks (DECISIONS 26 to 34), webhooks (41 to 46),
-the dashboard at `/admin` (47 to 57), the live log (50 to 52), the command line (58 to 64, 68 to 70), moving content in both directions.
+the dashboard at `/admin` (47 to 57), the live log (50 to 52), the command line (58 to 64, 68 to 70), AI for text fields and the choice of plugins (74 to 77), moving content in both directions.
 
 Times measured on Cloudflare: typing shows in the preview after 0.1 to 0.4 seconds; a scheduled post comes out 0.1 to 0.3 seconds after its time; a webhook
 arrives mostly 2.7 seconds after the edit, and 200 documents saved at once were all sent within 10; a line of the log shows 1.7 seconds after the last request.
@@ -36,12 +37,14 @@ documents for a visitor takes 0.29 s when it is new and 13 ms when it is cached.
 - Nobody gets an email when they are mentioned or given a task.
 - Next.js Cache Components: with next-sanity's default action an open page does not change after publishing. The action in docs/connecting.md does it.
 - Not in the dashboard yet: passkeys, backups, bringing back a deleted dataset.
+- The AI menu uses `document.unstable_fieldActions` of Studio; look at it with every new version. Its browser tests would notice.
 - The example Studio has Vision, with its AI buttons off because they need Sanity's service.
 - Document history does not list "scheduled" as an event of the document; the release's own activity list does.
 - For about 90 seconds after a deploy some requests still reach the old version. Wait before testing.
 
 ## Not tried
 
+- AI with Anthropic and OpenAI themselves: the requests follow their documentation, and OpenAI's form is tested against a stand-in. `cloudlake ai` tries the model when it is chosen.
 - Windows, and the command line on Linux; signing in to Cloudflare for the first time; an account without the paid plan, R2 or a workers.dev name.
 - The copied prompt in a coding agent.
 - The Deploy to Cloudflare button itself: it needs a public repository. That `packages/server` installs and bundles alone was checked.
@@ -65,7 +68,7 @@ documents for a visitor takes 0.29 s when it is new and 13 ms when it is cached.
 
 ## Next
 
-1. Email for invitations and forgotten passwords.
+1. Email for invitations and forgotten passwords. It needs a domain at Cloudflare.
 2. Backups that run by themselves, and going back to an earlier moment.
 3. Answers from the cache for queries with a token.
 4. Remove unused originals from R2, once no old version needs them.

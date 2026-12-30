@@ -1,0 +1,20 @@
+{
+  "name": "@cloudlake/ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Optional AI for Sanity Studio on a Cloudlake: titles, alternative texts, drafts and edits, with a model and key of your own.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {"types": "./index.d.ts", "import": "./index.js"}
+  },
+  "files": ["index.js", "index.d.ts", "text.js"],
+  "dependencies": {
+    "@sanity/icons": "^5.4.1",
+    "@sanity/ui": "^4.4.17"
+  },
+  "peerDependencies": {
+    "react": "^19.2.2",
+    "sanity": "^7.1.0"
+  }
+}

@@ -14,6 +14,11 @@ client and opens Cloudlake project settings. Its optional Vite hook enables
 Tasks in production builds of Studio 7.1.0. Remove that hook and the tasks
 option in sanity.config.ts to run without the workaround.
 
+If you chose them, `sanity.config.ts` also has a media browser (`sanity-plugin-media`)
+and an AI menu for text fields (`@cloudlake/ai`). Both are ordinary plugins: take
+the line and the import out to be without. `npx cloudlake ai` chooses the model.
+`options: {ai: false}` on a field keeps it out of AI.
+
 ## Move to Sanity
 
 Open **Datasets → Export** in the Cloudlake dashboard. Use the archive with
@@ -23,7 +28,7 @@ Verify drafts, references, original files and permissions before switching.
 
 Set your Sanity project ID and dataset in both config files. Remove the
 Cloudlake spread, Vite hook and imports, clear SANITY_STUDIO_CLOUDLAKE_URL
-and run `npm uninstall @cloudlake/studio`. Remove the unused local plugin
+and run `npm uninstall @cloudlake/studio @cloudlake/ai`; the AI menu works on a Cloudlake only. Remove the unused local plugin
 archive and rebuild. Keep your schema.
 
 The starter files and plugin are MIT-licensed. Keep LICENSE. Installed

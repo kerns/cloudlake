@@ -13,6 +13,7 @@ They do not certify legal compliance.
 | `cloudlake` tarball | Its notices, starter licence and notice supplements |
 | Dashboard | `/ui/dashboard/LICENSES.md` and both OFL files in `/ui/fonts/` |
 | @cloudlake/studio | Plugin README, MIT licence and original source. Studio and its client are peer dependencies installed separately. |
+| @cloudlake/ai | Plugin README, MIT licence and original source. It installs `@sanity/ui` and `@sanity/icons` (MIT) from npm. |
 | Studio built through Cloudlake | `cloudlake-notices.txt`, the Vite inventory, required source and rebuild materials. An HTTP Link header points to the text file. |
 | Example website | `/cloudlake-notices.txt`, `/fonts/inter-OFL.txt` and applicable component source |
 | Connector or starter copied into another repository | Keep the connector header and starter LICENSE. Include the notice again with a minified bundle if the bundler strips it. |
@@ -65,7 +66,7 @@ npm test -- types unit
   notices without compiling them. Recheck the upstream copies in
   `packages/server/engine/licenses/` against the pinned revisions in the inventory when
   changing versions. Keep the Liberty and port notices separately.
-- Inspect the actual `npm pack` tarball of each package and its file list. The three share one version
+- Inspect the actual `npm pack` tarball of each package and its file list. The four share one version
   and are released together, server first. Record the source
   revision, checksum and installed versions for each release. Provide a
   matching public source archive and stable link before public distribution.

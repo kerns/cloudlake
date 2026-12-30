@@ -64,7 +64,7 @@ export const status = {
     const up = own || (await pings(lake.workersUrl))
     const {project} = await connection()
     const base = `/v1/projects/${project}`
-    const [people, all, day] = up ? await Promise.all([call(`${base}/members`), call('/v1/datasets'), call(`${base}/log/summary`)]) : []
+    const [people, all, day, ai] = up ? await Promise.all([call(`${base}/members`), call('/v1/datasets'), call(`${base}/log/summary`), call(`${base}/ai`).catch(() => undefined)]) : []
     // Comments of the Studio have one of their own, which nobody has to look after.
     const datasets = all?.filter(({name}) => !all.some((one) => name === `${one.name}-comments`))
     const count = (key) => day?.hours.reduce((all, one) => all + one[key], 0) ?? 0
@@ -76,7 +76,7 @@ export const status = {
       !lake.studio && `No Studio at Cloudflare. If you have none elsewhere: npx cloudlake studio -c ${lake.name}`,
       people?.length === 1 && `Only you can sign in: npx cloudlake people add -c ${lake.name}`,
     ].filter(Boolean)
-    answer({...shown(lake), answers: up, address: own ? 'ready' : 'on its way', ms, people: people?.length, datasets: datasets?.map(({name, aclMode}) => ({name, aclMode})), lastDay: {requests, failed}, next}, `${table([
+    answer({...shown(lake), answers: up, address: own ? 'ready' : 'on its way', ms, people: people?.length, datasets: datasets?.map(({name, aclMode}) => ({name, aclMode})), lastDay: {requests, failed}, ai: ai?.provider ? {provider: ai.provider, model: ai.model} : null, next}, `${table([
       [dim('Address'), `${lake.url}  ${own ? green(`answers in ${ms} ms`) : up ? yellow('on its way: the certificate can take a while') : red('does not answer')}`],
       ...(lake.url === lake.workersUrl ? [] : [[dim('Also at'), lake.workersUrl]]),
       [dim('Studio'), lake.studio?.url ?? 'none at Cloudflare'],
@@ -87,6 +87,7 @@ export const status = {
         [dim('Datasets'), datasets.map(({name, aclMode}) => `${name} (${aclMode})`).join(', ')],
         [dim('People'), String(people.length)],
         [dim('Last day'), `${some(requests, 'request')}, ${failed ? red(`${failed} failed`) : 'none failed'}`],
+        [dim('AI'), ai?.provider ? `${ai.model}, ${ai.days.find((one) => one.day === new Date().toISOString().slice(0, 10))?.requests ?? 0} of ${ai.limit} requests today` : `not set up${ai ? `: npx cloudlake ai -c ${lake.name}` : ''}`],
       ] : []),
     ])}${next.length ? `\n\n${bold('Next')}\n${next.map((one) => `  ${one}`).join('\n')}` : ''}`)
   },

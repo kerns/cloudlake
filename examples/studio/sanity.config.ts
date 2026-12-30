@@ -1,3 +1,4 @@
+import {ai} from '@cloudlake/ai'
 import {cloudlake} from '@cloudlake/studio'
 import {visionTool} from '@sanity/vision'
 import {defineConfig} from 'sanity'
@@ -41,7 +42,7 @@ export default defineConfig({
   projectId: '',
   ...cloudlake({url, tasks: process.env.NODE_ENV === 'production'}),
   plugins: [
-    structureTool(), ...(site ? [preview(site)] : []), media(),
+    structureTool(), ...(site ? [preview(site)] : []), media(), ai(),
     // Its AI buttons would need Sanity's own service.
     visionTool({defaultDataset: dataset, defaultApiVersion: '2025-02-19', ai: false}),
   ],

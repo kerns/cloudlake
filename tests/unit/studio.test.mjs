@@ -2,17 +2,19 @@ import {existsSync, mkdtempSync, readFileSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {afterEach, expect, it, vi} from 'vitest'
+import {state} from '../../packages/cli/src/ai.mjs'
 import {connect} from '../../packages/server/connect/cloudlake.mjs'
-import {complete, run} from '../../packages/cli/src/studio.mjs'
+import {complete, run, withPlugins} from '../../packages/cli/src/studio.mjs'
 import {installPackages} from '../../packages/server/install.mjs'
 import {deployStudio} from '../../packages/cli/src/deploy.mjs'
 
 vi.mock('../../packages/cli/src/lakes.mjs', () => ({
   pick: async () => ({name: 'notes', url: 'https://notes.example.com'}),
 }))
+vi.mock('../../packages/cli/src/ai.mjs', () => ({state: vi.fn(async () => ({provider: null})), setUp: vi.fn()}))
 vi.mock('../../packages/server/install.mjs', () => ({installPackages: vi.fn(() => ({ok: true}))}))
 vi.mock('../../packages/cli/src/manage.mjs', () => ({allow: vi.fn()}))
-vi.mock('../../packages/cli/src/deploy.mjs', () => ({deployStudio: vi.fn()}))
+vi.mock('../../packages/cli/src/deploy.mjs', () => ({VERSION: '0.1.0', deployStudio: vi.fn()}))
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -23,7 +25,7 @@ it('creates an independent npm project without building or uploading it', async 
   const folder = mkdtempSync(join(tmpdir(), 'studio-test-'))
   const log = vi.spyOn(console, 'log').mockImplementation(() => {})
   try {
-    await run({values: {new: true}, positionals: [folder]})
+    await run({values: {new: true, plugin: []}, positionals: [folder]})
     const pkg = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'))
     expect(pkg.dependencies.sanity).toMatch(/^\^?\d/)
     expect(pkg.dependencies['@cloudlake/studio']).toMatch(/^file:cloudlake-studio-.*\.tgz$/)
@@ -39,6 +41,33 @@ it('creates an independent npm project without building or uploading it', async 
     rmSync(folder, {recursive: true, force: true})
   }
 })
+
+it('puts the plugins in that were chosen, and nothing of the others', async () => {
+  vi.spyOn(console, 'log').mockImplementation(() => {})
+  const made = async (values, model) => {
+    const folder = mkdtempSync(join(tmpdir(), 'studio-test-'))
+    state.mockResolvedValue({provider: model ?? null})
+    try {
+      await run({values: {new: true, plugin: [], ...values}, positionals: [folder]})
+      const {dependencies} = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'))
+      const config = readFileSync(join(folder, 'sanity.config.ts'), 'utf8')
+      expect(Boolean(dependencies['@cloudlake/ai'])).toBe(config.includes("import {ai} from '@cloudlake/ai'"))
+      expect(Boolean(dependencies['sanity-plugin-media'])).toBe(config.includes("import {media} from 'sanity-plugin-media'"))
+      if (dependencies['@cloudlake/ai']) expect(existsSync(join(folder, dependencies['@cloudlake/ai'].slice(5)))).toBe(true)
+      return /plugins: \[(.*)\]/.exec(config)[1]
+    } finally {
+      rmSync(folder, {recursive: true, force: true})
+    }
+  }
+  const [head, tail] = ['structureTool(), ', 'visionTool({ai: false})']
+  // Without a terminal: AI only where it works already.
+  expect(await made({})).toBe(`${head}media(), ${tail}`)
+  expect(await made({}, 'openai')).toBe(`${head}media(), ai(), ${tail}`)
+  expect(await made({plugins: 'ai, media'})).toBe(`${head}media(), ai(), ${tail}`)
+  expect(await made({plugins: 'none'}, 'openai')).toBe(head + tail)
+  await expect(made({plugins: 'media,i18n'})).rejects.toThrow('There is no plugin "i18n"')
+  expect(() => withPlugins('plugins: []', ['ai'])).toThrow('The starter has changed')
+}, 60_000)
 
 it('only passes settings to the client and never takes ownership of Studio links', () => {
   const listen = vi.fn()

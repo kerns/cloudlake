@@ -20,6 +20,9 @@ first time. Browser tests need `npx playwright install chromium`. The image
 tests run against a deployed copy only, because Cloudflare's local stand-in
 does not crop.
 
+The local server has AI switched on with a stand-in that only the tests start. For a real model, put `AI_SETTINGS` and `AI_KEY` in
+`packages/server/.dev.vars`; Workers AI runs at Cloudflare only.
+
 To use this checkout from other folders, link it once: `npm link` in `packages/cli`. Then `npx cloudlake` works everywhere on this
 computer and always runs the code as it is here. `npm unlink -g cloudlake` takes it away.
 
@@ -30,6 +33,7 @@ computer and always runs the code as it is here. `npm unlink -g cloudlake` takes
 | `packages/server` | `@cloudlake/server`: everything that runs at Cloudflare. It does not use the command line. |
 | `packages/cli` | `cloudlake`: sets a server up at Cloudflare and looks after it. Depends on exactly its own version of the server. |
 | `packages/studio-plugin` | `@cloudlake/studio`: goes into somebody's Studio. Depends on neither. `npm pack ./packages/studio-plugin` makes an archive. |
+| `packages/studio-ai` | `@cloudlake/ai`: the AI menu for a Studio. `text.js` has no interface and its own unit tests. |
 
 | In the server | |
 | --- | --- |
@@ -52,7 +56,7 @@ computer and always runs the code as it is here. `npm unlink -g cloudlake` takes
 
 ## Versions
 
-The three packages always have the same version, also in the command line's dependency on
+The four packages always have the same version, also in the command line's dependency on
 the server and in the starter's on the plugin. Before sharing a build, run the
 [licence and packaging checks](licensing.md); they check that too.
 

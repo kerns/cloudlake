@@ -212,3 +212,17 @@ Newest last. Each entry says what was chosen and why.
     instead of 218). The examples have their own lockfiles, as a website of one's own would. They still take the plugin and the notices from this checkout.
 73. **A fork of Sanity Studio, should there ever be one, is a repository of its own** beside this one: it has to follow another project's history and
     build. Whatever works in the plugin stays in the plugin (decision 65).
+74. **AI is a plugin of our own, `@cloudlake/ai`, with one endpoint of our own.** Sanity's AI Assist talks to a hosted service and a schema store that are
+    not public, so answering it would mean copying an interface that can change any day. Ours asks for what editors use most: proposals, alternative
+    texts, drafts and edits. It does not fill whole documents, make pictures or keep saved instructions.
+    Rejected: intercepting the requests of Sanity's plugin. It costs several times as much, and breaks silently.
+75. **The model proposes, the editor decides.** The endpoint `POST /ai/write/<dataset>` never writes. It returns text, checked for its form, and the Studio saves
+    it as an edit of the person. So there is no second way into the content, and a document that tries to steer the model reaches nobody but its editor.
+    Rich text goes out and comes back span by span: formatting, links and custom blocks cannot be lost, because they are never sent.
+    Long text goes in parts of 6,000 characters. A span or field that somebody changed in the meantime is left alone, and the editor is told.
+76. **The model and the key are secrets of the Worker** (`AI_SETTINGS`, `AI_KEY`), set by `npx cloudlake ai`, not a form in the dashboard: an administrator of the
+    content need not be the one who pays, and a key in D1 would be in every backup. They are two, so that the model can change without typing the key again.
+    A key stays with the address it was given for. A daily limit counts before the provider is asked, so many requests at once cannot pass it.
+    Every change carries a new mark, because copies of a Worker learn of it one after another: the command line waits until several answers in a row show it.
+77. **A new Studio offers a media browser and AI, both ticked.** Without the first, images can be uploaded and picked but not looked after. Without a terminal AI is
+    added only when a model is set up. Translation is left to the plugins that exist: they work in the Studio and need nothing of the server.

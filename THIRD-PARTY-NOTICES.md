@@ -9,7 +9,7 @@ explains where the generated notices go and which questions remain open.
 | --- | --- |
 | `@cloudlake/server`: engine, Worker, dashboard, fonts | [packages/server](packages/server/THIRD-PARTY-NOTICES.md) |
 | `cloudlake`: the command line and the Studio it prepares | [packages/cli](packages/cli/THIRD-PARTY-NOTICES.md) |
-| `@cloudlake/studio`: the plugin | Contains only Cloudlake's own code |
+| `@cloudlake/studio` and `@cloudlake/ai`: the plugins | Contain only Cloudlake's own code |
 
 ## Examples
 

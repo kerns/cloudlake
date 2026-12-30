@@ -12,7 +12,15 @@ coding agent. What follows is the same by hand. One setting decides: with the ad
 New projects created with `npx cloudlake studio --new` install the
 official Studio and the separate `@cloudlake/studio` plugin. The checkout
 packs the plugin locally. Keep the generated .tgz and lockfile together.
-With the private core tarball, pass `--plugin /path/to/cloudlake-studio-0.1.0.tgz`.
+With the private core tarball, pass `--plugin /path/to/cloudlake-studio-0.1.0.tgz`, and the same for `cloudlake-ai` if you want AI.
+
+It offers two more plugins. `--plugins media,ai` chooses them without a question, `--plugins none` leaves them out:
+
+- **Media browser**, [sanity-plugin-media](https://www.npmjs.com/package/sanity-plugin-media): all images and files in one place, with tags and search. Without it,
+  images are uploaded and picked in the field where they are used.
+- **AI**, [@cloudlake/ai](../packages/studio-ai/README.md): proposals for titles, alternative texts, drafts and edits. It needs a [model](running.md#ai).
+
+For anything else, such as several languages, install the plugin you know from Sanity. One that needs Sanity's own servers will not work.
 
 For an existing Studio, `connect` leaves dependencies and source under your
 control. From the Cloudlake checkout run `npm pack ./packages/studio-plugin`. In your

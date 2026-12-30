@@ -28,7 +28,7 @@ for (const [, name, version] of read('packages/server/engine/Cargo.lock').matchA
   assert(rust.includes('/' + name + '-' + version + '.crate'), 'Regenerate notices for ' + name)
 }
 const licence = read('LICENSE').trim()
-for (const folder of ['packages/server', 'packages/cli', 'packages/cli/starter', 'packages/studio-plugin']) assert.equal(read(join(folder, 'LICENSE')).trim(), licence, folder)
+for (const folder of ['packages/server', 'packages/cli', 'packages/cli/starter', 'packages/studio-plugin', 'packages/studio-ai']) assert.equal(read(join(folder, 'LICENSE')).trim(), licence, folder)
 contains('packages/server/connect/cloudlake.mjs', [licence])
 
 /** What npm would publish of one package. */
@@ -46,6 +46,8 @@ const needs = ({name, paths}, wanted) => {
 
 const plugin = pack('packages/studio-plugin')
 assert.deepEqual(plugin.paths.toSorted(), ['LICENSE', 'README.md', 'index.d.ts', 'index.js', 'package.json', 'vite.d.ts', 'vite.js'])
+const ai = pack('packages/studio-ai')
+assert.deepEqual(ai.paths.toSorted(), ['LICENSE', 'README.md', 'index.d.ts', 'index.js', 'package.json', 'text.js'])
 const server = pack('packages/server')
 needs(server, ['LICENSE', 'README.md', 'THIRD-PARTY-NOTICES.md', 'wrangler.jsonc', 'connect/cloudlake.mjs', 'engine/LICENSES.txt', 'engine/Cargo.lock',
   'engine/vendor/LICENSE', 'engine/vendor/liberty-mutate/THIRD-PARTY-NOTICES', 'engine/vendor/liberty-mutate/AUTHORS',
@@ -59,12 +61,13 @@ for (const {json} of [server, cli]) {
 }
 for (const path of cli.paths) assert(!/^starter\/.*\.(js|wasm|html)$|tasks-address\./.test(path), 'Unexpected Studio artefact: ' + path)
 
-// The three packages are one release: the command line puts exactly its own server online.
+// The four packages are one release: the command line puts exactly its own server online.
 assert.equal(server.version, cli.version)
 assert.equal(plugin.version, cli.version)
+assert.equal(ai.version, cli.version)
 assert.equal(JSON.parse(read('package.json')).version, cli.version)
 assert.equal(cli.json.dependencies[server.name], cli.version)
 assert.equal(JSON.parse(read('packages/cli/starter/package.json')).dependencies[plugin.name], cli.version)
 
-console.log('Notice checks passed for', inventory.length, 'Studio entries;', server.paths.length, 'files in', server.name + ',', cli.paths.length, 'in', cli.name + ',', plugin.paths.length, 'in', plugin.name + '.')
+console.log('Notice checks passed for', inventory.length, 'Studio entries;', server.paths.length, 'files in', server.name + ',', cli.paths.length, 'in', cli.name + ',', plugin.paths.length, 'in', plugin.name + ',', ai.paths.length, 'in', ai.name + '.')
 console.log('Open review: Stega source availability, ExifReader relinking, attribution and service terms. See docs/licensing.md.')

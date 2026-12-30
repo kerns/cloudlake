@@ -49,6 +49,11 @@ export async function choose(message, options, {flag, start} = {}) {
   must(flag)
   return kept(await clack.select({message, options: options.map(([value, label, hint]) => ({value, label, hint})), initialValue: start}))
 }
+/** Any number of them; `start` has those that are ticked already. */
+export async function several(message, options, {flag, start = []} = {}) {
+  must(flag)
+  return kept(await clack.multiselect({message, options: options.map(([value, label, hint]) => ({value, label, hint})), initialValues: start, required: false}))
+}
 export async function sure(message, {flag = '--yes', start = true} = {}) {
   if (mode.yes) return true
   must(flag)

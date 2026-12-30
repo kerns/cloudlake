@@ -11,6 +11,11 @@ export interface Env {
   /** Uploaded originals and exports. */
   MEDIA: R2Bucket
   IMAGES: ImagesBinding
+  /** Which language model writes for editors: see ai.ts. A Worker secret, as is its key; only there when AI is set up. */
+  AI_SETTINGS?: string
+  AI_KEY?: string
+  /** Workers AI. The command line adds it to every server it puts online; used only when chosen. */
+  AI?: {run(model: string, input: Record<string, unknown>): Promise<Record<string, any>>}
   /** The project this Worker serves when the host name does not say. */
   PROJECT_ID: string
   /** Where datasets are kept, see region.ts. Never change it on a server with content. */

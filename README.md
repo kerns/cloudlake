@@ -75,13 +75,14 @@ at a time.
 - A dashboard for people, CORS origins, webhooks, API tokens, datasets and a live log
 - A live log of what was asked, changed and sent, in the dashboard and the terminal
 - Webhooks, with Sanity's filters, headers and signatures
-- Images with size, crop, hotspot, format and quality; files; `sanity-plugin-media`
+- Images with size, crop, hotspot, format and quality; files; the media browser `sanity-plugin-media`
+- AI, if you want it: proposals for titles, summaries, alternative texts and drafts, with a model and key of your own
 - GROQ: all 10,578 cases of the public GROQ test suite pass
 - Administrators, editors, viewers, API tokens, public and private datasets
 - Import and export in Sanity's standard format
 
 **What does not:** GraphQL, Functions, content variants, Media Library, Canvas, Sanity's own Dashboard,
-AI features, email, signing in with Google, GitHub or SAML, custom roles, and several projects on one
+Sanity's own AI (Assist, Agent Actions), email, signing in with Google, GitHub or SAML, custom roles, and several projects on one
 server (make several servers). The Studio is told these are off, or gets a clear error.
 
 ## Set up
@@ -112,8 +113,12 @@ exists. If it stops half-way, run it again.
 | --- | --- |
 | Connect a website or Studio you have | `npx cloudlake connect ../my-site` |
 | Install the official Studio locally in a separate folder | `npx cloudlake studio --new` |
+| Choose the model for AI in the Studio | `npx cloudlake ai` |
 | Optionally publish your Studio to your account | `npx cloudlake studio ./my-studio --deploy` |
 | Import a dataset archive | `npx cloudlake import backup.tar.gz staging` |
+
+A new Studio offers two plugins, both recommended and both optional: a media browser and AI. Others go into its
+`sanity.config.ts`, as in every Studio.
 
 `connect` puts the address in the folder's settings and gives you a prompt for your coding agent, which changes
 the code. The dashboard has the same prompt under **Connect**.
@@ -209,10 +214,10 @@ Only move a project you are entitled to move, and check your agreement with Sani
 
 ## Compatibility and service terms
 
-We maintain three packages. `cloudlake` is the CLI, `@cloudlake/server` the backend
-and dashboard it puts online. `@cloudlake/studio` is a removable configuration plugin.
+We maintain four packages. `cloudlake` is the CLI, `@cloudlake/server` the backend
+and dashboard it puts online. `@cloudlake/studio` is a removable configuration plugin, `@cloudlake/ai` an optional one for AI.
 None ships a copy of Studio. Running `studio --new` installs the official `sanity` package
-from npm and the plugin into your own project. You choose where to host it.
+from npm and the plugins into your own project. You choose where to host it.
 
 The plugin directs **Manage project**, **Invite members** and **Add CORS
 origin** clicks to your Cloudlake dashboard. The starter also enables a

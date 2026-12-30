@@ -1,4 +1,5 @@
 import {WorkerEntrypoint} from 'cloudflare:workers'
+import * as ai from './ai'
 import {upload} from './assets'
 import {fetchSession, login, loginForm, providers, whoseCode} from './auth/login'
 import {PRIVATE, dashboardPage} from './auth/pages'
@@ -52,6 +53,8 @@ const ROUTES: [Method | Method[], string, Handler][] = [
   ['DELETE', '/collaboration/comments/:id/reactions/:name', comments.removeReaction],
   ['POST', '/comments/:dataset/setup', control.setUpAddon],
   ['POST', '/assets/:kind(images|files)/:dataset', upload],
+  ['POST', '/ai/write/:dataset', ai.write],
+  ['GET', '/projects/:project/ai', ai.status],
 
   ['GET', '/auth/providers', providers],
   ['GET', '/auth/login', loginForm],
