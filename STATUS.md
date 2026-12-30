@@ -12,7 +12,9 @@ Not published: nothing is on npm, the repository is private, and no Cloudlake of
 | Random questions, with and without SQL narrowing | no difference in 20,000 per run |
 | Unit and API tests, local | 193 pass; 24 image tests need a deployed copy (DECISIONS 16) |
 | Browser tests, local | 32 of 32 |
-| The same tests against a deployed copy | unit and API 194 pass, 12 skipped as they need a receiver on the same computer; browser 30 pass, 1 skipped. Before the Studio plugin, the Export window, the menu of Cloudlakes and the split into packages |
+| Unit, API and image tests against Cloudflare, 30 December | 203 pass, 14 skipped: they need a receiver on the same computer or a second address |
+| Browser tests against Cloudflare, 30 December | 31 pass, 1 skipped: it needs a second address for the Studio |
+| All local tests on Linux, by the GitHub workflow | pass |
 | The packed packages in an empty folder | install, bundle, `create` and `remove` |
 | `packages/server` alone in a folder | installs and bundles |
 
@@ -23,6 +25,9 @@ the dashboard at `/admin` (47 to 57), the live log (50 to 52), the command line 
 
 Times measured on Cloudflare: typing shows in the preview after 0.1 to 0.4 seconds; a scheduled post comes out 0.1 to 0.3 seconds after its time; a webhook
 arrives mostly 2.7 seconds after the edit, and 200 documents saved at once were all sent within 10; a line of the log shows 1.7 seconds after the last request.
+
+Images on Cloudflare, asked from one Mac: a new crop takes 0.22 s (median), the same one again 13 ms from the cache. A list out of 10,000
+documents for a visitor takes 0.29 s when it is new and 13 ms when it is cached.
 
 ## Things to know
 

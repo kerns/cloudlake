@@ -20,6 +20,9 @@ first time. Browser tests need `npx playwright install chromium`. The image
 tests run against a deployed copy only, because Cloudflare's local stand-in
 does not crop.
 
+To use this checkout from other folders, link it once: `npm link` in `packages/cli`. Then `npx cloudlake` works everywhere on this
+computer and always runs the code as it is here. `npm unlink -g cloudlake` takes it away.
+
 ## Where things are
 
 | Package | |
