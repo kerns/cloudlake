@@ -1,0 +1,21 @@
+{
+  "name": "my-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "sanity dev",
+    "build": "sanity build"
+  },
+  "dependencies": {
+    "@cloudlake/studio": "0.1.0",
+    "@sanity/client": "^8.18.0",
+    "@sanity/vision": "7.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sanity": "7.1.0",
+    "styled-components": "^6.7.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
+  }
+}

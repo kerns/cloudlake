@@ -1,0 +1,9 @@
+{
+ "mode": "SQL narrowing",
+ "total": 10578,
+ "passed": 10578,
+ "failed": 0,
+ "skipped": 0,
+ "failures": [],
+ "skippedCases": []
+}

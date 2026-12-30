@@ -1,0 +1,33 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The Worker's name is also the project ID: Studio puts the project ID in
+  // front of `apiHost`, which makes <name>.<account>.workers.dev. Keep both
+  // the same.
+  "name": "cloudlake-demo",
+  "vars": {"PROJECT_ID": "cloudlake-demo"},
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // The second: a webhook may call another Worker of the same account.
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  "upload_source_maps": true,
+  "observability": {"enabled": true, "head_sampling_rate": 1},
+  // Heavy queries may need more than the default 30 seconds.
+  "limits": {"cpu_ms": 60000},
+  "durable_objects": {"bindings": [{"name": "DATASET", "class_name": "Dataset"}, {"name": "LOG", "class_name": "Log"}]},
+  "migrations": [{"tag": "v1", "new_sqlite_classes": ["Dataset"]}, {"tag": "v2", "new_sqlite_classes": ["Log"]}],
+  "d1_databases": [
+    {"binding": "DB", "database_name": "cloudlake-demo", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations"}
+  ],
+  "r2_buckets": [{"binding": "MEDIA", "bucket_name": "cloudlake-demo-media"}],
+  "images": {"binding": "IMAGES"},
+  // Style, script and font of the sign-in and administration pages.
+  "assets": {"directory": "./public"},
+  // Only the `Cached` entry point is cached; the rest checks every request.
+  "cache": {"enabled": true},
+  "exports": {
+    "default": {"type": "worker", "cache": {"enabled": false}},
+    "Cached": {"type": "worker", "cache": {"enabled": true}}
+  },
+  "rules": [{"type": "CompiledWasm", "globs": ["**/*.wasm"], "fallthrough": true}]
+}

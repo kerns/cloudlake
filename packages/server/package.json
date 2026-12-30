@@ -1,0 +1,75 @@
+{
+  "name": "@cloudlake/server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The server of Cloudlake, for your own Cloudflare account: a Worker, its Durable Objects and the dashboard.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "exports": {
+    ".": "./index.mjs",
+    "./install": "./install.mjs",
+    "./connect/*": "./connect/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.mjs",
+    "install.mjs",
+    "src",
+    "connect",
+    "migrations",
+    "public",
+    "wrangler.jsonc",
+    "engine/LICENSES.txt",
+    "engine/Cargo.lock",
+    "engine/vendor/LICENSE",
+    "engine/vendor/README.md",
+    "engine/vendor/liberty-mutate/THIRD-PARTY-NOTICES",
+    "engine/vendor/liberty-mutate/AUTHORS",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "engine:build": "sh scripts/build-engine.sh",
+    "dashboard:build": "node scripts/build-dashboard.mjs",
+    "deploy": "node scripts/deploy.mjs",
+    "prepack": "node scripts/build-dashboard.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261223.1",
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2",
+    "wrangler": "4.177.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261217.1": true
+  },
+  "cloudflare": {
+    "bindings": {
+      "SETUP_CODE": {
+        "description": "A secret of **16 characters or more** that lets you, and nobody else, create the first administrator at `/setup`. Make one with `openssl rand -base64 24` and keep it until setup is done."
+      },
+      "PROJECT_ID": {
+        "description": "Leave as it is. On workers.dev the project ID is the name you give the Worker."
+      },
+      "DB": {
+        "description": "Users, sessions, roles, API tokens and allowed web addresses."
+      },
+      "MEDIA": {
+        "description": "Uploaded images and files."
+      },
+      "DATASET": {
+        "description": "Documents, their history and live updates."
+      },
+      "LOG": {
+        "description": "What was asked and sent, for a week."
+      },
+      "IMAGES": {
+        "description": "Resizes and crops images."
+      }
+    }
+  }
+}

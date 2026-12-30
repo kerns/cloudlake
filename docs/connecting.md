@@ -1,0 +1,254 @@
+# Connect a Studio or a website
+
+```sh
+npx cloudlake connect ../my-site
+```
+
+looks at the code, puts [cloudlake.mjs](../packages/server/connect/cloudlake.mjs) and the address in the folder, and gives you a prompt for your
+coding agent. What follows is the same by hand. One setting decides: with the address the code uses Cloudlake, without it Sanity.
+
+## Connect your own Studio
+
+New projects created with `npx cloudlake studio --new` install the
+official Studio and the separate `@cloudlake/studio` plugin. The checkout
+packs the plugin locally. Keep the generated .tgz and lockfile together.
+With the private core tarball, pass `--plugin /path/to/cloudlake-studio-0.1.0.tgz`.
+
+For an existing Studio, `connect` leaves dependencies and source under your
+control. From the Cloudlake checkout run `npm pack ./packages/studio-plugin`. In your
+Studio install that archive with `npm install /path/to/cloudlake-studio-0.1.0.tgz`.
+Keep your existing project ID as the fallback.
+
+```ts
+import {cloudlake} from '@cloudlake/studio'
+import {defineConfig} from 'sanity'
+
+export default defineConfig({
+  projectId: 'abcd1234',
+  dataset: 'production',
+  ...cloudlake({url: process.env.SANITY_STUDIO_CLOUDLAKE_URL}),
+  // Keep the existing schema, plugins and other options.
+})
+```
+
+Use your Cloudlake HTTPS origin. The plugin connects the client and directs
+project management clicks to the corresponding dashboard. Pass `links: false`
+to leave links alone. Do this for workspaces sharing an ID on different hosts.
+The **Add CORS origin** link prefills an approval form.
+
+### Tasks
+
+The starter and demo use Studio 7.1.0 and enable an optional Vite hook on
+production builds. To opt in on this version, add
+`tasks: process.env.NODE_ENV === 'production'` inside the cloudlake options
+above. Import `{cloudlakeTasks}` from `@cloudlake/studio/vite` in
+`sanity.cli.ts` and add `cloudlakeTasks(process.env.SANITY_STUDIO_CLOUDLAKE_URL)`
+to `vite.plugins`. The hook corrects the repeated project prefix in the
+task form's compiled module for that origin only. It stops the build if it
+cannot identify exactly one matching expression. Remove both options to
+upgrade independently. Tasks stay off in development.
+
+### Disconnect
+
+[Move the data](../README.md#move-content) and verify the destination first.
+Restore the Sanity project ID and dataset in **both** config files, remove
+the plugin spread, Vite hook and their imports, then run
+`npm uninstall @cloudlake/studio`. Remove the local plugin archive when
+unused. Clear the Cloudlake URL in local and deployed settings, restore the
+website client and image settings, and rebuild. Verify permissions, CORS,
+webhooks and production reads before retiring the original. No uninstall
+step changes stored data.
+
+### Configuration without the plugin
+
+```ts
+// sanity.config.ts
+import {createClient} from '@sanity/client'
+import {defineConfig} from 'sanity'
+import {connect} from './cloudlake.mjs'
+
+const cloudlake = connect(process.env.SANITY_STUDIO_CLOUDLAKE_URL) // https://my-content.my-account.workers.dev
+
+export default defineConfig({
+  projectId: 'abcd1234',
+  dataset: 'production',
+  ...cloudlake.studio(createClient),
+  ...(process.env.SANITY_STUDIO_CLOUDLAKE_URL ? {tasks: {enabled: false}} : {}),
+  // …your plugins and schema
+})
+```
+
+The project ID becomes the first part of the address, because Studio puts the project ID in front of its API address. That works at `workers.dev` and at an
+address of your own: at `cms.example.com` it is `cms`.
+
+Cloudlake uses [Studio workspace options](https://reference.sanity.io/sanity/index/WorkspaceOptions/)
+to supply the authentication host and a client factory. The factory gives the
+image builder the full hostname. Studio 7.1.0 creates a separate workspace for
+the task form that does not inherit the factory. On a single host it prefixes
+the project ID twice. Leave Tasks off in that configuration. Comments still work.
+
+### Install and host independently
+
+- `npx cloudlake studio --new` creates a standalone npm project with the
+  official editor and two sample document types. Run `npm run dev` in that
+  folder. Keep its lockfile and upgrade Studio there.
+- Existing projects keep their own configuration and deployment workflow.
+  If you used the earlier connector, compare your local copy with
+  [cloudlake.mjs](../packages/server/connect/cloudlake.mjs). Replace the old click handler
+  and remove the old task-address plugin from the Vite config. Cloudlake
+  leaves existing project files in place. Rebuild to use the new settings.
+- To host independently, run `npm run build` in the starter and serve the
+  output as a single-page app. Set the API address before building. Review
+  the [licence checklist](licensing.md) and configure your host's headers.
+- Optional Cloudflare hosting uses `npx cloudlake studio ./my-studio --deploy`.
+  This runs your installed Studio CLI and uploads the output to your own
+  account. It adds notices and headers alongside the build and registers the
+  hosting origins. It leaves the generated HTML and JavaScript untouched.
+
+### Administration
+
+Use the Cloudlake dashboard at the API origin's `/admin` path or run
+`npx cloudlake open`. Without the plugin, Studio's management links open Sanity's site.
+For an independently hosted Studio, allow its exact origin with
+`npx cloudlake connect --origin https://studio.example.com` or use **CORS origins**
+in the dashboard. The dashboard lists recently blocked origins. Review the
+address and enable credentials for Studio sign-in.
+
+The [starter policy](../packages/cli/starter/_headers) restricts outgoing requests,
+including Studio's external scripts, fonts and version checks. Independent
+hosts must apply their own policy, substituting the API hostname for
+`{host}`. Local development, plugins and custom deployments can contact
+external services. Check destinations before entering private content.
+
+## Use it in a website
+
+```js
+import {createClient} from '@sanity/client'
+
+const client = createClient({
+  projectId: 'my-content',
+  dataset: 'production',
+  apiVersion: '2025-02-19',
+  useCdn: false,
+  apiHost: 'https://my-content.my-account.workers.dev',
+  useProjectHostname: false,
+})
+```
+
+Published content needs no token. Answers are cached whatever `useCdn` says, so
+leave it `false`. For images give `@sanity/image-url` a `baseUrl` with the same
+address. [examples/website](../examples/website) is a small website that does both.
+
+### Pages that update by themselves
+
+The [Live Content API](https://www.sanity.io/docs/content-lake/live-content-api) works
+with `client.live.events()` and with libraries built on it. Every answer has
+`syncTags`; when an event names one of them, ask again with `lastLiveEventId`.
+[examples/website/browser/live.js](../examples/website/browser/live.js) does it in a few lines.
+
+### Live preview
+
+The Studio in [examples/studio](../examples/studio) has a **Preview** tab when it is built with the
+address of a website in `SANITY_STUDIO_PREVIEW_URL`, for example in its file `.env`. For your own Studio, also
+add the website to `frame-src` in its file `_headers`, if it has one. Your own site needs:
+
+1. an address that checks the Studio's one-time secret and sets a signed cookie;
+   see [examples/website/src/preview.js](../examples/website/src/preview.js). The secret comes with the address of the
+   Studio it was made in, so the site does not have to be told which Studios may show it in a frame;
+2. an API token with the viewer role, kept on the server as a secret. The example
+   takes it as `API_READ_TOKEN`;
+3. for visitors with that cookie, a client with `perspective: 'drafts'` and
+   `stega`, and the script in [examples/website/browser/preview.js](../examples/website/browser/preview.js).
+
+`presentationTool` in [examples/studio/sanity.config.ts](../examples/studio/sanity.config.ts) says which page
+belongs to which document. Nuxt and others should fit with Sanity's own preview packages, as they use
+the same calls, but have not been tried.
+
+### Next.js
+
+Follow next-sanity's own guide, with `apiHost` and `useProjectHostname: false` in the client. Tried with
+Next.js 16.5 and next-sanity 13, both without and with Cache Components (`cacheComponents: true`,
+`defineLive({strict: true})`).
+
+By default next-sanity 13 only marks a changed page as old, so a page that is already open stays one
+change behind. To show changes at once, give `<SanityLive>` an `action`:
+
+```ts
+'use server'
+import {revalidateTag} from 'next/cache'
+import {parseTags} from 'next-sanity/live'
+
+export async function refreshNow(unsafeTags: unknown) {
+  const {tags} = parseTags(unsafeTags)
+  for (const tag of tags) revalidateTag(tag, {expire: 0})
+  return 'refresh' as const
+}
+```
+
+That runs only when somebody has the site open. A cached page also has to change when nobody does, which takes
+a webhook. Put this in `app/api/revalidate/route.ts`:
+
+```ts
+import {revalidateTag} from 'next/cache'
+import {type NextRequest} from 'next/server'
+import {parseBody} from 'next-sanity/webhook'
+
+export async function POST(request: NextRequest) {
+  // `false`: Cloudlake waits until the new content can be read, so this need not.
+  const {isValidSignature} = await parseBody(request, process.env.SANITY_REVALIDATE_SECRET, false)
+  if (!isValidSignature) return new Response('Invalid signature', {status: 401})
+  const tags = request.headers.get('cloudlake-sync-tags')?.split(',') ?? []
+  for (const tag of tags) revalidateTag(`sanity:${tag}`, {expire: 0})
+  return Response.json({revalidated: tags})
+}
+```
+
+and add `https://<your site>/api/revalidate` in the dashboard, under **Webhooks**, or with
+`npx cloudlake webhooks add https://<your site>/api/revalidate`. Give the site the secret you get.
+A page is new about 3 seconds after publishing. Without the webhook it stays old, also for the next visitor.
+
+### Webhooks
+
+A webhook tells another system that content changed. Cloudlake's work like
+[Sanity's](https://www.sanity.io/docs/content-lake/webhooks): the same filters with `before()`, `after()` and `delta::`,
+projections, headers, signature and retries. A route that already takes Sanity's needs a new secret and nothing else.
+
+In the dashboard you make them, switch them off, and see what was sent in the last week and what the other side answered.
+The same from the terminal:
+
+```sh
+npx cloudlake webhooks add https://example.com/hook --filter '_type == "post"' --projection '{_id, "slug": slug.current}'
+npx cloudlake webhooks                    # lists them
+npx cloudlake webhooks log <name>      # what was sent in the last week, and the answers
+npx cloudlake webhooks --help
+```
+
+The [webhooks API](https://www.sanity.io/docs/http-reference/webhooks) works at your server's address, with the token of an administrator.
+`npx cloudlake import` brings the webhooks of a Sanity project along, switched off. Switch them on in the dashboard, or with
+`npx cloudlake webhooks on <name>`, when your site reads from Cloudlake.
+
+Not sure whether it was called, or why a page stays old? The [log](running.md#the-log) shows every request and webhook as it happens.
+
+Differences: only `document` webhooks, not the older `transaction` ones. A message leaves 2.5 seconds after the change.
+The user agent is `cloudlake webhook delivery`. The header `cloudlake-sync-tags` is extra.
+
+### Another Worker
+
+A Worker that calls another one on the same `workers.dev` address needs the
+compatibility flag `global_fetch_strictly_public`, as in
+[examples/website/wrangler.jsonc](../examples/website/wrangler.jsonc).
+
+## Distributing a Studio
+
+For Vite versions supporting a licence inventory, merge the following into the
+existing CLI configuration. Preserve any existing plugins and build options.
+
+```ts
+vite: {build: {license: {fileName: 'cloudlake-licenses.json'}}}
+```
+
+The starter and demo include this setting. The Cloudlake build step reads that
+inventory and adds an HTTP Link header for the text file of notices. A standalone
+`sanity build` skips the Cloudlake post-processing step. Check the actual files
+you distribute, including plugin notices, any source obligations and changes
+you make. [Distribution guide](licensing.md).

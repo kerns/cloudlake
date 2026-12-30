@@ -1,0 +1,17 @@
+{
+  "name": "@cloudlake/studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Optional Cloudlake connection and project links for an independently installed Sanity Studio.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {"types": "./index.d.ts", "import": "./index.js"},
+    "./vite": {"types": "./vite.d.ts", "import": "./vite.js"}
+  },
+  "files": ["index.js", "index.d.ts", "vite.js", "vite.d.ts"],
+  "peerDependencies": {
+    "@sanity/client": "^8.18.0",
+    "sanity": "^7.1.0"
+  }
+}

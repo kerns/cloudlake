@@ -1,0 +1,50 @@
+/* The server's own pages without a script: signing in, first-time setup, and
+ * what went wrong. They look like the dashboard: its greys, its green and its
+ * sizes, see dashboard/src/index.css. */
+@font-face { font-family: "Inter"; src: url("fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("fonts/inter-ext.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+100-130, U+132-148, U+14A-151, U+154-1C3, U+1C5-254, U+256-27B, U+1E00-1E9B, U+1E9D-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20AF, U+20B1-20B5, U+20B8-20BA, U+20BC-20BF, U+2113; }
+@font-face { font-family: "JetBrains Mono"; src: url("dashboard/jetbrains-mono-latin-wght-normal.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+:root {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif; --font-mono: "JetBrains Mono", monospace;
+  color-scheme: light dark;
+  --pane: oklch(0.95 0 0); --frame: oklch(0.992 0 0); --input: oklch(0.62 0 0);
+  --foreground: oklch(0.24 0 0); --muted-foreground: oklch(0.47 0 0);
+  --primary: oklch(0.766 0.147 161); --primary-hover: oklch(0.715 0.143 161); --primary-edge: oklch(0.6 0.12 161); --primary-foreground: oklch(0.2 0.035 165);
+  --ring: oklch(0.58 0.13 161); --signal: oklch(0.5 0.11 161); --destructive: oklch(0.52 0.19 27);
+  --lit: oklch(1 0 0 / 35%); --shade: oklch(0 0 0 / 12%);
+  --text: 0.8125rem; --text-field: 0.8125rem; --title: 1.25rem;
+  --control: 36px; --gap: 24px; --pad: 20px; --corner: 4px; --corner-out: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --pane: oklch(0.205 0 0); --frame: oklch(0.25 0 0); --input: oklch(0.58 0 0);
+    --foreground: oklch(0.93 0 0); --muted-foreground: oklch(0.71 0 0);
+    --primary-hover: oklch(0.82 0.145 161); --primary-edge: var(--primary); --ring: oklch(0.79 0.14 161); --signal: oklch(0.79 0.14 161); --destructive: oklch(0.75 0.15 22);
+    --shade: transparent;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+body { display: grid; place-items: center; min-height: 100dvh; margin: 0; padding: 16px; background: var(--pane); color: var(--foreground); font: 400 var(--text)/1.25rem var(--font-sans); -webkit-font-smoothing: antialiased; }
+main { display: grid; gap: var(--pad); width: 100%; max-width: 24rem; padding: var(--gap); background: var(--frame); border-radius: var(--corner-out); overflow-wrap: anywhere; }
+form { display: grid; gap: var(--pad); }
+h1 { min-width: 0; margin: 0; font-size: var(--title); line-height: 1.75rem; font-weight: 600; letter-spacing: -0.025em; text-wrap: balance; }
+/* What explains a title belongs to it. */
+h1 + p { margin-top: calc(4px - var(--pad)); }
+p { margin: 0; color: var(--muted-foreground); text-wrap: pretty; }
+strong { color: var(--foreground); font-weight: 500; }
+a { color: var(--signal); text-underline-offset: 4px; }
+code { font: 400 var(--text) var(--font-mono); font-variant-ligatures: none; }
+.name { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; color: var(--foreground); font-weight: 500; }
+.name span { flex: none; display: grid; place-items: center; width: 24px; height: 24px; background: var(--foreground); color: var(--frame); border-radius: var(--corner); font-weight: 600; }
+label { display: grid; gap: 8px; font-weight: 500; }
+input { width: 100%; height: var(--control); padding: 0 12px; font: inherit; font-size: var(--text-field); font-weight: 400; color: inherit; background: var(--frame); border: 1px solid var(--input); border-radius: var(--corner); }
+.hint { color: var(--muted-foreground); font-weight: 400; }
+.button { display: grid; place-items: center; min-height: var(--control); padding: 0 14px; font: inherit; font-weight: 600; text-decoration: none; color: var(--primary-foreground); background: var(--primary); border: 1px solid var(--primary-edge); border-radius: var(--corner); box-shadow: inset 0 1px 0 var(--lit), 0 1px 2px var(--shade); cursor: pointer; }
+.button:hover { background: var(--primary-hover); }
+.button:active { translate: 0 1px; }
+.problem { color: var(--destructive); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+input:focus-visible { outline-offset: -1px; border-color: transparent; }
+/* Fingers need more room than a mouse, and iOS zooms in on smaller fields. */
+@media (pointer: coarse) { :root { --control: 44px; --text-field: 1rem; } }

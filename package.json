@@ -1,0 +1,38 @@
+{
+  "name": "cloudlake-repository",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Cloudlake: the server, the command line, the Studio plugin and examples.",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "workspaces": [
+    "packages/server",
+    "packages/cli"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "test": "node scripts/check.mjs",
+    "cloudlake": "node packages/cli/bin/cloudlake.mjs",
+    "engine:build": "sh packages/server/scripts/build-engine.sh",
+    "dashboard:build": "node packages/server/scripts/build-dashboard.mjs",
+    "studio:build": "node scripts/build-studio.mjs",
+    "test:api": "NODE_EXTRA_CA_CERTS=.cloudlake/cert.pem vitest run",
+    "test:browser": "NODE_EXTRA_CA_CERTS=.cloudlake/cert.pem playwright test",
+    "test:deployed": "node scripts/test-deployed.mjs",
+    "example": "node scripts/deploy-example.mjs",
+    "licenses:check": "node scripts/check-licenses.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@sanity/webhook": "^4.0.4",
+    "sharp": "^0.35.5",
+    "vitest": "5.1.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261217.1": true
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "cloudlake-example",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  // Lets this Worker reach another one on the same workers.dev address.
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "workers_dev": true,
+  // The two scripts in browser/ become public/live.js and public/preview.js.
+  "build": {"command": "npm run build", "watch_dir": ["src", "browser"]},
+  "assets": {"directory": "./public"},
+  "vars": {
+    // Where the content is: your server, its project and dataset.
+    "API_URL": "https://cloudlake-demo.example.workers.dev",
+    "PROJECT_ID": "cloudlake-demo",
+    "DATASET": "production"
+    // To show drafts in the Studio's Preview it also needs the secret
+    // API_READ_TOKEN, a viewer's token.
+  }
+}

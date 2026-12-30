@@ -1,0 +1,239 @@
+// The Cloudlakes somebody has. They are found by asking Cloudflare, so any
+// computer and any colleague with access to the account sees the same ones, and
+// there is no file to lose.
+import {createHash, randomBytes} from 'node:crypto'
+import {existsSync, readFileSync} from 'node:fs'
+import {createServer} from 'node:http'
+import {join} from 'node:path'
+import {chooseAccount, cloudflare, login, wantedAccount} from './cloudflare.mjs'
+import {STUDIO_OF} from './deploy.mjs'
+import {Refused, browse, choose, interactive, mode, note, pause} from './ui.mjs'
+
+const binding = (all, type, name) => all.find((one) => one.type === type && (!name || one.name === name))
+
+async function read(account, name, subdomain, scripts) {
+  const settings = (worker) => cloudflare(`/accounts/${account.id}/workers/scripts/${worker}/settings`)
+  const studio = `${name}-studio`
+  const [{bindings = []}, domains, ours] = await Promise.all([
+    settings(name),
+    cloudflare(`/accounts/${account.id}/workers/domains`).catch(() => []),
+    // The name alone does not make it ours.
+    scripts.has(studio) ? settings(studio).then((it) => binding(it.bindings ?? [], 'plain_text', STUDIO_OF)?.text === name) : false,
+  ])
+  const [db, media, project] = [binding(bindings, 'd1', 'DB'), binding(bindings, 'r2_bucket', 'MEDIA'), binding(bindings, 'plain_text', 'PROJECT_ID')]
+  if (!db || !media || !project) return
+  const own = (worker) => domains.filter(({service}) => service === worker).map(({hostname}) => hostname)
+  const workers = subdomain && `https://${name}.${subdomain}.workers.dev`
+  const at = own(name)
+  const [studioAt] = own(studio)
+  return {
+    name, account, project: project.text, version: binding(bindings, 'plain_text', 'CLOUDLAKE_VERSION')?.text,
+    region: binding(bindings, 'plain_text', 'REGION')?.text ?? '', database: db.database_id ?? db.id, bucket: media.bucket_name, jurisdiction: media.jurisdiction,
+    workersUrl: workers, domains: at, url: at[0] ? `https://${at[0]}` : workers,
+    ...(ours && {studio: {name: studio, url: studioAt ? `https://${studioAt}` : subdomain && `https://${studio}.${subdomain}.workers.dev`}}),
+  }
+}
+
+export const subdomainOf = (account) => cloudflare(`/accounts/${account.id}/workers/subdomain`).then((found) => found?.subdomain, () => undefined)
+
+/** All Cloudlakes in these accounts. A Worker with both of our object classes is one. */
+export async function lakes(accounts) {
+  const list = accounts ?? (wantedAccount() ? [await chooseAccount()] : (await login()).accounts)
+  const found = await Promise.all(list.map(async (account) => {
+    try {
+      const objects = await cloudflare(`/accounts/${account.id}/workers/durable_objects/namespaces?per_page=1000`)
+      const has = (name) => new Set(objects.filter((one) => one.class === name).map((one) => one.script))
+      const logs = has('Log')
+      const names = [...has('Dataset')].filter((name) => name && logs.has(name))
+      if (!names.length) return []
+      const [subdomain, scripts] = await Promise.all([subdomainOf(account), cloudflare(`/accounts/${account.id}/workers/scripts`)])
+      return Promise.all(names.map((name) => read(account, name, subdomain, new Set(scripts.map(({id}) => id)))))
+    } catch (error) {
+      // An account one may not look into has none of ours. Any other trouble has to be known.
+      if (list.length === 1 || ![401, 403].includes(error.more?.status)) throw error
+      return []
+    }
+  }))
+  return found.flat().filter(Boolean).sort((a, b) => a.name.localeCompare(b.name))
+}
+
+/** The address in this folder's settings, which `cloudlake connect` put there. */
+function addressHere() {
+  for (const file of ['.env.local', '.env']) {
+    const path = join(process.cwd(), file)
+    const found = existsSync(path) && /^\s*(?:export\s+)?\w*CLOUDLAKE_URL\s*=\s*["']?(https:\/\/[^\s"']+)/m.exec(readFileSync(path, 'utf8'))?.[1]
+    if (found) return found.replace(/\/$/, '')
+  }
+}
+
+/** The one a command is about: by name or address, by this folder, the only one, or asked. */
+export const pick = (wanted = process.env.CLOUDLAKE) => (picked ??= choice(wanted).catch((error) => { picked = undefined; throw error }))
+let picked
+
+async function choice(wanted) {
+  const all = await lakes()
+  if (!all.length) throw new Refused('There is no Cloudlake in this Cloudflare account yet. Make one: npx cloudlake create')
+  const names = all.map(({name, url, account}) => `  ${name}  ${url}  ${account.name}`).join('\n')
+  const is = (address) => (one) => [one.url, one.workersUrl].includes(address)
+  if (wanted) {
+    const found = all.filter((one) => one.name === wanted || is(wanted.replace(/\/$/, ''))(one) || one.domains.includes(wanted))
+    if (found.length === 1) return found[0]
+    throw new Refused(found.length ? `Several accounts have a Cloudlake "${wanted}". Add its address instead:\n${names}` : `There is no Cloudlake "${wanted}". There is:\n${names}`, {code: 2})
+  }
+  const here = addressHere()
+  const near = here && all.find(is(here))
+  if (near) return near
+  if (here) throw new Refused(`This folder is connected to ${here}, which is not in the Cloudflare accounts of this login. Say which one you mean with -c <name>:\n${names}`, {code: 2, missing: '-c'})
+  if (all.length === 1) return all[0]
+  if (!interactive()) throw new Refused(`Which Cloudlake? Add -c <name>. There is:\n${names}`, {code: 2, missing: '-c'})
+  return choose('Which Cloudlake?', all.map((one) => [one, one.name, one.url]), {flag: '-c'})
+}
+
+// --- Getting in. Whoever may write to a Cloudlake's database could also replace
+// the whole program, so making themselves a key gives nothing new away.
+
+export const query = async (lake, sql, params = []) => (await cloudflare(`/accounts/${lake.account.id}/d1/database/${lake.database}/query`, {method: 'POST', body: {sql, params}}))[0].results
+const hash = (text) => createHash('sha256').update(text).digest('hex')
+
+export const admins = (lake) => query(lake, `SELECT users.id, users.name, users.email FROM users JOIN members ON members.user_id = users.id
+  WHERE members.project_id = ? AND members.role = 'administrator' ORDER BY members.created_at`, [lake.project])
+
+/** The admin to act as: the one with this Cloudflare login's address, or the first. */
+async function admin(lake, as) {
+  const all = await admins(lake)
+  if (!all.length) throw new Refused(`${lake.name} has no admin yet. Finish setting it up: npx cloudlake create --name ${lake.name}`)
+  const same = (email) => all.find((one) => one.email.toLowerCase() === email?.toLowerCase())
+  if (as && !same(as)) throw new Refused(`${as} is not an admin of ${lake.name}. Admins: ${all.map(({email}) => email).join(', ')}`)
+  return same(as) ?? same((await login()).email) ?? all[0]
+}
+
+const sessions = []
+/** A key for the commands themselves. It is taken back when the command ends, and dies an hour after that in any case. */
+export async function key(lake) {
+  const {id} = await admin(lake)
+  const made = `cls_${randomBytes(32).toString('base64url')}`
+  await query(lake, 'INSERT INTO sessions (hash, user_id, project_id, created_at, expires_at) VALUES (?, ?, ?, ?, ?)', [hash(made), id, lake.project, Date.now(), Date.now() + 3_600_000])
+  sessions.push([lake, hash(made)])
+  // Following the log or a long import can take longer than that.
+  setInterval(() => query(lake, 'UPDATE sessions SET expires_at = ? WHERE hash = ?', [Date.now() + 3_600_000, hash(made)]).catch(() => {}), 20 * 60_000).unref()
+  return made
+}
+export const giveBack = () => Promise.all(sessions.splice(0).map(([lake, one]) => query(lake, 'DELETE FROM sessions WHERE hash = ?', [one]).catch(() => {})))
+
+/**
+ * Tells the Cloudlakes of an account about each other, for the menu in the
+ * dashboard: per admin, the others where the same address is an admin too.
+ * Only a convenience, so it never makes a command fail.
+ */
+export async function introduce(account) {
+  const known = []
+  for (const lake of await lakes([account]).catch(() => [])) {
+    // One that is not up to date has no place for this yet.
+    const found = await Promise.all([admins(lake), query(lake, 'SELECT name FROM projects WHERE id = ?', [lake.project]), query(lake, 'SELECT count(*) FROM others')]).catch(() => undefined)
+    if (found) known.push({lake, emails: found[0].map(({email}) => email.toLowerCase()), title: found[1][0]?.name ?? lake.name})
+  }
+  await Promise.all(known.map(async ({lake, emails}) => {
+    const rows = others(known, lake, emails)
+    await query(lake, 'DELETE FROM others')
+    if (rows.length) await query(lake, "INSERT INTO others SELECT value ->> 'email', value ->> 'name', value ->> 'url' FROM json_each(?)", [JSON.stringify(rows)])
+  })).catch(() => {})
+}
+export const others = (known, lake, emails) => known.filter((one) => one.lake !== lake).flatMap((one) =>
+  emails.filter((email) => one.emails.includes(email)).map((email) => ({email, name: one.title, url: one.lake.url})))
+
+/** Its own address, or the one at workers.dev while that is on its way. */
+export const usable = async (lake) => (lake.url === lake.workersUrl || (await pings(lake.url)) ? lake.url : lake.workersUrl)
+export const pings = (url) => fetch(`${url}/v1/ping`, {signal: AbortSignal.timeout(8000)}).then(({ok}) => ok, () => false)
+
+/** A code that signs somebody in once. */
+async function pass(lake, user, minutes) {
+  const code = randomBytes(32).toString('base64url')
+  await query(lake, 'INSERT INTO login_codes (hash, user_id, project_id, expires_at) VALUES (?, ?, ?, ?)', [hash(code), user, lake.project, Date.now() + minutes * 60_000])
+  return code
+}
+
+/** For a browser on another computer or a phone. Works once, for 15 minutes. */
+export async function linkFor(lake, {as} = {}) {
+  const who = await admin(lake, as)
+  return {who, link: `${await usable(lake)}/admin#sid=${await pass(lake, who.id, 15)}`}
+}
+
+/**
+ * Opens the dashboard for an admin. The code works once and for five minutes.
+ * The browser gets it through an address on this computer that also works once:
+ * the arguments of a program can be read by others here, an answer cannot.
+ */
+export async function enter(lake, {as} = {}) {
+  const who = await admin(lake, as)
+  const url = await usable(lake)
+  const plain = {opened: false, who, url: `${url}/admin`}
+  if (process.env.CLOUDLAKE_NO_BROWSER) return plain
+  const code = await pass(lake, who.id, 5)
+  const path = `/${randomBytes(16).toString('hex')}`
+  let used
+  const seen = new Promise((resolve) => (used = resolve))
+  let given = false
+  const server = createServer((request, response) => {
+    if (request.url !== path || given) return void response.writeHead(404).end()
+    given = true
+    response.writeHead(302, {location: `${url}/admin#sid=${code}`, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', connection: 'close'}).end()
+    used(true)
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const opened = (await browse(`http://127.0.0.1:${server.address().port}${path}`)) && (await Promise.race([seen, pause(20_000)]))
+  server.close()
+  server.closeAllConnections()
+  return {...plain, opened: Boolean(opened)}
+}
+
+// --- For the commands that talk to a Cloudlake
+
+/**
+ * For a minute or two, a new address is not known everywhere. A change that may
+ * have arrived is not sent twice, unless `again` says that this does no harm.
+ */
+export async function patient(address, {again, ...options} = {}) {
+  const careful = !again && (options.method ?? 'GET') !== 'GET'
+  for (let n = 0; ; n++) {
+    const answer = await fetch(address, {signal: AbortSignal.timeout(120_000), ...options}).catch((error) => {
+      if (careful && !/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|CERT|SSL|TLS/i.test(`${error.cause?.code} ${error.cause?.message}`)) throw new Refused(`${new URL(address).origin} did not answer. Look whether it was done before you try again.`)
+    })
+    // The Cloudlake itself answers in JSON, also that it does not have something.
+    const own = answer?.headers.get('content-type')?.startsWith('application/json')
+    if (answer && (own ? careful || answer.status < 500 : answer.status !== 404 && (careful || answer.status < 500))) return answer
+    if (n === 40) {
+      if (answer) return answer
+      throw new Refused(`${new URL(address).origin} does not answer.`)
+    }
+    if (n === 2 && !mode.json) note('The server is new or busy; waiting for it')
+    await pause(3000)
+  }
+}
+
+let connected
+/**
+ * The server and a key for it. CLOUDLAKE_URL with CLOUDLAKE_TOKEN is for who has
+ * no access to Cloudflare: a colleague, an agent, a scheduled job. `url` is for
+ * people and their code; the commands themselves go to `at`, which always works.
+ */
+export function connection() {
+  return (connected ??= (async () => {
+    const [url, token] = [process.env.CLOUDLAKE_URL?.replace(/\/$/, ''), process.env.CLOUDLAKE_TOKEN]
+    const wanted = process.env.CLOUDLAKE
+    if (url && token && wanted && ![url, new URL(url).hostname, new URL(url).hostname.split('.')[0], process.env.CLOUDLAKE_PROJECT].includes(wanted)) {
+      throw new Refused(`-c says ${wanted}, but CLOUDLAKE_URL is ${url}. Leave one of them out.`, {code: 2})
+    }
+    if (url && token) return {url, at: url, project: process.env.CLOUDLAKE_PROJECT ?? new URL(url).hostname.split('.')[0], key: token}
+    const lake = await pick(process.env.CLOUDLAKE ?? url)
+    return {url: lake.url, at: lake.workersUrl ?? lake.url, project: lake.project, key: token || (await key(lake)), lake}
+  })())
+}
+
+/** One call to the Cloudlake's API: its JSON. */
+export async function call(path, method = 'GET', body) {
+  const {at, key} = await connection()
+  const answer = await patient(at + path, {method, headers: {authorization: `Bearer ${key}`, ...(body !== undefined && {'content-type': 'application/json'})}, ...(body !== undefined && {body: JSON.stringify(body)})})
+  const json = await answer.json().catch(() => ({}))
+  if (!answer.ok) throw new Refused(json.message ?? `${at} answered ${answer.status}`)
+  return json
+}

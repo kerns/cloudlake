@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local development. Never commit .dev.vars.
+# On Cloudflare this is a Worker secret: npx wrangler secret put SETUP_CODE
+# 16 characters or more. Make one with: openssl rand -base64 24
+SETUP_CODE=

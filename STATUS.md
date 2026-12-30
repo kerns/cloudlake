@@ -1,0 +1,82 @@
+# Status
+
+Read this first when resuming. Last changed 2026-12-30.
+
+Not published: nothing is on npm, the repository is private, and no Cloudlake of the project's own is online.
+
+## Works
+
+| Check | Result |
+| --- | --- |
+| GROQ test suite, inside a Durable Object | 10,578 of 10,578 |
+| Random questions, with and without SQL narrowing | no difference in 20,000 per run |
+| Unit and API tests, local | 193 pass; 24 image tests need a deployed copy (DECISIONS 16) |
+| Browser tests, local | 32 of 32 |
+| The same tests against a deployed copy | unit and API 194 pass, 12 skipped as they need a receiver on the same computer; browser 30 pass, 1 skipped. Before the Studio plugin, the Export window, the menu of Cloudlakes and the split into packages |
+| The packed packages in an empty folder | install, bundle, `create` and `remove` |
+| `packages/server` alone in a folder | installs and bundles |
+
+Speed with 10,000 documents: `tests/engine/results/bench-local.json` and `bench-deployed.json`.
+
+Beside the basics: live preview, scheduled documents, releases, the Live Content API, comments and tasks (DECISIONS 26 to 34), webhooks (41 to 46),
+the dashboard at `/admin` (47 to 57), the live log (50 to 52), the command line (58 to 64, 68 to 70), moving content in both directions.
+
+Times measured on Cloudflare: typing shows in the preview after 0.1 to 0.4 seconds; a scheduled post comes out 0.1 to 0.3 seconds after its time; a webhook
+arrives mostly 2.7 seconds after the edit, and 200 documents saved at once were all sent within 10; a line of the log shows 1.7 seconds after the last request.
+
+## Things to know
+
+- After the very first task in a dataset, other people have to reload the Studio
+  once before they see tasks. Studio looks for the task dataset only when it loads.
+- Nobody gets an email when they are mentioned or given a task.
+- Next.js Cache Components: with next-sanity's default action an open page does not change after publishing. The action in docs/connecting.md does it.
+- Not in the dashboard yet: passkeys, backups, bringing back a deleted dataset.
+- The example Studio has Vision, with its AI buttons off because they need Sanity's service.
+- Document history does not list "scheduled" as an event of the document; the release's own activity list does.
+- For about 90 seconds after a deploy some requests still reach the old version. Wait before testing.
+
+## Not tried
+
+- Windows, and the command line on Linux; signing in to Cloudflare for the first time; an account without the paid plan, R2 or a workers.dev name.
+- The copied prompt in a coding agent.
+- The Deploy to Cloudflare button itself: it needs a public repository. That `packages/server` installs and bundles alone was checked.
+- Safari itself, a real phone, a real screen reader. Chromium, WebKit and Firefox were.
+- Many editors at once, long use, a busy site over a whole week.
+- Regions other than automatic and `eu`.
+- An import with releases, or with more than a few hundred documents.
+- The preview with frameworks other than Next.js and the example website.
+
+## Known problems
+
+- The page of a built Studio still opens a connection to `<name>.api.sanity.io` (a `preconnect` that Studio writes itself). Nothing is sent over it; its security
+  policy stops the fonts and the script it asks Sanity's servers for.
+- Queries with a token never come from the cache, also when they ask for published content. On a website with a private dataset that is nearly
+  every request: next-sanity asks everything twice, and Next.js fetches linked pages ahead. Answering those from the cache, after checking the token, would help most.
+- The edit log stores a new document about three times (mutation, forward and
+  backward patch), so 10,000 new documents of 6 KB take 176 MB.
+- Originals of deleted images stay in R2. There is no clean-up yet.
+- Sorting or searching a whole large type reads all of it: 0.1 to 1.4 s at 10,000
+  documents on Cloudflare.
+
+## Next
+
+1. Email for invitations and forgotten passwords.
+2. Backups that run by themselves, and going back to an earlier moment.
+3. Answers from the cache for queries with a token.
+4. Remove unused originals from R2, once no old version needs them.
+5. Shorten the edit log: keep snapshots, drop what is older than a chosen age.
+6. Take the `preconnect` to Sanity out of built Studios again.
+
+Before anything is published: the open questions in docs/licensing.md.
+
+## How to resume
+
+- `npm ci`, then `npm test` (docs/developing.md).
+- Local server: `tests/support/start.sh`; stop it with `kill $(cat .cloudlake/dev.pid)`.
+  API https://cloudlake-demo.localhost:8443, Studio https://studio.localhost:8443,
+  example https://example.localhost:8443.
+- `npm run test:deployed -- <name>` tests one that is online, with the login in `.cloudlake/deployed-login.json` (not committed).
+  `npx cloudlake update -c <name>` updates it; `SANITY_STUDIO_PREVIEW_URL=<example site> npx cloudlake studio examples/studio --deploy -c <name>` its Studio;
+  `npm run example -- <name>` the site.
+- Test copies, local and deployed, all sign in as `admin@example.com` / `123456789012`. Real ones must not.
+- Several accounts on one Cloudflare login: set `CLOUDFLARE_ACCOUNT_ID`.

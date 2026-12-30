@@ -1,0 +1,214 @@
+# Decisions
+
+Newest last. Each entry says what was chosen and why.
+
+1. **Liberty's engine, compiled to WebAssembly, runs inside the Durable Object.**
+   It passes all 10,578 cases of the public GROQ test suite there. `groq-js` was not needed.
+2. **The crates are copied into `packages/server/engine/vendor`, not fetched.** The build is
+   repeatable, and the few changes are marked `Cloudlake:` and listed in
+   `packages/server/engine/vendor/README.md`.
+3. **The built `engine.wasm` is committed.** Deploying needs Node only. Rebuilding
+   it needs Docker (`packages/server/scripts/build-engine.sh`); third-party Rust never runs on the host.
+4. **A scan reads ids first, documents second.** SQLite returns row numbers in
+   result order from indexes and JSON functions. Documents follow in small
+   batches as the engine asks. Memory stays under 10 MB for 10,000 documents.
+5. **SQL only narrows.** The engine applies the whole filter again to every
+   document it gets, so an imprecise SQL filter costs time, never correctness.
+   Numbers are matched with a margin because SQLite rounds decimals.
+6. **Joined subqueries ask SQLite per outer document.** Liberty reads the whole
+   dataset once and keeps it in memory, which suits a remote database. Here a
+   lookup costs microseconds and 128 MB is all there is.
+7. **Sorting keeps keys and ids, not documents**, for the same reason.
+8. **A step budget and a memory guard replace deadlines.** A Worker's clock does
+   not advance while it computes. A query over the limit gets a 400 that says so.
+9. **Strong references are enforced**: you cannot delete a document that others
+   strongly reference. The hosted service does this and Studio relies on it;
+   Liberty does not.
+10. **Documents are limited to 1.9 MB.** A row in a Durable Object has a fixed
+    size limit, and a small ceiling keeps history and memory predictable.
+11. **No cookies** for the API (the sign-in page has one since decision 67). The sign-in page hands Studio a one-time code (60 seconds, one
+    use); Studio trades it for a session token that works in one project only.
+    Studio and server live on different sites, where browsers block shared
+    cookies, and without cookies other sites have nothing to misuse.
+12. **Only hashes of tokens are stored**, and passwords as scrypt.
+13. **The Worker holds each live-update stream; the object sleeps.** A stream held
+    by the object would keep it awake, and billed, for as long as a tab is open.
+    The Worker keeps the stream open and talks to the object over a hibernating
+    WebSocket.
+14. **Anonymous published queries are cached by dataset version.** The key holds the
+    number of the newest published change, which each server location asks for at
+    most every 2 seconds. A change makes older answers unreachable; there is
+    nothing to purge. Drafts, signed-in requests, private datasets and queries
+    using `now()` never enter the cache.
+15. **On workers.dev, Studio needs one extra setting.** Real traffic showed that
+    Studio asks for images at the bare `apiHost`, without the project ID. On
+    `*.workers.dev` nothing can answer there. Everything else goes to
+    `<project>.<apiHost>`. Studio's own `unstable_clientFactory` setting fixes it
+    without changing Studio. With a domain it is not needed: point
+    `api.example.com` and `*.api.example.com` at the Worker.
+16. **Images are cut with `trim`, then resized with `squeeze`.** The arithmetic of
+    Sanity's URL options is done here, to the pixel, and Cloudflare only carries
+    it out. Checked pixel by pixel on the deployed copy. Cloudflare's local
+    stand-in skips `trim`, padding and effects, so crops look stretched locally.
+17. **Images and files are public by address**, as on Sanity. The address holds a
+    hash of the content, so it cannot be guessed, but anyone who has it can use
+    it, also in private datasets and before publishing.
+18. **The Studio this project builds talks to its own server only.** A stock Studio
+    also contacts Sanity (fonts, a dashboard script, a version check, a feedback
+    check). `scripts/build-studio.mjs` removes those tags and adds a content
+    security policy. The browser tests fail when any request leaves.
+19. **Who someone is, is asked of D1 for every signed-in request.** Remembering it for
+    a few seconds would save a database read, but a revoked token would go on
+    working for that long. Datasets and allowed web addresses are remembered for
+    ten seconds, by each server location.
+20. Replaced by 47.
+21. **The project ID follows the address on workers.dev**, because Studio builds the
+    address from it. So a copy renamed on the Deploy to Cloudflare page still works
+    without anyone editing `PROJECT_ID`. Tried with a throwaway copy.
+22. Replaced by 58: the command line writes a configuration from `wrangler.jsonc` for each deployment.
+23. **A randomized test guards decision 5.** `tests/engine/random.mjs` asks 20,000
+    made-up questions with and without SQL narrowing and compares the answers.
+24. **What is remembered between requests are answers, never promises.** On Workers a
+    promise dies with the request that made it. Sharing one made other requests
+    fail whenever a browser cancelled the first; browser tests against a deployed copy found
+    this. `tests/api/cancelled.test.mjs` now does it on purpose.
+25. Replaced by 47 and 56.
+26. **The schedule is the release documents themselves.** There is no second list that
+    could disagree with them. The dataset's one alarm is set to the earliest
+    release that is due; presence shares it. A publication has the transaction ID
+    `sched:<release>:<revision>`, so an alarm that runs twice publishes once. If
+    the content cannot be published, the reason is stored in the release, where
+    Studio shows it; other trouble is tried again after a minute.
+27. **Times of releases are kept in whole seconds**, as Studio sends them.
+28. **Scheduled content is locked.** Editing a version in a scheduled release, or deleting
+    what it replaces, gets a 409. Otherwise what goes out is not what was approved.
+29. **Live events are numbered like the edit log.** A website asks again with the number
+    of the event it saw, which skips the 2 seconds of decision 14 for that
+    request only. A tag is a dataset plus "published" or "drafts": coarse, so a site may ask once too often but never misses a change.
+30. **The example's preview cookie is signed and lasts 12 hours.** The Studio's secret is
+    checked once against the server; after that the cookie proves it. Pages with
+    drafts are never cached and only the Studio may frame them.
+31. **Comments have a store beside each dataset**, not one for the whole organisation as
+    on Sanity: an object of their own, deleted with the dataset. They are never in
+    content, exports or history. Everyone in the project may comment, viewers too; tokens
+    need the editor role. Only the author changes a comment; administrators can delete.
+32. **Tasks are ordinary documents in a private dataset that belongs to another one**,
+    because that is how Studio reads them. It is made with the first task and is
+    not listed on the administration page.
+33. **One question is answered from D1 instead of documents**: Studio's exact query for
+    `system.group`, which decides who can be mentioned or given a task. Copying people into
+    each dataset would leave two lists to keep equal.
+34. **Keep the task workaround in the optional Studio plugin.** The form's
+    client ignores the setting in decision 15. The production hook corrects
+    one host expression in Studio 7.1.0 during compilation. Without that hook
+    leave Tasks off for a single host.
+35. **Search engines are told to stay away from the server and the Studio**, with a header on
+    every answer. Only pictures and files of a public dataset may be indexed, because
+    they are part of a website. For private content the dataset has to be private too; the header is a request, not a lock.
+36. **Images over 20 MB are stored untouched and resized from a smaller copy.** Cloudflare's
+    Images binding fails above 20 MB (tried with 27 and 31 MB). The copy is made row by row at upload, so it needs little memory, and has half the width
+    and height (a third above 60 MB). Only PNG can be decoded here, so other large formats are
+    answered at full size with an `x-image-error` header.
+37. **Anyone may hear that something was published in a private dataset.** Studio's Preview and the
+    website libraries open that stream without saying who they are, also for private
+    projects (`presentation/actors/watch-shared-secret.ts` in Studio's source). Refusing them, as this server first did,
+    made Preview crash on every private dataset. The event holds a number and one tag for the whole
+    dataset: no ID, type or content. Hearing about drafts still needs a login.
+38. **The import refuses code older than the previous generation of Sanity's packages** on purpose. Supporting old versions would mix two kinds of trouble. The content itself does not depend on it,
+    so an import without a code folder only copies. The list is in `packages/cli/src/move/project.mjs`.
+39. **A later import never overwrites what was edited here.** It remembers each document's revision in both
+    places, in `.cloudlake/imports`, and lists conflicts for a person to decide.
+40. **The region is part of a server for good.** An object never moves, and with `eu` or `us` the
+    place is part of its ID: changing `REGION` later would show empty datasets.
+41. **Webhooks are Sanity's, from the outside.** Same addresses, settings, `sanity-*` headers, signature, filter
+    language, retries (30 seconds to answer, two more tries 30 seconds apart after a 429, a 5xx or silence).
+    From their public documentation and `@sanity/webhook`, which the tests use to check signatures. Where the documentation is silent:
+    a delete sends the document as it last was; a redirect is a failure; GET has no body and no signature;
+    releases and other records of the server send nothing. The user agent does not claim to be Sanity.
+42. **A message is written with the edit, in one transaction, and sent afterwards.** An edit never waits for a website and is
+    never undone by a rule that fails. A stopped server goes on where it was (tried with a killed
+    process), so a message may arrive twice, with the same `idempotency-key`. Each webhook has a queue of its own.
+43. **Messages go out 2.5 seconds after the change**, when no cache can still give the old answer (decision 14).
+    A website that reads at once would otherwise keep the old text, perhaps for a year.
+44. **An extra header, `cloudlake-sync-tags`**, names the cached answers a change made old. At Sanity that takes a
+    Function. With it one short route refreshes any page of a next-sanity website.
+45. **The import brings webhooks switched off.** A copy that is only being tried must not make the live website do anything.
+46. **The secret of a webhook is stored as it is**, in D1, since it has to sign. The API shows it once.
+47. **The dashboard is React with shadcn/ui, built when the server is deployed**. `/admin` serves it
+    from `packages/server/public/ui/dashboard`, which is not in Git: `npm run dev`, `npm run deploy` and the tests build it when a source is newer.
+    It uses the same API as everyone else, with a session kept in the browser tab, not a cookie. Its page allows no script, style, font or
+    request but this server's own. sonner writes a style into the page; the build takes that line out and
+    stops when a new version of sonner looks different.
+48. **The dashboard makes the first password** (about 98 bits, shown once), so nobody chooses a weak one for somebody else.
+    This goes away when people get an invitation link and a passkey.
+49. **A dialog cannot be closed while it is saving.** What comes back may be a key, password or secret that exists nowhere else.
+50. **The log is a second kind of object**, one per project, not part of a dataset: reading it must not slow down content, and it is about
+    all datasets. Cloudflare's own Workers Logs show visitors' addresses, need the Cloudflare login and know nothing of GROQ, so they do not replace it.
+51. **A row of the log is a batch of up to 100 lines, written 2 seconds after the first.** Rows are what Cloudflare charges for. The price is
+    that lines are lost when a server process is stopped in between.
+52. **The log leaves out what opens a door** (keys, passwords, sign-in codes, parameters named like a secret) **and visitors' addresses**, when
+    it is written, not when it is shown. A webhook's address is shortened to its host, because some services put the key in the path. Why a change
+    was refused is told without what the server quotes, as that is content. Control characters go too: anybody can put text in the log, and an
+    administrator reads it in a terminal.
+53. **The name is Cloudlake.** Small letters where a machine reads it (`cloudlake-…` on Cloudflare, `CLOUDLAKE_…` settings,
+    `.cloudlake/`). Tokens begin with `clt_`, sessions with `cls_`; the log builds the pattern that hides them from those two constants, so a new
+    prefix cannot make them readable.
+54. **Every table of the dashboard is one component on TanStack Table** : sorting, rows that open, and for the log
+    columns that can be chosen and made wider, which the browser remembers. It is drawn with the dashboard's own markup. There is no
+    virtual scrolling: at the most lines the log shows (2,000) a new line takes about 60 ms, and the browser's own search still finds everything.
+55. **The numbers of the last 24 hours come from a tally written with each batch of the log**, not from its lines. Median and p95 are
+    right to within about 5%. The object adds the tallies up once and then keeps the sums in memory, because an open overview asks every
+    30 seconds. Batches count for the hour in which they were written, so a request may land 2 seconds late.
+    Above 500 MB of log in a day the oldest hours of that day can be missing.
+56. **The sign-in pages have their own small stylesheet with the dashboard's colours**; a unit test compares the two files.
+57. **The pages tell the phone's browser not to mark up text it recognises.** Chrome on iOS and Safari otherwise underline email
+    addresses, and what they take for a place or a date, as if they were links (`chrome: nointentdetection` and `format-detection`).
+    A name and the email address under it also have a space between them in the HTML: Chrome joins the text of two spans, so that
+    "Maren Holt" and the address became one address that began with "Holt".
+58. **A Cloudlake is found by asking Cloudflare** for Workers with both of its object classes, not in a file on somebody's computer. Any computer and any
+    colleague with access to the account sees the same ones, and nothing can get lost. The only file is what an unfinished `create` made.
+59. **The command line signs itself in through D1**: it writes the hash of a new key into the sessions, for one hour, and deletes it when the command ends.
+    Who may write to that database may also replace the server, so this gives nobody more than they had. It is why no API token has to be made first,
+    and why an administrator who forgot the password can get in. The browser gets its code from an address on this computer that works
+    once, because other programs here can read the arguments of `open`.
+60. **A link never signs anybody in by itself.** It shows whose it is and waits for a click; otherwise a stranger's link could put somebody into the stranger's account.
+    People choose their own password: nobody else ever sees it.
+61. **`connect` does not change code.** It adds one file and a setting, and writes the prompt for a coding agent, which can read the code and whose changes somebody reviews.
+    A name alone does not make a Worker ours either: the Studio's carries a mark, and without it nothing is replaced or deleted.
+62. **A name at a domain is asked for through Cloudflare's API, not Wrangler.** Without a terminal, Wrangler replaces an existing DNS record.
+    Here everything that exists is refused, and there is no option to replace it. The first part of the server's own address is another name for its project ID, so that Studio, which puts the
+    project ID in front, needs no certificate for a second level.
+    Comments hold the project ID in their references, so those are changed on the way in and out: they are the same comments at every address.
+63. **Without a terminal nothing is asked**: a missing option is an error with exit code 2 that names it. Coding agents run these commands too.
+64. **What robots try is not in the log**: a 404 without an API version in the address, a key or an origin. On a domain of its own the demo got hundreds of those within an hour, and they hid the real mistakes.
+65. **Keep Studio independent.** The plain connector supplies settings only.
+    The separate plugin also directs project management clicks to Cloudlake.
+    Studio is installed by the user, and CLI hosting requires explicit `--deploy`.
+66. **The example website learns from the preview link which Studio it is for**, not from a setting. A setting was wrong as soon as the Studio moved to a
+    domain of its own: its Preview said "Unable to connect" at the old address. The secret in the link was written by somebody who may write to the dataset, next to
+    the Studio's address, and the site signs both into its cookie.
+67. **The sign-in page knows a browser again, for 30 days**, with a cookie that nothing else accepts. Passwords were always typed on this server's own page, so it can
+    remember who did, as Google's does: whoever is in the Studio gets into the dashboard without typing it again.
+    Only the dashboard gets a session without a click. Every other website, also one that is allowed, shows "Continue as …" with its address, because it can
+    act for that person afterwards. Signing out in one place ends everything that browser got from it. The database itself (two triggers) forgets the browsers of
+    somebody whose password changes or who is removed, so the command line cannot leave one behind.
+    Rejected: handing the Studio's own session over in a link. Links end up in histories and chats, and a stranger's link could sign people in as the stranger.
+68. **The menu of other Cloudlakes is written by the command line.** A Worker cannot see its own account, and a Cloudflare key in every server would be worse than no menu.
+    `create`, `open`, `update`, `domain` and `remove` tell all of them about each other. A row says which admin may see it: only who has the same address as an
+    admin in both. Without that, a client who is an admin would read the names of the other clients. The price: it is as fresh as the last of those commands.
+    Whoever makes somebody with another person's address an admin could see which Cloudlakes that person has; names and addresses, nothing in them.
+69. **A link that signs in is shown to a person, never to a program.** With a terminal, `create` and `open` print one when no browser can be opened, as over SSH, or with
+    `open --link`. It works once, within 15 minutes. Before, the first password was typed in a browser on the computer that ran the command, wherever that stood.
+    Without a terminal the address alone is printed, unless `--link` asks for it: output of programs ends up in logs.
+70. **A new Studio is ready when its script answers, five times in a row.** Cloudflare gave out the page for up to a minute before the script, and the browser that the command opened stayed empty.
+71. **One repository, split along what is shipped.** `packages/server` is everything that runs at Cloudflare, `packages/cli` sets it up and looks after it,
+    `packages/studio-plugin` goes into somebody's Studio. The command line depends on exactly its own version of the server and the server knows nothing of
+    the command line, so `npx cloudlake@x` always puts server x online. The three carry one version; `npm run licenses:check` holds them to it.
+    Making and removing things at Cloudflare is the command line's work: a server cannot make itself.
+    The dashboard, the engine's source and the connector are inside the server, not packages: they are never shipped alone, their notices belong
+    in the server's package, and the Deploy to Cloudflare button needs a folder that is complete in itself.
+    Rejected: a repository for each. Most changes touch both, and versions would drift.
+72. **The plugin and the examples are not npm workspaces.** The plugin has Studio as a peer, and npm would install all of it for everybody (1,061 packages
+    instead of 218). The examples have their own lockfiles, as a website of one's own would. They still take the plugin and the notices from this checkout.
+73. **A fork of Sanity Studio, should there ever be one, is a repository of its own** beside this one: it has to follow another project's history and
+    build. Whatever works in the plugin stays in the plugin (decision 65).

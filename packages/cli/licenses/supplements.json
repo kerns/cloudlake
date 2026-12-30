@@ -1,0 +1,132 @@
+{
+  "@mux/mux-player-react@3.14.1": {
+    "file": "muxinc.txt",
+    "source": "https://raw.githubusercontent.com/muxinc/elements/ef41d8beebc55644e63b5279feca173b164c764e/LICENSE"
+  },
+  "@mux/mux-player@3.14.1": {
+    "file": "muxinc.txt",
+    "source": "https://raw.githubusercontent.com/muxinc/elements/ef41d8beebc55644e63b5279feca173b164c764e/LICENSE"
+  },
+  "@mux/mux-video@0.31.6": {
+    "file": "muxinc.txt",
+    "source": "https://raw.githubusercontent.com/muxinc/elements/ef41d8beebc55644e63b5279feca173b164c764e/LICENSE"
+  },
+  "@mux/playback-core@0.36.1": {
+    "file": "muxinc.txt",
+    "source": "https://raw.githubusercontent.com/muxinc/elements/ef41d8beebc55644e63b5279feca173b164c764e/LICENSE"
+  },
+  "@pierre/highlights@0.7.0": {
+    "extra": "@pierre-highlights.txt",
+    "source": "NOTICE.md"
+  },
+  "@pierre/patches@0.0.1": {
+    "extra": "@pierre-patches.txt",
+    "source": "NOTICE.md"
+  },
+  "@pierre/theme@2.1.0": {
+    "extra": "@pierre-theme.txt",
+    "source": "NOTICE.md"
+  },
+  "@rexxars/react-json-inspector@9.0.1": {
+    "credit": "Aziz Yuldoshev (Lapple), fork by Espen Hovlandsdal"
+  },
+  "@sanity/bifur-client@3.0.1": {
+    "credit": "Sanity.io"
+  },
+  "@sanity/diff-match-patch@3.2.1": {
+    "extra": "@sanity-diff-match-patch.txt",
+    "source": "AUTHORS"
+  },
+  "@sanity/message-protocol@0.24.0": {
+    "credit": "Sanity.io"
+  },
+  "@sanity/sdk-react@3.22.0": {
+    "credit": "MIT © Sanity.io"
+  },
+  "@sanity/sdk@3.22.0": {
+    "credit": "MIT © Sanity.io"
+  },
+  "@sanity/telemetry@1.1.0": {
+    "credit": "Bjørge Næss, Sanity.io"
+  },
+  "@sanity/ui@5.0.0-alpha.34": {
+    "file": "sanity-io.txt",
+    "source": "https://raw.githubusercontent.com/sanity-io/ui/3df2c7a59d35aaa76a641b460e6cddd20fd6e3b8/LICENSE"
+  },
+  "@uiw/codemirror-extensions-basic-setup@4.25.18": {
+    "file": "uiwjs.txt",
+    "source": "https://raw.githubusercontent.com/uiwjs/react-codemirror/585dc3b949cd02ba8c9b1e2ff2368df2508acd36/LICENSE"
+  },
+  "@uiw/codemirror-extensions-basic-setup@4.25.19": {
+    "file": "uiwjs.txt",
+    "source": "https://raw.githubusercontent.com/uiwjs/react-codemirror/c810d0d7065f66d21a185b34d4bc9fe41e21873c/LICENSE"
+  },
+  "@uiw/codemirror-extensions-basic-setup@4.25.20": {
+    "file": "uiwjs.txt",
+    "source": "https://raw.githubusercontent.com/uiwjs/react-codemirror/v4.25.20/LICENSE"
+  },
+  "@uiw/react-codemirror@4.25.18": {
+    "file": "uiwjs.txt",
+    "source": "https://raw.githubusercontent.com/uiwjs/react-codemirror/585dc3b949cd02ba8c9b1e2ff2368df2508acd36/LICENSE"
+  },
+  "@uiw/react-codemirror@4.25.19": {
+    "file": "uiwjs.txt",
+    "source": "https://raw.githubusercontent.com/uiwjs/react-codemirror/c810d0d7065f66d21a185b34d4bc9fe41e21873c/LICENSE"
+  },
+  "@uiw/react-codemirror@4.25.20": {
+    "file": "uiwjs.txt",
+    "source": "https://raw.githubusercontent.com/uiwjs/react-codemirror/v4.25.20/LICENSE"
+  },
+  "castable-video@1.1.17": {
+    "credit": "Mux, Inc."
+  },
+  "custom-media-element@1.4.7": {
+    "credit": "Mux, Inc."
+  },
+  "deeks@3.2.3": {
+    "credit": "mrodrig (Michael Rodrigues)"
+  },
+  "doc-path@4.3.0": {
+    "credit": "Copyright (c) 2015-present, Michael Rodrigues."
+  },
+  "event-source-polyfill@1.0.31": {
+    "extra": "event-source-polyfill.txt",
+    "source": "LICENSE.md"
+  },
+  "exif-component@1.0.1": {
+    "sources": {
+      "index.js": "d6698b7dcf0c36c47a736e42d637cff336389aa291554b8baf51da08c8e1ef72",
+      "js/ExifReader.js": "ae8bed724e137bc6c9e39afaabbe15e8effffeacd43049bf7c04c3d87b83a8c9",
+      "src/ExifReader.coffee": "619876f2e96ab2c07ed10cd28e45fe221d10f3f95861bc153706e5a46af803a6",
+      "Makefile": "f3dfad6daad2981898c5cad9ca76b30c15ddfa0650dc1d09b5a147556ac9b9af"
+    }
+  },
+  "json-reduce@3.0.0": {
+    "credit": "Bjørge Næss"
+  },
+  "jsonify@0.0.1": {
+    "credit": "Douglas Crockford, public domain per package metadata"
+  },
+  "media-tracks@0.3.5": {
+    "credit": "Mux, Inc."
+  },
+  "react-compiler-runtime@1.0.0": {
+    "file": "facebook.txt",
+    "source": "https://raw.githubusercontent.com/facebook/react/5c15c1cd3442f28044217703b5625f98c40042ee/LICENSE"
+  },
+  "rxjs-exhaustmap-with-trailing@2.1.1": {
+    "credit": "Bjørge Næss"
+  },
+  "toggle-selection@1.0.6": {
+    "file": "sudodoki.txt",
+    "source": "https://raw.githubusercontent.com/sudodoki/toggle-selection/888650b271ee4937e2baff6a43bee744635601e3/LICENSE"
+  },
+  "tslib@2.9.1": {
+    "extra": "tslib.txt",
+    "source": "CopyrightNotice.txt"
+  },
+  "use-hot-module-reload@2.0.0": {
+    "file": "rexxars.txt",
+    "source": "https://raw.githubusercontent.com/rexxars/use-hot-module-reload/a5148c648aa9968e3fd14f86331cc4fa00de73dc/LICENSE"
+  }
+}

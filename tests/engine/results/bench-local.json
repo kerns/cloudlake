@@ -1,0 +1,97 @@
+{
+ "documents": 10000,
+ "averageBytes": 5872,
+ "databaseMB": 176.3,
+ "loadSeconds": 6.2,
+ "overheadMs": 3.5,
+ "rows": [
+  {
+   "name": "Fetch by id",
+   "ms": 0.5,
+   "firstMs": 10.1,
+   "slowestMs": 0.9,
+   "peakMB": 3.4,
+   "kB": 5.7
+  },
+  {
+   "name": "Filter by type, sort, slice",
+   "ms": 70.7,
+   "firstMs": 136.3,
+   "slowestMs": 111.7,
+   "peakMB": 4.1,
+   "kB": 2.2
+  },
+  {
+   "name": "The same, last page",
+   "ms": 69.3,
+   "firstMs": 72,
+   "slowestMs": 74.5,
+   "peakMB": 4.1,
+   "kB": 2.2
+  },
+  {
+   "name": "Studio list (by _updatedAt)",
+   "ms": 81.8,
+   "firstMs": 91.2,
+   "slowestMs": 98.2,
+   "peakMB": 6.1,
+   "kB": 72.3
+  },
+  {
+   "name": "Filter by slug",
+   "ms": 0.9,
+   "firstMs": 1.1,
+   "slowestMs": 2.4,
+   "peakMB": 3.4,
+   "kB": 5.7
+  },
+  {
+   "name": "Follow references (20 posts)",
+   "ms": 77.4,
+   "firstMs": 78.8,
+   "slowestMs": 117.2,
+   "peakMB": 4.3,
+   "kB": 2.9
+  },
+  {
+   "name": "Join (posts of 50 authors)",
+   "ms": 18.1,
+   "firstMs": 20.4,
+   "slowestMs": 22,
+   "peakMB": 4.1,
+   "kB": 13.9
+  },
+  {
+   "name": "Text search",
+   "ms": 19.6,
+   "firstMs": 20.7,
+   "slowestMs": 21.3,
+   "peakMB": 5.9,
+   "kB": 1.4
+  },
+  {
+   "name": "Text search, whole body, scored",
+   "ms": 627.4,
+   "firstMs": 640.1,
+   "slowestMs": 845.2,
+   "peakMB": 6.2,
+   "kB": 2
+  },
+  {
+   "name": "Count",
+   "ms": 2,
+   "firstMs": 13.1,
+   "slowestMs": 5.1,
+   "peakMB": 3.4,
+   "kB": 0
+  },
+  {
+   "name": "Every post, two fields, sorted",
+   "ms": 363.4,
+   "firstMs": 353.6,
+   "slowestMs": 428.9,
+   "peakMB": 9.4,
+   "kB": 755.7
+  }
+ ]
+}

@@ -1,0 +1,64 @@
+# Work on Cloudlake
+
+```sh
+npm ci
+npm run dev        # API and Studio on https://….localhost:8443
+npm test           # everything; or: npm test -- types unit groq api browser
+npx cloudlake …    # the command line of this checkout
+npm run test:deployed -- <name>   # the API and browser tests against a Cloudlake that is online
+```
+
+The local Studio has to be built once, which `npm test` does by itself:
+`npm ci --prefix examples/studio && npm run studio:build`.
+
+On Linux, add `127.0.0.1 cloudlake-demo.localhost studio.localhost
+example.localhost cms.localhost new-studio.localhost` to `/etc/hosts` if those names are not found.
+
+The local certificate is self-made, so the browser warns once for each address.
+`npm test` starts and stops its own server. The GROQ check downloads 340 MB the
+first time. Browser tests need `npx playwright install chromium`. The image
+tests run against a deployed copy only, because Cloudflare's local stand-in
+does not crop.
+
+## Where things are
+
+| Package | |
+| --- | --- |
+| `packages/server` | `@cloudlake/server`: everything that runs at Cloudflare. It does not use the command line. |
+| `packages/cli` | `cloudlake`: sets a server up at Cloudflare and looks after it. Depends on exactly its own version of the server. |
+| `packages/studio-plugin` | `@cloudlake/studio`: goes into somebody's Studio. Depends on neither. `npm pack ./packages/studio-plugin` makes an archive. |
+
+| In the server | |
+| --- | --- |
+| `src/` | The Worker and the Durable Objects, in TypeScript |
+| `engine/` | Queries, edits and diffs, in Rust, compiled to `src/engine/engine.wasm`. Rebuild with `npm run engine:build` (needs Docker). |
+| `dashboard/` | The dashboard at `/admin`: React, Tailwind and shadcn/ui. `npm run dashboard:build` puts it in `public/ui/dashboard`; the local server picks it up. `components/ui` is the kit as it came, changes to it are in `index.css`. |
+| `public/` | Style and fonts of the sign-in page, and the built dashboard |
+| `migrations/` | The D1 database. Only ever add a file. |
+| `connect/` | What goes into somebody's website or Studio, and the prompt for their coding agent |
+
+| Elsewhere | |
+| --- | --- |
+| `packages/cli/src` | One file for each command or two. `lakes.mjs` finds the Cloudlakes, `places.mjs` knows a checkout from an installed copy. |
+| `packages/cli/starter` | The Studio that `cloudlake studio` makes |
+| `examples/` | A Studio and a website that use the server, with lockfiles of their own |
+| `tests/` | `unit`, `api` and `browser` as named, `engine` is the engine by itself: the GROQ suite, random questions and benchmarks |
+| `scripts/` | The local server, the tests, and builds of the examples |
+| [DECISIONS.md](../DECISIONS.md) | What was chosen, and why |
+| [STATUS.md](../STATUS.md) | What works, what is next, known problems |
+
+## Versions
+
+The three packages always have the same version, also in the command line's dependency on
+the server and in the starter's on the plugin. Before sharing a build, run the
+[licence and packaging checks](licensing.md); they check that too.
+
+Until the packages are on npm, an installed copy needs both archives at once:
+
+```sh
+npm pack ./packages/server ./packages/cli
+npm install ./cloudlake-server-0.1.0.tgz ./cloudlake-0.1.0.tgz
+```
+
+To rename the product, change `PRODUCT` in `packages/server/src/env.ts` and the names in
+`wrangler.jsonc` and the `package.json` files.

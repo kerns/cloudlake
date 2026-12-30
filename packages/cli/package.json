@@ -1,0 +1,29 @@
+{
+  "name": "cloudlake",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A self-hosted content backend for Sanity Studio and @sanity/client on your own Cloudflare account.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "bin": {
+    "cloudlake": "bin/cloudlake.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "starter",
+    "licenses",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "dependencies": {
+    "@clack/prompts": "^1.9.1",
+    "@cloudlake/server": "0.1.0",
+    "@sanity/client": "^8.18.0",
+    "@sanity/export": "^7.1.1",
+    "@sanity/import": "^7.1.2",
+    "wrangler": "4.177.0"
+  }
+}

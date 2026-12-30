@@ -1,0 +1,94 @@
+/* The example website. Direction "Plain", chosen by the owner on 2026-12-27; see
+ * .design/ledger.md. The same Inter, colours and corners as the server's pages;
+ * the depth charts are the only thing with colour of their own. */
+@font-face { font-family: "Inter"; src: url("fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("fonts/inter-ext.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+100-130, U+132-148, U+14A-151, U+154-1C3, U+1C5-254, U+256-27B, U+1E00-1E9B, U+1E9D-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20AF, U+20B1-20B5, U+20B8-20BA, U+20BC-20BF, U+2113; }
+@font-face { font-family: "Inter"; src: url("fonts/inter-italic.woff2") format("woff2"); font-weight: 100 900; font-style: italic; font-display: swap; }
+:root {
+  color-scheme: light;
+  --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px;
+  --text-sm: 0.875rem; --text-md: 1rem; --text-body: 1.0625rem; --text-lead: clamp(1.125rem, 0.4vw + 1rem, 1.3125rem);
+  --text-card: 1.0625rem; --text-title: 1.5rem; --text-display: clamp(2.125rem, 3.2vw + 1rem, 3.5rem);
+  --color-paper: #ffffff; --color-paper-2: #f5f6f8;
+  --color-ink: #16181d; --color-ink-2: #3d434e; --color-muted: #5c626e;
+  --color-rule: #e6e8ec; --color-rule-2: #cdd1d8; --color-field: #868d9a;
+  --color-accent: #1f5fbf; --color-accent-2: #184c99; --color-accent-3: #123a78; --color-focus: #1f5fbf;
+  --font: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --track: -0.01em; --track-head: -0.02em;
+  --radius: 6px; --radius-card: 10px;
+  --hair: 1px; --control: 40px; --bar: 56px; --container: 72rem; --wide: 60rem; --measure: 42rem; --gutter: 32px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+body { margin: 0; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto auto; background: var(--color-paper); color: var(--color-ink-2); font: 400 var(--text-body)/1.65 var(--font); overflow-wrap: break-word; -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+h1, h2, h3, p, ol, figure { margin: 0; }
+h1, h2, h3 { font-weight: 600; letter-spacing: var(--track); line-height: 1.35; color: var(--color-ink); overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+h1 { font-size: var(--text-display); line-height: 1.1; letter-spacing: var(--track-head); }
+p { text-wrap: pretty; }
+code { font: 0.92em var(--mono); overflow-wrap: anywhere; }
+strong { font-weight: 600; }
+img { display: block; width: 100%; height: auto; }
+a { color: var(--color-accent); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a:hover { color: var(--color-accent-2); }
+h1 a, h3 a, .mast a { color: inherit; text-decoration: none; }
+h1 a:hover, .card:hover h3 a { color: var(--color-accent); }
+.mast > div, main > *, body > footer > div { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
+.by, time, figcaption, .mast p, body > footer, .onward span { font-size: var(--text-sm); line-height: 1.5; color: var(--color-muted); }
+.standfirst { font-size: var(--text-lead); line-height: 1.5; max-width: 38ch; }
+.button { display: inline-grid; place-items: center; justify-self: start; min-height: var(--control); padding: 0 var(--space-md); font-size: 0.9375rem; font-weight: 500; text-decoration: none; white-space: nowrap; border: var(--hair) solid var(--color-field); border-radius: var(--radius); }
+.button.main { color: var(--color-paper); background: var(--color-accent); border-color: var(--color-accent); }
+.button.main:hover { background: var(--color-accent-2); border-color: var(--color-accent-2); }
+.button.main:active { background: var(--color-accent-3); border-color: var(--color-accent-3); }
+
+.mast { border-bottom: var(--hair) solid var(--color-rule); }
+.mast > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--space-lg); min-height: var(--bar); }
+.mast a { display: inline-grid; align-items: center; min-height: var(--control); font-weight: 600; font-size: var(--text-card); letter-spacing: var(--track); color: var(--color-ink); }
+
+.latest { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-xl); align-items: center; padding-block: var(--space-xl); }
+.latest .words { display: grid; gap: var(--space-md); }
+.latest .button { margin-top: var(--space-xs); }
+
+.earlier { padding-block: var(--space-lg) var(--space-2xl); }
+.earlier h2 { font-size: var(--text-title); letter-spacing: var(--track-head); }
+.earlier ol { list-style: none; padding: 0; margin-top: var(--space-md); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: var(--space-lg); }
+.card { position: relative; display: grid; align-content: start; gap: var(--space-xs); padding: var(--space-md); border: var(--hair) solid var(--color-rule); border-radius: var(--radius-card); }
+.card:hover { border-color: var(--color-field); }
+.card h3 { margin-top: var(--space-xs); font-size: var(--text-card); }
+/* The whole card leads to the note; its title is the link. */
+.card h3 a::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-card); }
+.card h3 a:focus-visible { outline: none; }
+.card h3 a:focus-visible::after { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.card p { font-size: var(--text-md); line-height: 1.5; }
+
+article header, .text { width: 100%; max-width: var(--measure); margin-inline: auto; display: grid; }
+article header { gap: var(--space-md); padding-block: var(--space-2xl) var(--space-lg); }
+article header .standfirst { max-width: none; }
+.wide { max-width: var(--wide); margin-inline: auto; }
+.wide figcaption { max-width: var(--measure); margin-inline: auto; }
+.text { margin-top: var(--space-xl); gap: var(--space-md); }
+.text > * { min-width: 0; margin: 0; }
+.text h2 { margin-top: var(--space-md); font-size: var(--text-title); letter-spacing: var(--track-head); }
+.text :is(h1, h3, h4, h5, h6) { margin-top: var(--space-xs); font-size: var(--text-lead); font-weight: 600; line-height: 1.35; letter-spacing: var(--track); color: var(--color-ink); }
+.text :is(ul, ol) { padding-left: var(--space-lg); }
+.text blockquote { padding-block: var(--space-xs); font-size: var(--text-title); font-weight: 500; line-height: 1.4; letter-spacing: var(--track); color: var(--color-ink); text-wrap: balance; }
+.text .writer { margin-top: var(--space-md); padding-top: var(--space-md); border-top: var(--hair) solid var(--color-rule); font-size: var(--text-md); color: var(--color-muted); }
+.onward { padding-block: var(--space-xl) var(--space-2xl); }
+.onward > div { max-width: var(--measure); margin-inline: auto; display: grid; justify-items: start; }
+.onward a { font-size: var(--text-card); font-weight: 600; padding-block: var(--space-2xs); }
+.plain { display: grid; gap: var(--space-md); align-content: start; padding-block: var(--space-2xl); }
+body > footer { border-top: var(--hair) solid var(--color-rule); }
+body > footer > div { padding-block: var(--space-lg) var(--space-xl); }
+body > footer p { max-width: 72ch; }
+/* On pages made from drafts, opened outside the Studio. */
+.draft:not([hidden]) { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-md); padding: var(--space-sm) var(--gutter); background: var(--color-paper-2); border-top: var(--hair) solid var(--color-rule-2); font-size: var(--text-md); color: var(--color-ink); }
+.draft .button { background: var(--color-paper); }
+
+@media (max-width: 48rem), (pointer: coarse) { :root { --control: 44px; } }
+@media (max-width: 48rem) {
+  :root { --gutter: 16px; }
+  .mast > div { padding-block: var(--space-xs) var(--space-sm); }
+  .latest { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); padding-block: var(--space-md) var(--space-xl); }
+  article header { padding-block: var(--space-xl) var(--space-md); }
+}

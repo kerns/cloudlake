@@ -1,0 +1,64 @@
+// Puts the server on Cloudflare: database changes first, then the Worker.
+import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {VERSION, folder as server, prepare} from '@cloudlake/server'
+import {wrangler} from './cloudflare.mjs'
+import {jurisdiction} from './regions.mjs'
+
+export {VERSION}
+
+/** -1, 0 or 1. A copy without a version is older than all that have one. */
+export function compare(a = '0.0.0', b = '0.0.0') {
+  const [x, y] = [a, b].map((one) => one.split(/[.-]/).slice(0, 3).map(Number))
+  const at = x.findIndex((n, i) => n !== y[i])
+  return at < 0 ? 0 : x[at] < y[at] ? -1 : 1
+}
+
+function config({name, project, database, bucket, region, workersDev = true}) {
+  const made = JSON.parse(readFileSync(join(server, 'wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, ''))
+  delete made.$schema
+  Object.assign(made, {
+    name, main: join(server, made.main), workers_dev: workersDev,
+    vars: {PROJECT_ID: project, CLOUDLAKE_VERSION: VERSION, ...(region && {REGION: region})},
+    assets: {...made.assets, directory: join(server, made.assets.directory)},
+  })
+  Object.assign(made.d1_databases[0], {database_name: name, database_id: database, migrations_dir: join(server, 'migrations')})
+  Object.assign(made.r2_buckets[0], {bucket_name: bucket, ...(jurisdiction(region) && {jurisdiction: region})})
+  return made
+}
+
+/** With what the server's package holds. `secrets` are added; those that are there stay. */
+export async function deploy(lake, {secrets, step = () => {}} = {}) {
+  await prepare()
+  const dir = mkdtempSync(join(tmpdir(), 'cloudlake-'))
+  const account = lake.account.id
+  try {
+    const file = join(dir, 'wrangler.json')
+    writeFileSync(file, JSON.stringify(config(lake)))
+    step('Database')
+    wrangler(['d1', 'migrations', 'apply', 'DB', '--remote', '-c', file], {account, cwd: dir})
+    const more = secrets ? ['--secrets-file', join(dir, 'secrets.json')] : []
+    if (secrets) writeFileSync(more[1], JSON.stringify(secrets), {mode: 0o600})
+    step('Server')
+    wrangler(['deploy', '-c', file, ...more], {account, cwd: dir})
+  } finally {
+    rmSync(dir, {recursive: true, force: true})
+  }
+}
+
+/** What marks a Worker as the Studio of a Cloudlake: only those are ever replaced or deleted. */
+export const STUDIO_OF = 'CLOUDLAKE_STUDIO_OF'
+
+/** A built Studio, as a Worker of its own that has nothing to do but give out files. */
+export function deployStudio({name, of, account}, directory) {
+  const dir = mkdtempSync(join(tmpdir(), 'cloudlake-'))
+  try {
+    const file = join(dir, 'wrangler.json')
+    writeFileSync(join(dir, 'index.js'), 'export default {fetch: () => new Response("Not found", {status: 404})}')
+    writeFileSync(file, JSON.stringify({name, main: 'index.js', compatibility_date: '2026-12-01', workers_dev: true, vars: {[STUDIO_OF]: of}, assets: {directory, not_found_handling: 'single-page-application'}}))
+    wrangler(['deploy', '-c', file], {account: account.id, cwd: dir})
+  } finally {
+    rmSync(dir, {recursive: true, force: true})
+  }
+}

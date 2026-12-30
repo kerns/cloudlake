@@ -1,0 +1,33 @@
+name: Checks
+on:
+  push: {branches: [main], paths-ignore: ['**/*.md']}
+  pull_request:
+  workflow_dispatch:
+# A newer push makes the run of an older one useless.
+concurrency: {group: "checks-${{ github.ref }}", cancel-in-progress: true}
+permissions: {contents: read}
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: {node-version: 24, cache: npm, cache-dependency-path: '**/package-lock.json'}
+      - run: npm ci
+      # Not every Linux finds names that end in .localhost by itself.
+      - run: echo '127.0.0.1 cloudlake-demo.localhost studio.localhost example.localhost cms.localhost new-studio.localhost' | sudo tee -a /etc/hosts
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/cache@v6
+        with: {path: .cache/groq, key: groq-v1.0.5}
+      # Runs the server locally, so it needs no Cloudflare account. The image
+      # tests need Cloudflare's own service and only run with test:deployed.
+      - run: npm test
+      - name: Check distribution notices
+        run: |
+          npm run dashboard:build
+          npm run build --prefix examples/website
+          npm run licenses:check
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: {name: test-results, path: "test-results\n.dev-server.log"}
