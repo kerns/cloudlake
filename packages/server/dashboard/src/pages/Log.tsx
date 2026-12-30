@@ -3,9 +3,9 @@ import {type ReactNode, useCallback, useEffect, useMemo, useRef, useState} from 
 import {cn} from 'cn'
 import {Button} from '@/components/ui/button'
 import {Input} from '@/components/ui/input'
-import {useDesk} from '../desk'
+import {studios, useDesk} from '../desk'
 import {Address, Code, Facts, Frame, LinkButton, None, Page, Pick, Trouble, useWindow} from '../parts'
-import {type Kind, type Line, type LogPage, PROJECT, api, bare, base, exactly, here, lasted, moment, part, useFresh, wentWrong} from '../server'
+import {type Kind, type Line, type LogPage, PROJECT, type Site, api, bare, base, exactly, here, lasted, moment, part, useFresh, wentWrong} from '../server'
 import {Blank, DataTable, columnsOf} from '../table'
 import {addOrigin} from './Origins'
 
@@ -193,8 +193,8 @@ export function Log() {
   const latest = useRef(desk)
   latest.current = desk
   const detail = useMemo(() => ({
-    open, onOpen: setOpen, name: named, of: (line: Line) => <About line={line} onAdd={(origin) => addOrigin(latest.current, origin)} />,
-  }), [open])
+    open, onOpen: setOpen, name: named, of: (line: Line) => <About line={line} sites={sites.rows} onAdd={(origin) => addOrigin(latest.current, origin)} />,
+  }), [open, sites.rows])
 
   return (
     <Page wide title="Log" text="Requests and webhook deliveries from the last 7 days. Tokens, passwords and IP addresses are not recorded."
@@ -294,7 +294,28 @@ const COLUMNS = column.columns([
   column.display({id: 'more', size: 48, meta: {end: true}}),
 ])
 
-function About({line, onAdd}: {line: Line; onAdd: (origin: string) => void}) {
+/** Longer addresses are refused by servers, Cloudflare's among them. */
+const MOST_ADDRESS = 12_000
+/**
+ * The same query in Vision, in the Studio it came from or else the first. Vision takes the address
+ * of a request. Nothing when that would be another query: the log cuts long ones and leaves
+ * secrets out, and Vision cannot show a release.
+ */
+function inVision({kind, path = '', query, params, perspective, from}: Line, sites?: Site[]) {
+  const known = studios(sites)
+  const studio = known.find(({origin}) => origin === from) ?? known[0]
+  if (!studio || kind !== 'read' || !query || query.length > 4_000 || !/^\/v[^/]+\/data\/query\/[^/]+$/.test(path) || typeof params === 'string') return
+  const view = perspective?.replace(/^\["(\w+)"\]$/, '$1')
+  if (view && !['raw', 'published', 'drafts', 'previewDrafts'].includes(view)) return
+  const given = Object.entries(params ?? {}).map(([name, value]) => [`$${name}`, JSON.stringify(value)] as const)
+  if (given.some(([, value]) => value.includes('"(hidden)"'))) return
+  const asked = `${location.origin}${path}?${new URLSearchParams([['query', query], ...given, ...(view ? [['perspective', view]] : [])] as string[][])}`
+  const address = `${studio.origin}/vision?${new URLSearchParams({'vision[url]': asked})}`
+  return address.length > MOST_ADDRESS ? undefined : address
+}
+
+function About({line, sites, onAdd}: {line: Line; sites?: Site[]; onAdd: (origin: string) => void}) {
+  const vision = inVision(line, sites)
   const {time, method, path, dataset, status, ms, cached, blocked, error, who, from, program, tag, query, params, perspective, documents, webhook} = line
   const code = (text?: string) => text && <code className="font-mono">{text}</code>
   const facts: [string, ReactNode][] = [
@@ -322,6 +343,7 @@ function About({line, onAdd}: {line: Line; onAdd: (origin: string) => void}) {
       <Facts of={facts} />
       {query && <Code title="Query">{query.trim()}</Code>}
       {params && <Code title="Params">{typeof params === 'string' ? params : JSON.stringify(params, null, 2)}</Code>}
+      {vision && <LinkButton variant="outline" className="self-start" href={vision} target="_blank" rel="noopener">Open in Vision</LinkButton>}
       {webhook && <LinkButton variant="outline" className="self-start" href={`#/webhooks/${part(webhook.id)}`}>View deliveries</LinkButton>}
     </div>
   )

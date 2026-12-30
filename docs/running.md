@@ -120,6 +120,8 @@ npx cloudlake log --help
 - A line says when, what (with the query and its parameters), the answer and how long it took, who asked, and from which origin.
   Give queries a [request tag](https://www.sanity.io/docs/content-lake/reference-api-request-tags) to tell them apart.
 - **"Blocked"** means the request came from an origin that is not under CORS origins, so the browser discarded the response. Open the line to add the origin, or see the list under **CORS origins**.
+- **Open in Vision**, on a query, runs it again in your Studio: as you, on the content of now. The log keeps the question, not the answer. The Studio needs
+  `@sanity/vision` under its usual name, and to be at the root of its origin. The button is not there for queries over 4,000 characters, with parameters the log cut or hid, or of a release.
 - It appears 2 to 4 seconds after the request. Lines are written together after the answer has gone out, so visitors do not
   wait. If Cloudflare stops a server process at that moment, its last lines are lost: the log is for finding out what
   happened, not for counting.

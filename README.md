@@ -117,8 +117,8 @@ exists. If it stops half-way, run it again.
 | Optionally publish your Studio to your account | `npx cloudlake studio ./my-studio --deploy` |
 | Import a dataset archive | `npx cloudlake import backup.tar.gz staging` |
 
-A new Studio offers two plugins, both recommended and both optional: a media browser and AI. Others go into its
-`sanity.config.ts`, as in every Studio.
+A new Studio offers three plugins, all recommended and all optional: a media browser, AI, and Vision for trying out
+GROQ queries. Others go into its `sanity.config.ts`, as in every Studio.
 
 `connect` puts the address in the folder's settings and gives you a prompt for your coding agent, which changes
 the code. The dashboard has the same prompt under **Connect**.

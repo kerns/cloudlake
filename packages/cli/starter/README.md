@@ -14,9 +14,10 @@ client and opens Cloudlake project settings. Its optional Vite hook enables
 Tasks in production builds of Studio 7.1.0. Remove that hook and the tasks
 option in sanity.config.ts to run without the workaround.
 
-If you chose them, `sanity.config.ts` also has a media browser (`sanity-plugin-media`)
-and an AI menu for text fields (`@cloudlake/ai`). Both are ordinary plugins: take
-the line and the import out to be without. `npx cloudlake ai` chooses the model.
+If you chose them, `sanity.config.ts` also has a media browser (`sanity-plugin-media`),
+an AI menu for text fields (`@cloudlake/ai`) and Vision for GROQ queries
+(`@sanity/vision`). All are ordinary plugins: take the line and the import out to
+be without. `npx cloudlake ai` chooses the model.
 `options: {ai: false}` on a field keeps it out of AI.
 
 ## Move to Sanity

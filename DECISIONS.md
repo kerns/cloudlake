@@ -224,5 +224,8 @@ Newest last. Each entry says what was chosen and why.
     content need not be the one who pays, and a key in D1 would be in every backup. They are two, so that the model can change without typing the key again.
     A key stays with the address it was given for. A daily limit counts before the provider is asked, so many requests at once cannot pass it.
     Every change carries a new mark, because copies of a Worker learn of it one after another: the command line waits until several answers in a row show it.
-77. **A new Studio offers a media browser and AI, both ticked.** Without the first, images can be uploaded and picked but not looked after. Without a terminal AI is
+77. **A new Studio offers a media browser, AI and Vision, all ticked.** Without the first, images can be uploaded and picked but not looked after. Without a terminal AI is
     added only when a model is set up. Translation is left to the plugins that exist: they work in the Studio and need nothing of the server.
+78. **The log opens a query in Vision instead of running it itself.** Vision has the editor, the parameters, the perspectives and the check against the schema, and runs
+    as the person signed in to the Studio. The link is the one Vision keeps in its own address, `/vision?vision[url]=<address of the request>`. It is not documented, so a browser test
+    follows it to the result. Where the log has less than the whole query, there is no link: another query under the same name would mislead.

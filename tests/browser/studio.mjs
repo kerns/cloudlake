@@ -21,11 +21,11 @@ const known = new Set([api, own ?? api, process.env.STUDIO_URL ?? 'https://studi
 const elsewhere = (url) => /^(https?|wss?):/.test(url) && !known.has(new URL(url).host)
 
 export const test = base.extend({
-  /** Opens a browser session of its own, signed in as `who`. */
+  /** Opens a browser session of its own, signed in as `who`. `before` runs in each page first. */
   person: async ({browser, viewport}, use) => {
     const contexts = []
     const strays = []
-    await use(async (who, path, options) => {
+    await use(async (who, path, options, before) => {
       const context = await browser.newContext({viewport, ...options})
       contexts.push(context)
       // Nothing may leave for another server. The Studio's own headers should
@@ -34,6 +34,7 @@ export const test = base.extend({
         strays.push(route.request().url())
         return route.abort()
       })
+      if (before) await context.addInitScript(before)
       const page = await context.newPage()
       page.on('websocket', (socket) => elsewhere(socket.url()) && strays.push(socket.url()))
       await signIn(page, who, path)

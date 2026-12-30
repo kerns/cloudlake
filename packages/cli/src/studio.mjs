@@ -19,14 +19,15 @@ export const options = {plugin: {type: 'string', multiple: true, default: []}, p
 export const help = `Prepares an official Sanity Studio locally. Only --deploy puts it online.
 
   npx cloudlake studio --new              create a separate project and install from npm
-  npx cloudlake studio --new --plugins media,ai   with these plugins; "none" for a bare one
+  npx cloudlake studio --new --plugins media,vision   with these plugins; "none" for a bare one
   npx cloudlake studio ./studio           check the local installation
   npx cloudlake studio ./studio --deploy  build and upload to your Cloudflare account
 
   --plugins <names>   media  a library of all images and files (sanity-plugin-media)
                       ai     proposes titles, alternative texts, drafts and edits (@cloudlake/ai)
-                      Both are recommended. Without a terminal and this option: media, and ai
-                      when a model is set up.
+                      vision runs GROQ queries and shows the results (@sanity/vision)
+                      All are recommended. Without a terminal and this option: media, vision,
+                      and ai when a model is set up.
   --plugin <file>     a local archive of @cloudlake/studio or @cloudlake/ai; can be given twice
 
   Connect an existing Studio first with npx cloudlake connect <folder>.
@@ -37,6 +38,8 @@ export const help = `Prepares an official Sanity Studio locally. Only --deploy p
 const PLUGINS = {
   media: {title: 'Media browser', hint: 'a library of all images and files, with tags and search', package: 'sanity-plugin-media', version: '^7.1.3'},
   ai: {title: 'AI', hint: 'proposes titles, alternative texts, drafts and edits, with a model you choose', package: '@cloudlake/ai', version: VERSION},
+  // Its own AI buttons need Sanity's service.
+  vision: {title: 'Vision', hint: 'runs GROQ queries and shows the results; the log in the dashboard opens queries in it', package: '@sanity/vision', version: '7.1.0', name: 'visionTool', options: '{ai: false}'},
 }
 // Not on npm yet, so a new Studio gets these as a file.
 const OURS = {'@cloudlake/studio': 'studio-plugin', '@cloudlake/ai': 'studio-ai'}
@@ -51,8 +54,9 @@ async function chosen(given, possible) {
     return Object.keys(PLUGINS).filter((one) => names.includes(one))
   }
   const offered = Object.keys(PLUGINS).filter((one) => one !== 'ai' || possible)
-  if (interactive()) return several('Which plugins? Both are recommended', offered.map((one) => [one, PLUGINS[one].title, PLUGINS[one].hint]), {flag: '--plugins', start: offered})
-  return offered.filter((one) => one !== 'ai').concat(offered.includes('ai') && (await state().catch(() => undefined))?.provider ? 'ai' : [])
+  if (interactive()) return several('Which plugins? All are recommended', offered.map((one) => [one, PLUGINS[one].title, PLUGINS[one].hint]), {flag: '--plugins', start: offered})
+  const model = possible && (await state().catch(() => undefined))?.provider
+  return offered.filter((one) => one !== 'ai' || model)
 }
 
 const configured = (folder) => existsSync(folder) && readdirSync(folder).some((name) => /^sanity\.config\.[cm]?[jt]sx?$/.test(name))
@@ -103,7 +107,7 @@ export async function run({values: given, positionals: [path]}) {
       writeFileSync(config, withPlugins(readFileSync(config, 'utf8'), plugins))
       writeFileSync(join(folder, '.env'), `# The address of the Cloudlake. Not a secret.\nSANITY_STUDIO_CLOUDLAKE_URL=${lake.url}\n`)
       made = true
-      done(`Made ${relative(process.cwd(), folder)}, with two document types to change in schema/${plugins.length ? ` and ${plugins.map((one) => PLUGINS[one].package).join(' and ')}` : ''}`)
+      done(`Made ${relative(process.cwd(), folder)}, with two document types to change in schema/${plugins.length ? `. Plugins: ${plugins.map((one) => PLUGINS[one].title).join(', ')}` : ''}`)
     }
   }
   if (!configured(folder)) throw new Refused(`There is no sanity.config.ts in ${folder}.`, {code: 2})
@@ -209,9 +213,10 @@ export async function complete(url, {wait = 2000, tries = 60, get = fetch} = {})
 /** The starter's sanity.config.ts with these plugins in it. */
 export function withPlugins(text, names) {
   if (!names.length) return text
-  const imports = names.map((one) => `import {${one}} from '${PLUGINS[one].package}'\n`).join('')
-  const changed = text.replace(/^import \{structureTool\}/m, () => `${imports}import {structureTool}`).replace('structureTool(),', () => `structureTool(), ${names.map((one) => `${one}()`).join(', ')},`)
-  if (changed.split('\n').length !== text.split('\n').length + names.length || !changed.includes(`${names[0]}(),`)) throw new Error('The starter has changed: plugins cannot be added')
+  const imports = names.map((one) => `import {${PLUGINS[one].name ?? one}} from '${PLUGINS[one].package}'\n`).join('')
+  const calls = names.map((one) => `${PLUGINS[one].name ?? one}(${PLUGINS[one].options ?? ''})`).join(', ')
+  const changed = text.replace(/^import \{structureTool\}/m, () => `${imports}import {structureTool}`).replace('[structureTool()]', () => `[structureTool(), ${calls}]`)
+  if (changed.split('\n').length !== text.split('\n').length + names.length || !changed.includes(calls)) throw new Error('The starter has changed: plugins cannot be added')
   return changed
 }
 

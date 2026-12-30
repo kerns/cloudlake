@@ -32,7 +32,7 @@
 | "Needs attention", `Changes` (latest mutations), `Connect` (client configuration and addresses) on the overview | own compositions of `Frame` | no | 2026-12-29 |
 | "Blocked in the last 7 days" on CORS origins: `Section`, `Listed` and the small outline button, only there when something was blocked | own composition of what is above | no | 2026-12-30 |
 | `Code` (what a webhook sent and was answered, a query and its parameters) | own, a `<pre>` on `--pane` | no | 2026-12-29 |
-| `Log` (`DataTable` at `--dense` from 1280 px, two lines per request below that; filters are Input and `Pick`, and stay in sight with the heads) | own composition of the kit | no | 2026-12-29 |
+| `Log` (`DataTable` at `--dense` from 1280 px, two lines per request below that; filters are Input and `Pick`, and stay in sight with the heads); "Open in Vision" is the outline button at the foot of a query's details, as "View deliveries" is of a webhook's | own composition of the kit | no | 2026-12-30 |
 | Sign-in, "Continue as …" (the title, one button, a link to the form), setup and problem pages | plain CSS after Card, Field, Input and Button | yes | 2026-12-29 |
 
 ## The Studio plugin `@cloudlake/ai`

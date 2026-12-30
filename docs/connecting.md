@@ -14,11 +14,15 @@ official Studio and the separate `@cloudlake/studio` plugin. The checkout
 packs the plugin locally. Keep the generated .tgz and lockfile together.
 With the private core tarball, pass `--plugin /path/to/cloudlake-studio-0.1.0.tgz`, and the same for `cloudlake-ai` if you want AI.
 
-It offers two more plugins. `--plugins media,ai` chooses them without a question, `--plugins none` leaves them out:
+It offers three more plugins. `--plugins media,vision` chooses them without a question, `--plugins none` leaves them out:
 
 - **Media browser**, [sanity-plugin-media](https://www.npmjs.com/package/sanity-plugin-media): all images and files in one place, with tags and search. Without it,
   images are uploaded and picked in the field where they are used.
 - **AI**, [@cloudlake/ai](../packages/studio-ai/README.md): proposals for titles, alternative texts, drafts and edits. It needs a [model](running.md#ai).
+- **Vision**, [@sanity/vision](https://www.npmjs.com/package/@sanity/vision): runs GROQ queries as the person signed in and shows the results, with drafts or as published.
+  It checks a query against your schema, and tries mutations without saving them. Queries in the [log](running.md#the-log) open in it. Its AI buttons are off, because they need
+  Sanity's service, and "Explain" finds no query plan on a Cloudlake.
+  In browsers with WebMCP, an agent can use it while it is open: run and check queries, read the schema, try mutations. None of these tools saves anything.
 
 For anything else, such as several languages, install the plugin you know from Sanity. One that needs Sanity's own servers will not work.
 
