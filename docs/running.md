@@ -137,6 +137,37 @@ npx cloudlake log --help
 Cost: one more request to a Durable Object and two rows (one to write, one to delete) for every 100 lines, or for every 2 seconds in which a server process
 is busy. For a small site that stays inside what the plan includes. An open Log page, or `--follow`, asks every 2 seconds: 1,800 requests an hour.
 
+## Queries from the terminal, and why one is slow
+
+```sh
+npx cloudlake query '*[_type == "post"] | order(publishedAt desc)[0...5]{title}'
+npx cloudlake query '*[slug.current == $slug][0]' --param slug=hello --perspective drafts
+npx cloudlake query '…' --explain
+```
+
+It prints JSON and only reads, so a coding agent can use it too. Without access to your Cloudflare account it needs `CLOUDLAKE_URL` and
+`CLOUDLAKE_TOKEN`; a token with the Viewer role is enough.
+
+`--explain` prints the query plan. Vision shows the same under **Explain**, and the API gives it with `explain=true`, or `explain=only` without the result:
+
+```
+1. Scan
+   SQLite: SEARCH c USING INDEX documents_type (type=? AND variant=?)
+   Filter in SQLite: _type ==
+   Filter in the engine: on each document read, because SQLite covers only part of the filter
+   Order: title, in the engine, from the sort values of every document found
+   Slice: in the engine, on the documents that pass
+   Documents read: 412 of 1204 found
+```
+
+- **"goes through every document"**: no index fits. Add a condition on `_type`, `_id`, `slug.current` or a reference (`author._ref == $id`).
+- **Filter in the engine**: these documents are read to find out. The usual reason is `->` in a filter: compare `author._ref` instead of `author->name`.
+- **Order in the engine** reads the sort values of everything found. `_id`, `_createdAt` and `_updatedAt` are sorted in SQLite; with `[0...10]` after it, only ten documents are read.
+- **Documents read** far above the number of results is what costs time.
+
+A plan is made by running the query, also with `only`: that is when the engine learns which scans it needs. It holds no values of parameters and no content.
+Only signed-in people and tokens get one. The format is Cloudlake's own, not Sanity's, and can change; do not parse it.
+
 ## An address of your own
 
 ```sh

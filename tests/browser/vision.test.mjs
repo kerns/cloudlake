@@ -66,8 +66,19 @@ test('Vision gives an agent in the browser its tools', async ({person, docs}) =>
   expect(JSON.parse((await use('vision_get_state')).text)).toMatchObject({dataset})
   expect((await use('vision_describe_schema', {})).text).toContain('post')
   expect((await use('vision_check_query', {query: '*[_type == "post"]{nothingLikeIt}'})).text).toContain('nothingLikeIt')
+  expect(JSON.parse((await use('vision_explain_query', {query, params: {word}})).text)).toMatchObject({plan: expect.stringContaining('INDEX documents_type'), standsOut: []})
   // A dry run says what would change, and changes nothing.
   const dry = JSON.parse((await use('vision_preview_mutations', {mutations: [{patch: {id, set: {title: 'Other'}}}]})).text)
   expect(dry.documents).toMatchObject([{before: {title: word}, after: {title: 'Other'}}])
   expect((await call(`/${V}/data/doc/${dataset}/${id}`, {token: docs.token})).json.documents[0].title).toBe(word)
+})
+
+test('Vision shows the plan of a query', async ({person}) => {
+  const page = await person('ada', '/vision')
+  await page.getByTestId('vision-query-editor').locator('.cm-content').click()
+  await page.keyboard.press('ControlOrMeta+A')
+  await page.keyboard.type('*[_type == "post"')
+  await page.getByText('Explain', {exact: true}).click()
+  await page.getByRole('button', {name: 'Show the query plan'}).click()
+  await expect(page.getByText('documents_type').first()).toBeVisible()
 })

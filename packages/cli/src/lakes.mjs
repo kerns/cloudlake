@@ -234,6 +234,6 @@ export async function call(path, method = 'GET', body) {
   const {at, key} = await connection()
   const answer = await patient(at + path, {method, headers: {authorization: `Bearer ${key}`, ...(body !== undefined && {'content-type': 'application/json'})}, ...(body !== undefined && {body: JSON.stringify(body)})})
   const json = await answer.json().catch(() => ({}))
-  if (!answer.ok) throw new Refused(json.message ?? `${at} answered ${answer.status}`, {status: answer.status})
+  if (!answer.ok) throw new Refused(json.message ?? json.error?.description ?? `${at} answered ${answer.status}`, {status: answer.status})
   return json
 }

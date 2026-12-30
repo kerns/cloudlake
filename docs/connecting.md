@@ -20,9 +20,9 @@ It offers three more plugins. `--plugins media,vision` chooses them without a qu
   images are uploaded and picked in the field where they are used.
 - **AI**, [@cloudlake/ai](../packages/studio-ai/README.md): proposals for titles, alternative texts, drafts and edits. It needs a [model](running.md#ai).
 - **Vision**, [@sanity/vision](https://www.npmjs.com/package/@sanity/vision): runs GROQ queries as the person signed in and shows the results, with drafts or as published.
-  It checks a query against your schema, and tries mutations without saving them. Queries in the [log](running.md#the-log) open in it. Its AI buttons are off, because they need
-  Sanity's service, and "Explain" finds no query plan on a Cloudlake.
-  In browsers with WebMCP, an agent can use it while it is open: run and check queries, read the schema, try mutations. None of these tools saves anything.
+  It checks a query against your schema, and tries mutations without saving them. Queries in the [log](running.md#the-log) open in it. **Explain → Show the query plan** shows [how a query runs](running.md#queries-from-the-terminal-and-why-one-is-slow).
+  Its AI buttons are off, because they need Sanity's service.
+  In browsers with WebMCP, an agent can use it while it is open: run, check and explain queries, read the schema, try mutations. None of these tools saves anything.
 
 For anything else, such as several languages, install the plugin you know from Sanity. One that needs Sanity's own servers will not work.
 

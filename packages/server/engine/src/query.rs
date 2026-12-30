@@ -90,8 +90,9 @@ pub struct QueryRequest {
     pub perspective: Option<String>,
     #[serde(default)]
     pub source_map: Option<String>,
+    /// `true`: the plan too; `only`: the plan instead of the result.
     #[serde(default)]
-    pub explain: bool,
+    pub explain: Option<String>,
     /// Evaluate over every document with nothing pushed to SQL (tests).
     #[serde(default)]
     pub reference: bool,
@@ -116,6 +117,7 @@ pub fn query(request: QueryRequest) -> Result<Vec<u8>, Fail> {
             ..View::new(&perspective, request.caller.public_only)
         },
         request.reference,
+        request.explain.is_some(),
     );
     let failed = |error| query_error(error, &request.query);
     let mut out = b"\"result\":".to_vec();
@@ -163,10 +165,13 @@ pub fn query(request: QueryRequest) -> Result<Vec<u8>, Fail> {
         out.extend_from_slice(b",\"resultSourceMap\":");
         out.extend_from_slice(json.as_bytes());
     }
-    if request.explain {
-        let sql = array(source.explained().iter().map(|sql| quote(sql)));
+    if let Some(plan) = source.explained() {
+        // The scans are only known once they ran, so "only" runs them too.
+        if request.explain.as_deref() == Some("only") {
+            out = b"\"result\":null".to_vec();
+        }
         out.extend_from_slice(b",\"explain\":");
-        out.extend_from_slice(sql.as_bytes());
+        out.extend_from_slice(quote(&plan).as_bytes());
     }
     Ok(out)
 }

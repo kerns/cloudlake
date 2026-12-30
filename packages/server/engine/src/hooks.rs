@@ -84,6 +84,7 @@ impl Hook {
                 nothing: false,
             },
             false,
+            false,
         );
         if let Some(filter) = written(self.filter.as_ref()) {
             let query = compile(filter, Mode::Delta, &self.caller, &cx)?;

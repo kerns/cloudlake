@@ -52,7 +52,7 @@ describe('without a terminal', () => {
   })
   it('explains itself', () => {
     expect(run().stdout).toContain('npx cloudlake <command>')
-    for (const name of ['create', 'import', 'connect', 'studio', 'list', 'open', 'status', 'log', 'people', 'keys', 'webhooks', 'ai', 'update', 'domain', 'export', 'remove']) {
+    for (const name of ['create', 'import', 'connect', 'studio', 'list', 'open', 'status', 'log', 'query', 'people', 'keys', 'webhooks', 'ai', 'update', 'domain', 'export', 'remove']) {
       const {status, stdout, stderr} = run(name, '--help')
       expect([name, status, stderr]).toEqual([name, 0, ''])
       expect(stdout).toMatch(new RegExp(`^cloudlake ${name}\n\n\\S`))

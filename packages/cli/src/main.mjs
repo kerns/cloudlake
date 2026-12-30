@@ -14,6 +14,7 @@ const COMMANDS = {
   open: [manage('open'), 'the dashboard, signed in', 'Every day'],
   status: [manage('status'), 'how it is doing, and what to do next', 'Every day'],
   log: [() => import('./log.mjs'), 'requests and webhooks of the last week; --follow for live', 'Every day'],
+  query: [() => import('./query.mjs'), 'runs a GROQ query; --explain shows how', 'Every day'],
   people: [manage('people'), 'who may sign in', 'Every day'],
   keys: [manage('keys'), 'API tokens', 'Every day'],
   webhooks: [() => import('./webhooks.mjs'), 'messages to a website when content changes', 'Every day'],
@@ -25,7 +26,7 @@ const COMMANDS = {
 }
 // What people try first, coming from other tools.
 const ALSO = {
-  new: 'create', init: 'create', setup: 'create', ls: 'list', dashboard: 'open', login: 'open', logs: 'log', llm: 'ai', model: 'ai', tail: 'log', users: 'people', members: 'people', invite: 'people',
+  new: 'create', init: 'create', setup: 'create', ls: 'list', dashboard: 'open', login: 'open', logs: 'log', groq: 'query', explain: 'query', llm: 'ai', model: 'ai', tail: 'log', users: 'people', members: 'people', invite: 'people',
   tokens: 'keys', token: 'keys', key: 'keys', hooks: 'webhooks', webhook: 'webhooks', hook: 'webhooks', upgrade: 'update', deploy: 'studio', domains: 'domain', backup: 'export', rm: 'remove', delete: 'remove', move: 'import', restore: 'import',
 }
 const GLOBAL = {

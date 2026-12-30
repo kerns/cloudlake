@@ -16,6 +16,7 @@ mod hooks;
 mod host;
 mod json;
 mod parse;
+mod plan;
 mod query;
 mod release;
 mod schema;

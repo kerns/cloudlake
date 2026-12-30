@@ -42,12 +42,15 @@ type QueryFields = Omit<QueryRequest, keyof Caller>
 export function queryFromUrl(search: URLSearchParams): QueryFields {
   const query = search.get('query')
   if (query === null) throw lake(400, 'httpBadRequest', 'Missing query parameter "query"')
+  const explain = search.get('explain') ?? 'false'
+  if (explain !== 'true' && explain !== 'only' && explain !== 'false') throw lake(400, 'httpBadRequest', 'The parameter "explain" is true, false or only')
   return {
     query,
     params: jsonParams(search),
     returnQuery: search.get('returnQuery') !== 'false',
     perspective: search.get('perspective') ?? undefined,
     sourceMap: search.get('resultSourceMap') ?? undefined,
+    ...(explain !== 'false' && {explain}),
   }
 }
 
@@ -89,6 +92,8 @@ type Params = Record<string, unknown>
 export async function queryIn(call: Call, dataset: DatasetRow, meant = (params: Params) => params): Promise<Response> {
   const caller = await call.reader(dataset)
   const asked = call.request.method === 'POST' ? await queryFromBody(call) : queryFromUrl(call.query)
+  // A plan says how the dataset is stored and how much is in it.
+  if (asked.explain && !(await call.who())?.role) throw boom(401, 'You must be signed in to see a query plan', {errorCode: 'SIO-401-ANF'})
   return call.ask(dataset, '/query', {...caller, ...asked, params: meant(asked.params)})
 }
 

@@ -18,7 +18,8 @@ use liberty_groq::{
 
 use crate::host::{self, Bind, DbError, Row};
 use crate::parse::{key, parse};
-use crate::sql::{Operand, Pushed, Shape, View, push, push_all, reference_to};
+use crate::plan::{self, Plan, Step};
+use crate::sql::{Operand, Pushed, Shape, View, push, push_all, pushes, reference_to};
 
 /// Heap a query may use before a scan stops with a typed error. The object
 /// has 128 MB for everything, JavaScript included.
@@ -42,7 +43,8 @@ pub struct DbSource {
     view: View,
     /// Return everything unfiltered: the reference the tests compare with.
     reference: bool,
-    explain: RefCell<Vec<String>>,
+    /// Only when somebody asked for it.
+    plan: Option<RefCell<Plan>>,
     lookups: RefCell<HashMap<String, Lookup>>,
     followed: RefCell<Followed>,
 }
@@ -78,14 +80,16 @@ const MAX_FOLLOWED_BYTES: usize = 4 << 20;
 struct Candidates {
     rids: Vec<i64>,
     guarantee: Guarantee,
+    /// Which step of the plan reads them.
+    step: Option<usize>,
 }
 
 impl DbSource {
-    pub fn new(view: View, reference: bool) -> Self {
+    pub fn new(view: View, reference: bool, explain: bool) -> Self {
         Self {
             view,
             reference,
-            explain: RefCell::default(),
+            plan: explain.then(RefCell::default),
             lookups: RefCell::default(),
             followed: RefCell::default(),
         }
@@ -147,8 +151,8 @@ impl DbSource {
              AND json_type(c.body, '{json}') IN ('text', 'integer', 'real') ORDER BY {}",
             self.view.presented()
         );
-        self.explain.borrow_mut().push(sql.clone());
         let mut rows: HashMap<Key, Vec<i64>> = HashMap::new();
+        let mut held = 0;
         for (count, row) in host::open(&sql, 2, &binds)?.enumerate() {
             if count >= MAX_LOOKUP_ROWS {
                 return Ok(Lookup::TooLarge);
@@ -164,8 +168,10 @@ impl DbSource {
                 _ => continue,
             };
             rows.entry(key).or_default().push(rid);
+            held += 1;
             check_memory()?;
         }
+        self.ran(plan::INDEX, || vec![("Attribute", json.trim_start_matches("$.").to_owned())], &sql, &binds, held);
         Ok(Lookup::Built(rows))
     }
 
@@ -185,16 +191,63 @@ impl DbSource {
         Ok(document)
     }
 
-    /// The SQL each scan ran.
-    pub fn explained(&self) -> Vec<String> {
-        self.explain.take()
+    /// What the query did, when asked to keep it.
+    pub fn explained(&self) -> Option<String> {
+        self.plan.as_ref().map(|plan| plan.borrow().text())
+    }
+
+    /// Costs nothing when nobody asked for the plan.
+    fn ran(
+        &self,
+        title: &'static str,
+        facts: impl FnOnce() -> Vec<(&'static str, String)>,
+        sql: &str,
+        binds: &[Bind],
+        rows: usize,
+    ) -> Option<usize> {
+        let plan = self.plan.as_ref()?;
+        let step = Step {
+            title,
+            facts: facts(),
+            sql: sql.to_owned(),
+        };
+        plan.borrow_mut().ran(step, binds, rows)
+    }
+
+    /// Where each part of a scan is done. `order` and `slice`: by whom, when
+    /// the scan does it.
+    fn facts(&self, request: &ScanRequest, exact: bool, order: Option<&str>, slice: Option<&str>) -> Vec<(&'static str, String)> {
+        let mut facts = Vec::new();
+        let (inside, outside): (Vec<_>, Vec<_>) = request
+            .constraints
+            .iter()
+            .partition(|one| pushes(one, &self.view));
+        if !inside.is_empty() {
+            facts.push(("Filter in SQLite", plan::conditions(inside, ", ")));
+        }
+        if !exact {
+            let named = if outside.is_empty() { String::new() } else { format!("{}, ", plan::conditions(outside, ", ")) };
+            facts.push(("Filter in the engine", format!("{named}on each document read, because SQLite covers only part of the filter")));
+        } else if request.constraints.is_empty() {
+            facts.push(("Filter", "none".to_owned()));
+        }
+        if !request.order.is_empty() {
+            let by = order.unwrap_or("in the engine, after reading the documents");
+            facts.push(("Order", format!("{}, {by}", plan::order(&request.order))));
+        }
+        if request.slice.is_some() {
+            facts.push(("Slice", slice.unwrap_or("in the engine, on the documents that pass").to_owned()));
+        }
+        facts
     }
 
     fn candidates(&self, request: &ScanRequest) -> Result<Candidates, ReadError> {
         if let Some(rids) = self.looked_up(request)? {
+            let step = self.ran(plan::LOOKUP, || self.facts(request, false, None, None), "", &[], rids.len());
             return Ok(Candidates {
                 rids,
                 guarantee: Guarantee::None,
+                step,
             });
         }
         let mut binds = Vec::new();
@@ -216,6 +269,7 @@ impl DbSource {
             return Ok(Candidates {
                 rids: self.rids(&sql, &binds)?,
                 guarantee: Guarantee::None,
+                step: None,
             });
         }
         let in_order = |exact, sliced| match (exact, sliced) {
@@ -241,9 +295,13 @@ impl DbSource {
             let sql = format!(
                 "SELECT c.rid FROM documents c WHERE {filter} ORDER BY {order}{presented}{limit}"
             );
+            let rids = self.rids(&sql, &binds)?;
+            let facts = || self.facts(request, exact, Some("in SQLite"), slice.map(|_| "in SQLite"));
+            let step = self.ran(plan::SCAN, facts, &sql, &binds, rids.len());
             return Ok(Candidates {
-                rids: self.rids(&sql, &binds)?,
+                rids,
                 guarantee: in_order(exact, slice.is_some()),
+                step,
             });
         }
 
@@ -255,13 +313,16 @@ impl DbSource {
             .collect();
         let Some(operands) = operands else {
             let sql = format!("SELECT c.rid FROM documents c WHERE {filter} ORDER BY {presented}");
+            let rids = self.rids(&sql, &binds)?;
+            let step = self.ran(plan::SCAN, || self.facts(request, exact, None, None), &sql, &binds, rids.len());
             return Ok(Candidates {
-                rids: self.rids(&sql, &binds)?,
+                rids,
                 guarantee: if exact {
                     Guarantee::Filtered
                 } else {
                     Guarantee::None
                 },
+                step,
             });
         };
         let columns: Vec<String> = operands.iter().map(Operand::json).collect();
@@ -269,7 +330,6 @@ impl DbSource {
             "SELECT c.rid, {} FROM documents c WHERE {filter} ORDER BY {presented}",
             columns.join(", ")
         );
-        self.explain.borrow_mut().push(sql.clone());
         let mut keyed: Vec<(i64, Box<[Value]>)> = Vec::new();
         for row in host::open(&sql, 1 + columns.len(), &binds)? {
             let mut row = row?;
@@ -285,6 +345,11 @@ impl DbSource {
             keyed.push((rid, keys));
             check_memory()?;
         }
+        let facts = || {
+            let order = "in the engine, from the sort values of every document found";
+            self.facts(request, exact, Some(order), slice.map(|_| "before the documents are read"))
+        };
+        let step = self.ran(plan::SCAN, facts, &sql, &binds, keyed.len());
         // Stable: equal keys stay in id order.
         keyed.sort_by(|(_, a), (_, b)| {
             request
@@ -306,6 +371,7 @@ impl DbSource {
         Ok(Candidates {
             rids,
             guarantee: in_order(exact, slice.is_some()),
+            step,
         })
     }
 
@@ -333,7 +399,6 @@ impl DbSource {
     }
 
     fn rids(&self, sql: &str, binds: &[Bind]) -> Result<Vec<i64>, ReadError> {
-        self.explain.borrow_mut().push(sql.to_owned());
         host::open(sql, 1, binds)?
             .map(|row| Ok(host::take(&mut row?)?.int()?))
             .collect()
@@ -359,6 +424,9 @@ impl DbSource {
 
     /// Lookup of presented ids (each `->`).
     fn lookup(&self, ids: &[&str]) -> Result<Vec<Option<Value>>, ReadError> {
+        if let Some(plan) = &self.plan {
+            plan.borrow_mut().followed += ids.len() as u64;
+        }
         let mut found: HashMap<String, Value> = HashMap::with_capacity(ids.len());
         // Ids are capped well under the statement's bind size per chunk.
         for chunk in ids.chunks(200) {
@@ -419,6 +487,7 @@ struct Bodies<'a> {
     rids: std::vec::IntoIter<i64>,
     ready: std::vec::IntoIter<Value>,
     chunk: usize,
+    step: Option<usize>,
 }
 
 impl Bodies<'_> {
@@ -436,6 +505,9 @@ impl Bodies<'_> {
             let mut row = row?;
             let rid = host::take(&mut row)?.int()?;
             found.insert(rid, self.source.present(row)?);
+        }
+        if let (Some(plan), Some(step)) = (&self.source.plan, self.step) {
+            plan.borrow_mut().read(step, found.len());
         }
         let docs: Vec<Value> = rids.iter().filter_map(|rid| found.remove(rid)).collect();
         self.ready = docs.into_iter();
@@ -467,6 +539,7 @@ impl DocumentSource for DbSource {
                 rids: candidates.rids.into_iter(),
                 ready: Vec::new().into_iter(),
                 chunk: 16,
+                step: candidates.step,
             }),
             guarantee: candidates.guarantee,
         })
@@ -496,6 +569,7 @@ impl DocumentSource for DbSource {
         };
         let sql = format!("SELECT count(*) FROM documents c WHERE {visible} AND {sql}");
         let count = self.rids(&sql, &binds).map_err(SourceError::new)?;
+        self.ran(plan::COUNT, || self.facts(request, true, None, None), &sql, &binds, 0);
         Ok(count.first().and_then(|n| u64::try_from(*n).ok()))
     }
 

@@ -251,6 +251,11 @@ pub fn push_all(parts: &[Constraint], view: &View, binds: &mut Vec<Bind>) -> Pus
     }
 }
 
+/// Whether SQL says anything about `constraint`.
+pub fn pushes(constraint: &Constraint, view: &View) -> bool {
+    push_one(constraint, view, &mut Vec::new()) != NOTHING
+}
+
 /// Whether an index finds few documents for `constraint`.
 fn narrows(constraint: &Constraint) -> bool {
     match constraint {

@@ -280,6 +280,7 @@ async function cachedQuery(call: Call): Promise<Response> {
     request.method === 'GET' &&
     !request.headers.has('authorization') &&
     query.get('cacheMode') !== 'noStale' &&
+    !query.has('explain') &&
     [null, 'published', '["published"]'].includes(query.get('perspective')) &&
     !TIME_DEPENDENT.test(query.get('query') ?? '')
   if (!plain) return data.query(call)

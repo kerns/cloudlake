@@ -229,3 +229,9 @@ Newest last. Each entry says what was chosen and why.
 78. **The log opens a query in Vision instead of running it itself.** Vision has the editor, the parameters, the perspectives and the check against the schema, and runs
     as the person signed in to the Studio. The link is the one Vision keeps in its own address, `/vision?vision[url]=<address of the request>`. It is not documented, so a browser test
     follows it to the result. Where the log has less than the whole query, there is no link: another query under the same name would mislead.
+79. **`explain` answers in words of our own.** The parameter is in Sanity's public reference; the format of the plan is, by their own documentation, not documented. So ours describes
+    what this engine did: SQLite's own `EXPLAIN QUERY PLAN`, what is filtered, sorted and sliced where, and how many documents were read. It is written while the query runs, because
+    joins decide their scans on the way; therefore `only` runs the query too. Nothing is kept unless somebody asks. An outside review argued for this small version
+    and against imitating Sanity's: Vision reads words such as `SortStep` as facts about Sanity's engine that are not true here, so a test keeps them out. Members only, never cached.
+    Not seen by it: sorting by a computed value and what happens after the documents were read. The plan says so.
+80. **`npx cloudlake query` for the terminal and for agents.** It prints JSON, reads what is published unless told otherwise, and has no way to write.

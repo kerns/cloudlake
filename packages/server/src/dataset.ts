@@ -23,6 +23,8 @@ export interface QueryRequest extends Caller {
   params: Record<string, unknown>
   perspective?: string
   sourceMap?: string
+  /** The plan with the result, or instead of it. */
+  explain?: 'true' | 'only'
   returnQuery: boolean
 }
 

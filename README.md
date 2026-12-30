@@ -113,6 +113,7 @@ exists. If it stops half-way, run it again.
 | --- | --- |
 | Connect a website or Studio you have | `npx cloudlake connect ../my-site` |
 | Install the official Studio locally in a separate folder | `npx cloudlake studio --new` |
+| Run a GROQ query, or see why it is slow with `--explain` | `npx cloudlake query '*[_type == "post"][0...5]'` |
 | Choose the model for AI in the Studio | `npx cloudlake ai` |
 | Optionally publish your Studio to your account | `npx cloudlake studio ./my-studio --deploy` |
 | Import a dataset archive | `npx cloudlake import backup.tar.gz staging` |

@@ -128,6 +128,7 @@ impl TxnSource for Stored<'_> {
                     nothing: false,
                 },
                 false,
+                false,
             ),
             view,
         };
