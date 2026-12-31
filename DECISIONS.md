@@ -235,3 +235,7 @@ Newest last. Each entry says what was chosen and why.
     and against imitating Sanity's: Vision reads words such as `SortStep` as facts about Sanity's engine that are not true here, so a test keeps them out. Members only, never cached.
     Not seen by it: sorting by a computed value and what happens after the documents were read. The plan says so.
 80. **`npx cloudlake query` for the terminal and for agents.** It prints JSON, reads what is published unless told otherwise, and has no way to write.
+81. **A weekly try of the newest versions, no upgrades by itself.** `scripts/newest.mjs` installs what Sanity published last, runs the tests there are, and puts everything back.
+    A failed run is the only message. Users stay on the versions they have, so a failure is never urgent. When the build hook for Tasks no longer fits, it builds without Tasks and goes on, or that one
+    failure would hide all others. Every browser test also fails when Studio asks for an address the server does not have; that found one at once (Vision's list of older personal queries).
+    Rejected: a bot that opens a pull request per version. Studio alone had 77 releases in a year, and somebody would have to look at them.

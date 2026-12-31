@@ -1,6 +1,6 @@
 # Status
 
-Read this first when resuming. Last changed 2026-12-30.
+Read this first when resuming. Last changed 2026-12-31.
 
 Not published: nothing is on npm, the repository is private, and no Cloudlake of the project's own is online.
 
@@ -16,6 +16,7 @@ Not published: nothing is on npm, the repository is private, and no Cloudlake of
 | Browser tests against Cloudflare, 30 December | 31 pass, 1 skipped: it needs a second address for the Studio |
 | AI with a real model (Gemma 4 on Workers AI), 30 December | proposals, drafts, edits, a picture and a text of 9,400 characters, in a new Studio at Cloudflare |
 | All local tests on Linux, by the GitHub workflow | pass |
+| Studio 7.2.0-next.104, 31 December (`npm run test:newest -- --tag next`) | all 41 browser tests, Tasks included |
 | The packed packages in an empty folder | install, bundle, `create` and `remove` |
 | `packages/server` alone in a folder | installs and bundles |
 

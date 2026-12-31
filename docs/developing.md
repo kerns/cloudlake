@@ -26,6 +26,22 @@ The local server has AI switched on with a stand-in that only the tests start. F
 To use this checkout from other folders, link it once: `npm link` in `packages/cli`. Then `npx cloudlake` works everywhere on this
 computer and always runs the code as it is here. `npm unlink -g cloudlake` takes it away.
 
+## When Sanity publishes something
+
+Nothing to do. Every Monday GitHub tries the newest Studio, Vision, client, media browser and GROQ test suite with the tests of this repository
+(`.github/workflows/newest.yml`), and commits nothing. When something no longer works the run fails, GitHub sends its usual email, and the page
+of the run says in a few lines what is new and what broke. Cloudlakes and Studios in use keep the versions they have.
+
+```sh
+npm run test:newest                        # the same on this computer, then everything is put back
+npm run test:newest -- --tag next          # the coming Studio, weeks ahead
+npm run test:newest -- --keep              # leaves the new versions in place: the start of an upgrade
+```
+
+To upgrade, also raise the versions in `packages/cli/starter/package.json` and `PLUGINS` in `packages/cli/src/studio.mjs`, then run `npm test` and `npm run licenses:check`.
+
+It does not see: changes at Sanity that come without a package, results no test looks at, image crops (they need Cloudflare), next-sanity, and other plugins.
+
 ## Where things are
 
 | Package | |
