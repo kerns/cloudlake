@@ -174,9 +174,12 @@ describe('what the log leaves out', () => {
 
   it('the address somebody typed to sign in', async () => {
     const email = `nobody-${mark()}@example.com`
+    const begun = new Date().toISOString()
     await expect(signIn({email, password: 'wrong wrong wrong'})).rejects.toMatchObject({status: 401})
     await signIn(await administrator())
-    const found = await lines('/auth/login', '&kind=signin&limit=20', (all) => all.some(({who}) => who) && all.some(({error}) => error))
+    // Other tests sign in too, and lines arrive a moment after the answer.
+    const mine = (all) => all.filter(({time}) => time >= begun)
+    const found = mine(await lines('/auth/login', '&kind=signin&limit=20', (all) => mine(all).some(({who}) => who) && mine(all).some(({error}) => error)))
     expect(found.find(({error}) => error)).toMatchObject({status: 401, error: 'The email or password is wrong'})
     expect(JSON.stringify(found)).not.toContain(email)
     expect((await log(`?text=${email}`)).json.lines).toEqual([])

@@ -1,7 +1,7 @@
 // Does Cloudlake still work with what Sanity published last?
 //   node scripts/newest.mjs             tries the newest versions, then puts everything back
 //   node scripts/newest.mjs --keep      leaves them in place: the start of an upgrade
-//   node scripts/newest.mjs --tag next  Studio's coming version instead of its newest
+//   node scripts/newest.mjs --tag next  Studio's coming version, or maintenance-v6 for an older one
 // Every Monday GitHub runs the first (.github/workflows/newest.yml).
 import {execFileSync, spawnSync} from 'node:child_process'
 import {appendFileSync, readFileSync, rmSync} from 'node:fs'
@@ -54,10 +54,12 @@ if (changes.length) {
     for (const {folder, news} of changes) {
       const args = ['install', '--save-exact', '--no-audit', '--no-fund', ...news.map(({name, to}) => `${name}@${to}`)]
       const cwd = join(root, folder)
+      // Our plugins name the versions they are made for, and a preview or an older Studio is none of them.
+      if (tag !== 'latest') args.push('--force')
       if (run('npm', args, {cwd})) continue
       // A new major version, most likely. Whether it works all the same is worth knowing.
       failed.push(`npm refuses the new versions in ${folder}: our plugins or another package do not allow them`)
-      installed &&= run('npm', [...args, '--force'], {cwd})
+      installed = run('npm', [...args, '--force'], {cwd}) && installed
     }
     if (installed) {
       let tasks = 'on'
