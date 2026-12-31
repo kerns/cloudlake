@@ -8,6 +8,7 @@ import {appendFileSync, existsSync, readFileSync, rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {parseArgs} from 'node:util'
+import {installPackages} from '@cloudlake/server/install'
 
 const {keep, tag} = parseArgs({options: {keep: {type: 'boolean', default: false}, tag: {type: 'string', default: 'latest'}}}).values
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -64,7 +65,10 @@ if (changes.length) {
       failed.push(`npm refuses the new versions in ${folder}: our plugins or another package do not allow them`)
       installed = run('npm', [...args, '--force'], {cwd}) && installed
     }
-    if (installed) {
+    // Nothing new for Studio itself, and a computer that never had it.
+    installed &&= installPackages(join(root, 'examples/studio')).ok
+    if (!installed) failed.push('the packages do not install')
+    else {
       let tasks = 'on'
       if (!run('node', ['scripts/build-studio.mjs'])) {
         // Our change to Studio's own code for Tasks stops the build when that code
