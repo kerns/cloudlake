@@ -30,6 +30,8 @@ npx cloudlake import /path/to/content.tar.gz migration
 ```
 
 Use a fresh private destination. The Cloudlake importer offers to create it.
+A new Studio opens the dataset `production`. If your Cloudlake is still empty, leave
+`migration` out and the content goes there. `production` is public until you change that.
 It skips existing IDs by default. Avoid `--replace` for a trial. The local
 archive import needs no Sanity API token.
 

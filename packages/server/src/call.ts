@@ -57,7 +57,7 @@ export class Call {
     const header = this.request.headers.get('authorization')
     if (!header) return undefined
     const credential = /^Bearer\s+(\S+)$/i.exec(header)?.[1]
-    // Reads may reuse a check a few seconds old; writes never do.
+    // The check may be a few seconds old: see directory.ts.
     const found = credential && (await identify(this.env, this.project.id, credential))
     if (!found) throw boom(401, 'Session not found', {errorCode: 'SIO-401-ANF'})
     this.line.who = {type: found.kind, id: found.id, name: found.name}

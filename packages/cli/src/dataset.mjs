@@ -33,11 +33,26 @@ export async function backup({say = () => {}, ...where}, file, options = {}) {
   return result
 }
 
-export const restore = ({say = () => {}, ...where}, file, {replace = false} = {}) =>
-  sanityImport(createReadStream(file), {
-    client: clientFor(where), operation: replace ? 'createOrReplace' : 'createIfNotExists',
-    onProgress: progress(say), releasesOperation: 'fail', variantsOperation: 'fail',
+export async function restore({say = () => {}, ...where}, file, {replace = false} = {}) {
+  const client = clientFor(where)
+  // Nothing in a scheduled release can be overwritten. The file says which of them are scheduled again.
+  const scheduled = replace ? await client.fetch('*[_type == "system.release" && state == "scheduled"].name', {}, {perspective: 'raw'}) : []
+  for (const releaseId of scheduled) await client.releases.unschedule({releaseId})
+  // And nothing can be added to one, so the releases come after all documents.
+  const act = client.action.bind(client)
+  const releases = new Map()
+  client.action = async (action, options) => {
+    if (action.actionType !== 'sanity.action.release.import') return act(action, options)
+    releases.set(action.releaseId, action)
+  }
+  const existing = replace ? 'replace' : 'ignore'
+  const result = await sanityImport(createReadStream(file), {
+    client, operation: replace ? 'createOrReplace' : 'createIfNotExists',
+    onProgress: progress(say), releasesOperation: existing, variantsOperation: existing,
   })
+  for (const release of releases.values()) await act(release)
+  return result
+}
 
 export const save = {
   help: `Saves a dataset in a file: documents, drafts, images and files. It is the format of

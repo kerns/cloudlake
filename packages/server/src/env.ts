@@ -8,7 +8,7 @@ export interface Env {
   LOG: DurableObjectNamespace<Log>
   /** Users, sessions, projects, datasets, roles, tokens, CORS origins. */
   DB: D1Database
-  /** Uploaded originals and exports. */
+  /** Uploaded originals. */
   MEDIA: R2Bucket
   IMAGES: ImagesBinding
   /** Which language model writes for editors: see ai.ts. A Worker secret, as is its key; only there when AI is set up. */

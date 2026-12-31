@@ -31,9 +31,6 @@
     "THIRD-PARTY-NOTICES.md"
   ],
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "engine:build": "sh scripts/build-engine.sh",
-    "dashboard:build": "node scripts/build-dashboard.mjs",
     "deploy": "node scripts/deploy.mjs",
     "prepack": "node scripts/build-dashboard.mjs"
   },

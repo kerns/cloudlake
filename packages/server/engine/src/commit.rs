@@ -2,7 +2,7 @@
 //! mutation engine, then write the documents and one log entry. The caller
 //! runs this inside `transactionSync`, so an error leaves nothing behind.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use liberty_core::{DocumentId, DocumentVariant, Rev, Timestamp, TransactionId};
 use liberty_groq::{
@@ -19,7 +19,7 @@ use liberty_value::{JsFormatter, Object, Str, Value};
 use liberty_wire::actions::{Action as Wire, ActionsRequest, IfExists as WireIfExists, target_id};
 use serde::{Deserialize, Serialize};
 
-use crate::events::Change;
+use crate::events::{Change, mutations_of, names};
 use crate::fail::{Fail, Item, action_error, mutation_error};
 use crate::history::{SNAPSHOT_EVERY, parse_value, without_rev};
 use crate::host::{self, Bind};
@@ -700,7 +700,17 @@ fn write(
     if !request.skip_references {
         check_references(&deleted, &linked)?;
     }
-    purge(mutations, &changes)?;
+    let purged: BTreeSet<String> = plan
+        .results()
+        .filter(|result| {
+            matches!(
+                mutations[result.mutation],
+                Mutation::Delete(Delete { history: DeleteHistory::Purge, .. })
+            )
+        })
+        .map(|result| result.id.to_string())
+        .collect();
+    purge(&purged, seq, &changes)?;
     Ok(changes)
 }
 
@@ -752,19 +762,24 @@ fn append_log(
     now: Timestamp,
     mutations: &str,
 ) -> Result<i64, Fail> {
-    let short = mutations.len() <= PART_BYTES;
     let row = host::first(
-        "INSERT INTO log (txid, author, time_us, mutations) VALUES (?1, ?2, ?3, ?4) RETURNING seq",
+        "INSERT INTO log (txid, author, time_us) VALUES (?1, ?2, ?3) RETURNING seq",
         1,
-        &[
-            txid.as_str().into(),
-            author.into(),
-            now.micros().into(),
-            if short { mutations.into() } else { Bind::Null },
-        ],
+        &[txid.as_str().into(), author.into(), now.micros().into()],
     )?;
     let mut row = row.ok_or_else(|| Fail::internal("the log entry was not stored"))?;
     let seq = host::take(&mut row)?.int()?;
+    write_mutations(seq, mutations)?;
+    Ok(seq)
+}
+
+/// In the log entry itself, or in parts when that is too long for one row.
+fn write_mutations(seq: i64, mutations: &str) -> Result<(), Fail> {
+    let short = mutations.len() <= PART_BYTES;
+    host::run(
+        "UPDATE log SET mutations = ?2 WHERE seq = ?1",
+        &[seq.into(), if short { mutations.into() } else { Bind::Null }],
+    )?;
     if !short {
         let mut rest = mutations;
         let mut part = 0_i64;
@@ -778,7 +793,7 @@ fn append_log(
             part += 1;
         }
     }
-    Ok(seq)
+    Ok(())
 }
 
 /// The Content Lake keeps strong references whole: a document something
@@ -812,43 +827,36 @@ fn check_references(deleted: &[String], linked: &[(String, Vec<String>)]) -> Res
     Ok(())
 }
 
-/// `purge`: the deleted documents' history goes too.
-fn purge(mutations: &[Mutation], changes: &[Change]) -> Result<(), Fail> {
-    let purges = mutations.iter().any(|mutation| {
-        matches!(
-            mutation,
-            Mutation::Delete(Delete {
-                history: DeleteHistory::Purge,
-                ..
-            })
-        )
-    });
-    if !purges {
-        return Ok(());
-    }
-    for change in changes.iter().filter(|change| change.after.is_none()) {
+/// `purge`: the history of the documents these deletes name goes too. What stays
+/// is that they were deleted, so caches and listeners still hear of it.
+fn purge(purged: &BTreeSet<String>, seq: i64, changes: &[Change]) -> Result<(), Fail> {
+    let gone = |change: &&Change| change.after.is_none() && purged.contains(&change.id);
+    for change in changes.iter().filter(gone) {
         let id = || Bind::from(change.id.as_str());
         // The log entries stay, without what they did to this document.
-        let seqs = host::open(
-            "SELECT seq FROM log_docs WHERE doc_id = ?1",
-            1,
-            &[id()],
-        )?
-        .map(|row| host::take(&mut row?)?.int())
-        .collect::<Result<Vec<_>, _>>()?;
-        for seq in seqs {
-            host::run(
-                "UPDATE log SET mutations = (SELECT json_group_array(json(m.value)) \
-                   FROM json_each(log.mutations) m WHERE COALESCE( \
-                     m.value ->> '$.create._id', m.value ->> '$.createOrReplace._id', \
-                     m.value ->> '$.createIfNotExists._id', m.value ->> '$.patch.id', \
-                     m.value ->> '$.delete.id') IS NOT ?2) \
-                 WHERE seq = ?1 AND mutations IS NOT NULL",
-                &[seq.into(), id()],
-            )?;
-            host::run("DELETE FROM log_parts WHERE seq = ?1", &[seq.into()])?;
+        let seqs = host::open("SELECT seq FROM log_docs WHERE doc_id = ?1", 1, &[id()])?
+            .map(|row| host::take(&mut row?)?.int())
+            .collect::<Result<Vec<_>, _>>()?;
+        for of in seqs {
+            let all = parse_value(mutations_of(of)?.as_bytes())?;
+            let others = all.as_array().into_iter().flat_map(|all| all.iter());
+            let left = array(
+                others
+                    .filter(|one| names(one) != Some(change.id.as_str()))
+                    .map(Value::to_json_string),
+            );
+            host::run("DELETE FROM log_parts WHERE seq = ?1", &[of.into()])?;
+            write_mutations(of, &left)?;
         }
-        host::run("DELETE FROM log_docs WHERE doc_id = ?1", &[id()])?;
+        host::run(
+            "DELETE FROM log_docs WHERE doc_id = ?1 AND seq <> ?2",
+            &[id(), seq.into()],
+        )?;
+        host::run(
+            "UPDATE log_docs SET prev_rev = NULL, apply = '[0,null]', revert = '[0,null]' \
+             WHERE doc_id = ?1",
+            &[id()],
+        )?;
         host::run("DELETE FROM snapshots WHERE doc_id = ?1", &[id()])?;
     }
     Ok(())

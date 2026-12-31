@@ -199,3 +199,35 @@ describe('history', () => {
     expect(last.json.documents[0]).toMatchObject({_id: publishedId})
   })
 })
+
+describe('purge', () => {
+  const history = async (id) => (await call(`/${V}/data/history/${ds.name}/transactions/${id}?excludeContent=true&includeIdentifiedDocumentsOnly=true`, {token: ds.token})).text
+  const purge = (id) => ({delete: {id, purge: true}})
+
+  it('hides a purged document from visitors at once', async () => {
+    await mutate(ds.name, ds.token, [{create: {_id: 'secret', _type: 'purged', title: 'Not for you'}}])
+    // The newest change is of another document, which stays.
+    await mutate(ds.name, ds.token, [{create: {_id: 'open', _type: 'note', title: 'For everybody'}}])
+    const count = async () => (await query(ds.name, 'count(*[_type == "purged"])')).json.result
+    await until(async () => (await count()) === 1)
+    await mutate(ds.name, ds.token, [purge('secret')])
+    await until(async () => (await count()) === 0, 6_000)
+    expect(await history('secret')).not.toContain('Not for you')
+  })
+
+  it('leaves the history of others alone', async () => {
+    const long = 'x'.repeat(1_100_000)
+    await mutate(ds.name, ds.token, [
+      {create: {_id: 'wiped', _type: 'purged', text: 'Wiped text'}},
+      {create: {_id: 'kept', _type: 'purged', text: 'Kept text', long}},
+    ])
+    await mutate(ds.name, ds.token, [purge('wiped'), {delete: {id: 'kept'}}])
+    const kept = (await history('kept')).trim().split('\n').map((line) => JSON.parse(line))
+    expect(kept.map(({mutations}) => Object.keys(mutations[0]))).toEqual([['create'], ['delete']])
+    expect(kept[0].mutations).toMatchObject([{create: {text: 'Kept text'}}])
+    expect(await history('wiped')).not.toContain('Wiped text')
+    const last = await call(`/${V}/data/history/${ds.name}/documents/kept?lastRevision=true`, {token: ds.token})
+    expect(last.json.documents[0].text).toBe('Kept text')
+    expect((await call(`/${V}/data/history/${ds.name}/documents/wiped?lastRevision=true`, {token: ds.token})).json.documents).toEqual([])
+  })
+})

@@ -57,9 +57,6 @@ export async function run({values: given, positionals: [at]}) {
   const alone = found.studio && !found.next
   const name = found.next ? 'NEXT_PUBLIC_CLOUDLAKE_URL' : alone ? 'SANITY_STUDIO_CLOUDLAKE_URL' : 'CLOUDLAKE_URL'
   const connector = join(folder, 'cloudlake.mjs')
-  if (existsSync(connector) && readFileSync(connector, 'utf8').includes('function manageHere(')) {
-    note('This copy of cloudlake.mjs redirects Studio links. Compare it with the current connector before rebuilding. Your copy was left in place.')
-  }
   const wrote = []
   if (!given.check && (given.write || (interactive() && (await sure(`Put cloudlake.mjs and ${name} in this folder? Your own code stays as it is`))))) {
     if (!existsSync(connector)) {

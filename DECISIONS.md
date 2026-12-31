@@ -239,3 +239,6 @@ Newest last. Each entry says what was chosen and why.
 81. **A weekly try of the newest versions, no upgrades by itself.** `scripts/newest.mjs` installs what Sanity published last, runs the tests there are, and puts everything back.
     A failed run is the only message. Users stay on the versions they have, so a failure is never urgent. Every browser test also fails when Studio asks for an address the server does not have; that found one at once (Vision's list of older personal queries).
     Rejected: a bot that opens a pull request per version. Studio alone had 77 releases in a year, and somebody would have to look at them.
+82. **A purge leaves one line: that the document was deleted.** Without it the version of the dataset did not move, and visitors kept getting the old answer from the cache for up to an hour.
+    Only the documents that a purging delete names lose their history, not the others in the same transaction.
+83. **A restore puts releases back last.** Nothing can be added to a scheduled release or changed in it, so `--replace` first stops the schedules that are there, and the file sets its own again.

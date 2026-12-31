@@ -4,7 +4,7 @@ import {mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync} from 'node:fs
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {afterAll, beforeAll, expect, it} from 'vitest'
-import {backup, restore} from '../../packages/cli/src/dataset.mjs'
+import {backup, clientFor, restore} from '../../packages/cli/src/dataset.mjs'
 import {V, api, call, freshDataset, mutate, project} from '../support/api.mjs'
 import {generate} from '../support/generated.mjs'
 
@@ -106,5 +106,34 @@ it('refuses to report success when the exporter skips a missing file', async () 
     await expect(backup(where(ds), join(folder, 'missing.tar.gz'))).rejects.toThrow('Asset count mismatch. Expected 1, saved 0')
   } finally {
     await ds.drop()
+  }
+})
+
+it('brings back a scheduled post, into an empty dataset and over the original', async () => {
+  const [from, to] = [await freshDataset(), await freshDataset()]
+  try {
+    const by = (ds) => clientFor(where(ds))
+    await mutate(from.name, from.token, [{create: {_id: 'post', _type: 'post', title: 'Now'}}, {create: {_id: 'drafts.post', _type: 'post', title: 'Later'}}])
+    const publishAt = new Date(Date.now() + 86_400_000).toISOString()
+    await by(from).releases.create({releaseId: 'soon', metadata: {title: 'Soon', releaseType: 'scheduled', intendedPublishAt: publishAt}})
+    await by(from).createVersion({baseId: 'drafts.post', releaseId: 'soon', publishedId: 'post'})
+    await by(from).releases.schedule({releaseId: 'soon', publishAt})
+    const file = join(folder, 'scheduled.tar.gz')
+    await backup(where(from), file)
+    const saved = await everything(from)
+    expect(saved['_.releases.soon'].state).toBe('scheduled')
+
+    const plain = (docs) => without(docs, '_rev', '_updatedAt', '_system')
+    await restore(where(to), file)
+    expect(plain(await everything(to))).toEqual(plain(saved))
+    // Again: everything is there already.
+    await restore(where(to), file)
+    expect(plain(await everything(to))).toEqual(plain(saved))
+    await mutate(from.name, from.token, [{patch: {id: 'post', set: {title: 'Spoiled'}}}])
+    await restore(where(from), file, {replace: true})
+    expect(plain(await everything(from))).toEqual(plain(saved))
+  } finally {
+    await from.drop()
+    await to.drop()
   }
 })

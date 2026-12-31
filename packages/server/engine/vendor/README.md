@@ -2,8 +2,8 @@
 
 These six crates are copied from [Liberty](https://github.com/getliberty/liberty/tree/608f9ac2004ec728f65f3e30b08077619b6ca6a6)
 at commit `608f9ac2004ec728f65f3e30b08077619b6ca6a6`, under the MIT licence in
-[LICENSE](LICENSE). Tests, benches and development
-dependencies were left out, and `Cargo.toml` files trimmed to match.
+[LICENSE](LICENSE). Most tests, the benches and the
+development dependencies were left out, and `Cargo.toml` files trimmed to match.
 
 Changes to their source, each marked `Cloudlake:` in a comment:
 

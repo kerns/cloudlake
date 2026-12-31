@@ -104,10 +104,7 @@ the project ID twice; see Tasks above. Comments are not affected.
   official editor and two sample document types. Run `npm run dev` in that
   folder. Keep its lockfile and upgrade Studio there.
 - Existing projects keep their own configuration and deployment workflow.
-  If you used the earlier connector, compare your local copy with
-  [cloudlake.mjs](../packages/server/connect/cloudlake.mjs). Replace the old click handler
-  and remove the old task-address plugin from the Vite config. Cloudlake
-  leaves existing project files in place. Rebuild to use the new settings.
+  Cloudlake leaves existing project files in place.
 - To host independently, run `npm run build` in the starter and serve the
   output as a single-page app. Set the API address before building. Review
   the [licence checklist](licensing.md) and configure your host's headers.

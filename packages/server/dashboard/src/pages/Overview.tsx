@@ -3,7 +3,7 @@ import {ArrowUpRightIcon} from '@phosphor-icons/react'
 import {toast} from 'sonner'
 import {Button} from '@/components/ui/button'
 import {Skeleton} from '@/components/ui/skeleton'
-import {studios, useDesk, website} from '../desk'
+import {openStudio, useDesk, website} from '../desk'
 import {CopyButton, Frame, copy, LinkButton, Page, Section, Status, Trouble} from '../parts'
 import {type Line, type LogPage, PROJECT, REGION, type Summary, api, bare, base, lasted, moment, useFresh, wentWrong} from '../server'
 import {Blank, DataTable, columnsOf} from '../table'
@@ -34,7 +34,7 @@ export function Overview() {
   })
 
   const admins = (people.rows ?? []).filter((one) => one.role === 'administrator').length
-  const [studio] = studios(sites.rows)
+  const studio = openStudio(sites.rows)
   const todo: {id: string; bad?: boolean; title: ReactNode; text: string; action: ReactNode}[] = [
     ...failingOf(hooks.rows).map(({id, name: hook, last}) => ({
       id, bad: true, title: hook, text: `${failure(last![0]!)}, ${moment(last![0]!.createdAt)}`,

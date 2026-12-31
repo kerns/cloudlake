@@ -10,7 +10,7 @@ Not published: nothing is on npm, the repository is private, and no Cloudlake of
 | --- | --- |
 | GROQ test suite, inside a Durable Object | 10,578 of 10,578 |
 | Random questions, with and without SQL narrowing | no difference in 20,000 per run |
-| Unit and API tests, local | 224 pass; 24 image tests need a deployed copy (DECISIONS 16) |
+| Unit and API tests, local | 227 pass; 24 image tests need a deployed copy (DECISIONS 16) |
 | Browser tests, local | 41 of 41 |
 | Unit, API and image tests against Cloudflare, 30 December | 203 pass, 14 skipped: they need a receiver on the same computer or a second address |
 | Browser tests against Cloudflare, 30 December | 31 pass, 1 skipped: it needs a second address for the Studio |
@@ -53,7 +53,7 @@ documents for a visitor takes 0.29 s when it is new and 13 ms when it is cached.
 - Safari itself, a real phone, a real screen reader. Chromium, WebKit and Firefox were.
 - Many editors at once, long use, a busy site over a whole week.
 - Regions other than automatic and `eu`.
-- An import with releases, or with more than a few hundred documents.
+- An import with more than a few hundred documents.
 - The preview with frameworks other than Next.js and the example website.
 
 ## Known problems

@@ -5,7 +5,7 @@ import {createRequire} from 'node:module'
 import {homedir} from 'node:os'
 import {dirname, join} from 'node:path'
 import {root} from './places.mjs'
-import {Refused, choose, done, interactive, say, sure} from './ui.mjs'
+import {Refused, choose, done, interactive, say} from './ui.mjs'
 
 /** For the little that has to be remembered on this computer. */
 export const home = (...path) => join(process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config'), 'cloudlake', ...path)
@@ -44,9 +44,8 @@ export async function login() {
   who = look()
   if (!who) {
     if (!interactive()) throw new Refused('Nobody is signed in to Cloudflare here. A person can run "npx wrangler login"; without one, set CLOUDFLARE_API_TOKEN.', {code: 2, missing: 'CLOUDFLARE_API_TOKEN'})
-    const remote = Boolean(process.env.SSH_CONNECTION)
     say('Not signed in to Cloudflare yet.')
-    if (!(await sure(remote ? 'Sign in with a code on another device?' : 'Open the browser to sign in?'))) throw new Refused('Sign in to Cloudflare first.')
+    const remote = await choose('Sign in to Cloudflare', [[false, 'In the browser of this computer'], [true, 'With a code, on any device']], {start: Boolean(process.env.SSH_CONNECTION)})
     wrangler(['login', ...(remote ? ['--device'] : [])], {show: true, allowFailure: true})
     who = look()
     if (!who) throw new Refused('Signing in to Cloudflare did not work. Try "npx wrangler login", or "npx wrangler login --device" when the browser is on another computer.')

@@ -54,7 +54,7 @@ impl Caller {
     }
 }
 
-/// Budgets that fit a Durable Object: 128 MB and 30 seconds of CPU.
+/// Budgets that fit a Durable Object: 128 MB and 60 seconds of CPU.
 const LIMITS: QueryLimits = QueryLimits {
     max_steps: 200_000_000,
     max_output_values: 5_000_000,

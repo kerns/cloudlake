@@ -229,7 +229,7 @@ function nextSteps(name, here) {
     ...(here.project ? [[`npx cloudlake import ${at} --site .`, `Copies the content of Sanity project ${here.project}, which this folder uses`]] : []),
     here.packages && here.uses ? [`npx cloudlake connect ${at}`, 'A prompt for your coding agent, to connect this website']
       : [`npx cloudlake connect ${at} <folder>`, 'A prompt for your coding agent, to connect a website or Studio you have'],
-    ...(here.studio ? [] : [[`npx cloudlake studio ${at}`, 'Prepare an official Studio locally']]),
+    ...(here.studio ? [] : [[`npx cloudlake studio --new ${at}`, 'A new Sanity Studio for it, in a folder of its own']]),
   ]
 }
 

@@ -14,6 +14,7 @@ You need Node.js 22.19 or newer, and a Cloudflare account with Workers Paid and 
 
 ```sh
 npm ci
+(cd packages/cli && npm link)   # makes "npx cloudlake" work in every folder
 npx cloudlake create
 ```
 

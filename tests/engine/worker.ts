@@ -27,8 +27,6 @@ export class Lab extends DurableObject<Env> {
           return new Response(
             this.ctx.storage.transactionSync(() => withEngine(sql, (e) => e.commit(body))),
           )
-        case '/deliver':
-          return new Response(withEngine(sql, (e) => e.deliver(body)))
         case '/query':
           return new Response(
             withEngine(sql, (e) => {
@@ -76,8 +74,6 @@ export class Lab extends DurableObject<Env> {
           return new Response('ok')
         case '/size':
           return Response.json({bytes: sql.databaseSize})
-        case '/plan':
-          return Response.json(sql.exec(`EXPLAIN QUERY PLAN ${body}`).toArray())
         case '/sql':
           return Response.json(sql.exec(body).toArray())
         default:

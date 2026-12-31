@@ -41,11 +41,13 @@ export const useLists = () => ({
   ),
 })
 
-export const isLocal = ({origin}: Site) => /^https?:\/\/(localhost|127\.0\.0\.1|[^/]+\.localhost)(:|$)/.test(origin)
+export const isLocal = ({origin}: {origin: string}) => /^https?:\/\/(localhost|127\.0\.0\.1|[^/]+\.localhost)(:|$)/.test(origin)
 /** Where people sign in to write; the ones on somebody's own computer only when there are no others. */
 export function studios(sites: Site[] = []) {
   const all = sites.filter((one) => one.allowCredentials && !one.origin.includes('*'))
   const real = all.filter((one) => !isLocal(one))
   return real.length ? real : all
 }
+/** One that opens for whoever looks: a Studio on somebody's own computer does so only where this server runs there too. */
+export const openStudio = (sites?: Site[]) => studios(sites).find((one) => !isLocal(one) || isLocal(location))
 export const website = (sites: Site[] = []) => sites.find((one) => !one.allowCredentials && !isLocal(one) && !one.origin.includes('*'))

@@ -67,8 +67,10 @@ export async function during(text, work) {
     done(said ?? text)
     return
   }
-  const spinner = clack.spinner()
+  const spinner = clack.spinner({cancelMessage: `Stopped. ${mode.stopped ?? ''}`})
   spinner.start(text)
+  // Its first picture comes after 80 ms, and much of the work lets nothing else run.
+  await pause(100)
   try {
     spinner.stop((await work((next) => spinner.message(next))) ?? text)
   } catch (error) {
@@ -90,8 +92,9 @@ export function browse(url) {
   })
 }
 
-/** To the clipboard, when this computer has a way. */
+/** To the clipboard, when this computer has a way and somebody sits at it. */
 export function clip(text) {
+  if (process.env.SSH_CONNECTION) return Promise.resolve(false)
   const [command, ...args] = process.platform === 'darwin' ? ['pbcopy'] : process.platform === 'win32' ? ['clip'] : process.env.WAYLAND_DISPLAY ? ['wl-copy'] : ['xclip', '-selection', 'clipboard']
   return new Promise((resolve) => {
     const child = spawn(command, args, {stdio: ['pipe', 'ignore', 'ignore']})

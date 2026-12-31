@@ -196,7 +196,9 @@ export async function createDataset(call: Call): Promise<Response> {
   if (!DATASET_NAME.test(name)) {
     throw boom(400, 'A dataset name has 1 to 64 lowercase letters, digits, dashes and underscores')
   }
-  const sent = call.request.headers.get('content-length') === '0' ? {} : await body(call).catch(() => ({}) as Record<string, any>)
+  // An empty request makes a public dataset, as at Sanity; one that cannot be read makes none.
+  const empty = !(await call.request.clone().text()).trim()
+  const sent = empty ? {} : await body(call)
   const aclMode = sent.aclMode ?? 'public'
   if (aclMode !== 'public' && aclMode !== 'private') throw boom(400, 'aclMode is "public" or "private"')
   const added = await call.env.DB.prepare(
@@ -253,15 +255,16 @@ export async function deleteDataset(call: Call): Promise<Response> {
   const dataset = await call.dataset(call.params.name)
   // Its comments and tasks go with it.
   const gone = [dataset, ...(await listDatasets(call.env, call.project.id, true)).filter((row) => row.addon_for === dataset.name)]
-  await call.env.DB.prepare('DELETE FROM datasets WHERE project_id = ?1 AND (name = ?2 OR addon_for = ?2)')
-    .bind(call.project.id, dataset.name)
-    .run()
-  forgetDirectory()
+  // Its content first: when that fails, the dataset is still there to delete again.
   for (const one of gone) {
     await askDataset(call.env, one, '/destroy', {})
     await askDataset(call.env, commentsOf(one), '/destroy', {})
     call.ctx.waitUntil(deleteAll(call.env.MEDIA, `${one.object}/`))
   }
+  await call.env.DB.prepare('DELETE FROM datasets WHERE project_id = ?1 AND (name = ?2 OR addon_for = ?2)')
+    .bind(call.project.id, dataset.name)
+    .run()
+  forgetDirectory()
   return json({deleted: true})
 }
 

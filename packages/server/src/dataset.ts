@@ -133,12 +133,6 @@ export class Dataset extends DurableObject<Env> {
         return history.documentEvents(sql, body)
       case '/history/releases':
         return history.releaseEvents(sql, body)
-      case '/stats':
-        return Response.json({
-          bytes: sql.databaseSize,
-          documents: sql.exec('SELECT COUNT(*) AS n FROM documents').one().n,
-          transactions: sql.exec('SELECT COALESCE(MAX(seq), 0) AS n FROM log').one().n,
-        })
       case '/hooks/check':
         withEngine(sql, (engine) => engine.check_hook(JSON.stringify({...body, now: Date.now()})))
         return new Response(null, {status: 204})
@@ -270,7 +264,7 @@ export class Dataset extends DurableObject<Env> {
       headers: {
         ...JSON_HEADERS,
         ...(changed.length > 0 && {'x-changed': `${changed.length} ${changed.slice(0, 10).map(({id}) => id).join(',')}`}),
-        ...(assets.length > 0 && {'x-assets-changed': assets.slice(0, 100).map(({id}) => id).join(',')}),
+        ...(assets.length > 0 && {'x-assets-changed': assets.slice(0, 1000).map(({id}) => id).join(',')}),
       },
     })
   }
@@ -436,7 +430,7 @@ export class Dataset extends DurableObject<Env> {
 
   webSocketClose(socket: WebSocket) {
     const seat = socket.deserializeAttachment() as Seat | null
-    if (seat?.kind === 'presence') presence.left(this.ctx, socket, seat)
+    if (seat?.kind === 'presence') presence.left(this.ctx, seat)
   }
 
   webSocketError(socket: WebSocket) {

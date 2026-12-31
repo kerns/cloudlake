@@ -127,7 +127,7 @@ export const presence = {
   },
 
   /** A socket is gone: tells the others, as the browser may not have. */
-  left(ctx: DurableObjectState, _socket: WebSocket, seat: PresenceSeat) {
+  left(ctx: DurableObjectState, seat: PresenceSeat) {
     if (seat.user && seat.session) broadcast(ctx, left(seat.user, seat.session))
   },
 

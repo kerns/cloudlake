@@ -15,7 +15,6 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "test": "node scripts/check.mjs",
-    "cloudlake": "node packages/cli/bin/cloudlake.mjs",
     "engine:build": "sh packages/server/scripts/build-engine.sh",
     "dashboard:build": "node packages/server/scripts/build-dashboard.mjs",
     "studio:build": "node scripts/build-studio.mjs",

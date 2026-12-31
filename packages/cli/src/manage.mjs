@@ -8,7 +8,7 @@ import {cloudflare, wrangler} from './cloudflare.mjs'
 import {recordOf} from './create.mjs'
 import {VERSION, compare, deploy} from './deploy.mjs'
 import {answers, attach, detach, studioHost, zones} from './domains.mjs'
-import {admins, call, connection, enter, introduce, lakes, linkFor, pick, pings, query, usable} from './lakes.mjs'
+import {call, connection, enter, introduce, lakes, linkFor, pick, pings, query, usable} from './lakes.mjs'
 import {REGIONS, jurisdiction} from './regions.mjs'
 import {Refused, answer, ask, bold, browse, choose, dim, done, during, green, interactive, mode, note, red, say, sure, table, yellow} from './ui.mjs'
 
@@ -73,7 +73,7 @@ export const status = {
       !up && `It does not answer. Upload it again: npx cloudlake update -c ${lake.name}`,
       compare(lake.version, VERSION) < 0 && `An update is ready: npx cloudlake update -c ${lake.name}`,
       failed > 0 && `See what went wrong: npx cloudlake log -c ${lake.name} --failed`,
-      !lake.studio && `No Studio at Cloudflare. If you have none elsewhere: npx cloudlake studio -c ${lake.name}`,
+      !lake.studio && `No Studio at Cloudflare. If you have none elsewhere: npx cloudlake studio --new -c ${lake.name}`,
       people?.length === 1 && `Only you can sign in: npx cloudlake people add -c ${lake.name}`,
     ].filter(Boolean)
     answer({...shown(lake), answers: up, address: own ? 'ready' : 'on its way', ms, people: people?.length, datasets: datasets?.map(({name, aclMode}) => ({name, aclMode})), lastDay: {requests, failed}, ai: ai?.provider ? {provider: ai.provider, model: ai.model} : null, next}, `${table([
@@ -225,16 +225,17 @@ export const people = {
       await call(`${base}/${one.id}`, 'DELETE')
       return answer({email: one.email, removed: true}, `${green('✓')} Removed ${one.name}`)
     }
-    // Not through the API: there, people change their own password with the present one.
-    const lake = (await connection()).lake
-    if (lake && (await admins(lake)).some(({id}) => id === one.id)) {
-      await query(lake, "UPDATE users SET password = '' WHERE id = ?", [one.id])
-      await query(lake, 'DELETE FROM login_codes WHERE user_id = ?', [one.id])
+    // People have no link for themselves in the API, and this command may be acting as them.
+    const {lake} = await connection()
+    if (lake && (await call('/v1/users/me')).id === one.id) {
+      const none = () => query(lake, "UPDATE users SET password = '' WHERE id = ?", [one.id])
+      await none()
+      // This ends their sessions and open connections.
+      await call(`${base}/${one.id}/password`, 'PUT', {password: randomBytes(24).toString('hex')})
+      await none()
       const code = randomBytes(32).toString('base64url')
       const {createHash} = await import('node:crypto')
       await query(lake, 'INSERT INTO login_codes (hash, user_id, project_id, expires_at) VALUES (?, ?, ?, ?)', [createHash('sha256').update(code).digest('hex'), one.id, project, Date.now() + 3 * 86_400_000])
-      const {key} = await connection()
-      await query(lake, 'DELETE FROM sessions WHERE user_id = ? AND hash <> ?', [one.id, createHash('sha256').update(key).digest('hex')])
       return answer({email: one.email, link: link(code)}, `Send ${one.name} this link. It works once, within 3 days:\n\n  ${link(code)}\n`)
     }
     const {invitation} = await call(`${base}/${one.id}/password`, 'PUT', {})

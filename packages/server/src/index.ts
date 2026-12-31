@@ -338,8 +338,11 @@ export class Cached extends WorkerEntrypoint<Env, CacheProps> {
   /** Drops the answers with these tags. */
   async forget(tags: string[]): Promise<void> {
     const {cache} = this.ctx as {cache?: {purge(options: {tags: string[]}): Promise<{success: boolean; errors: unknown[]}>}}
-    const done = await cache?.purge({tags})
-    if (done && !done.success) throw new Error(JSON.stringify(done.errors))
+    // Cloudflare takes 100 at a time.
+    for (let n = 0; n < tags.length; n += 100) {
+      const done = await cache?.purge({tags: tags.slice(n, n + 100)})
+      if (done && !done.success) throw new Error(JSON.stringify(done.errors))
+    }
   }
 
   async fetch(request: Request): Promise<Response> {

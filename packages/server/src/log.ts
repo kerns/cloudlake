@@ -355,8 +355,7 @@ export async function read(call: Call): Promise<Response> {
 /** The last 24 hours, for the overview. */
 export interface Summary {
   hours: {time: string; count: number; failed: number; cached: number}[]
-  /** How long half of the requests took at most, and 95 of 100, in ms. */
-  /** Nothing when no request was timed. */
+  /** How long half of the requests took at most, and 95 of 100, in ms. Nothing when no request was timed. */
   median: number | null
   p95: number | null
 }

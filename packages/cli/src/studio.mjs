@@ -64,13 +64,15 @@ const configured = (folder) => existsSync(folder) && readdirSync(folder).some((n
 export async function run({values: given, positionals: [path]}) {
   let folder = resolve(path ?? '.')
   let made = false
+  let kept = false
   let plugins = []
   const lake = await pick()
   if (given.new || (!path && !configured(folder))) {
     // Beside the source code of Cloudlake, not in it.
     folder = resolve(path ?? join(inCheckout() ? join(checkout, '..') : '.', `${lake.name}-studio`))
     if (existsSync(folder) && readdirSync(folder).length && !configured(folder)) throw new Refused(`${folder} is not empty, and has no Studio.`)
-    if (!configured(folder)) {
+    kept = configured(folder)
+    if (!kept) {
       if (!given.new && !(await sure(`There is no Studio in this folder. Make a new one in ${relative(process.cwd(), folder)}?`, {flag: '--new, or the folder of your Studio'}))) throw new Refused('Nothing was made.')
       // Keep the plugins outside the core package. Private builds never look
       // up an unreleased package name on a public registry.
@@ -112,6 +114,7 @@ export async function run({values: given, positionals: [path]}) {
   }
   if (!configured(folder)) throw new Refused(`There is no sanity.config.ts in ${folder}.`, {code: 2})
   if (!made && given.plugins !== undefined) throw new Refused(`--plugins is for a new Studio. In ${folder}, plugins go into sanity.config.ts.`, {code: 2})
+  if (kept) note(`${relative(process.cwd(), folder) || 'This folder'} has a Studio already. Nothing new was made.`)
   if (made || !installed(folder)) {
     const other = ['pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb'].find((name) => existsSync(join(folder, name)))
     if (other) throw new Refused(`Install the packages of ${folder} first. It has a ${other}.`)
@@ -142,9 +145,9 @@ export async function run({values: given, positionals: [path]}) {
     const at = relative(process.cwd(), folder) || '.'
     return answer({folder, dashboard, deployed: false, ...(made && {plugins, aiModelMissing: modelMissing})}, `
 ${bold('Next')}
-  ${at === '.' ? '' : `cd ${at} && `}npm run dev
+  ${at === '.' ? '' : `cd ${at}\n  `}npm run dev
     ${dim('The Studio on this computer, at http://localhost:3333')}
-  npx cloudlake studio ${at} --deploy -c ${lake.name}
+  npx cloudlake studio . --deploy -c ${lake.name}
     ${dim('The Studio online, in your Cloudflare account')}${modelMissing ? `
   npx cloudlake ai -c ${lake.name}
     ${dim('The model behind the AI menu. Until then it says that it is not set up')}` : ''}

@@ -18,7 +18,6 @@ const NUMBERS = [0, -0, 1, -1, 2, 10, 0.1, 0.3, 0.1 + 0.2, 1e21, 1e-7, 900719925
 const DATES = ['2026-01-01T00:00:00Z', '2026-01-01T00:00:00.5Z', '2025-12-31T23:59:59Z', '2026-06-01', 'not a date']
 const TYPES = ['post', 'author', 'Post', 'note']
 const BASES = Array.from({length: 60}, (_, n) => (n % 7 === 0 ? `area.x${n}` : n % 11 === 0 ? `area.sub.y-${n}` : `d${n}`))
-const KEYS = ['title', 'n', 'flag', 'odd key', 'nested.deep', 'slug.current', 'at']
 const scalar = () => pick([() => pick(TEXTS), () => pick(TEXTS), () => pick(NUMBERS), () => pick(NUMBERS), () => chance(0.5), () => null, () => pick(DATES)])()
 
 function document(id) {

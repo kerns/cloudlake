@@ -138,7 +138,7 @@ site works with Sanity as it should. Then run this again.`, {old: site.old})
       note(`${some(damaged.length, 'file')} did not arrive as the original:`)
       list(damaged, ({id}) => id)
     }
-    const huge = source.documents.filter((doc) => JSON.stringify(doc).length > 1_900_000)
+    const huge = source.documents.filter((doc) => Buffer.byteLength(JSON.stringify(doc)) > 1_900_000)
     if (huge.length) throw new Refused(`Documents over 1.9 MB do not fit:\n${huge.map(({_id}) => `    ${_id}`).join('\n')}`)
 
     const todo = plan(source, await readDataset(cloudlake), state.seen, new Set(state.writing))

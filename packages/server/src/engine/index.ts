@@ -10,7 +10,6 @@ const encoder = new TextEncoder()
 
 interface OpenCursor {
   rows: Iterator<SqlStorageValue[]>
-  close(): void
 }
 
 /** What the engine calls back into: see engine/src/host.rs. */
@@ -25,7 +24,7 @@ class Bridge {
     if (!this.sql) throw new Error('the engine was called without a storage')
     const cursor = this.sql.exec(sql, ...binds)
     const id = this.#next++
-    this.#cursors.set(id, {rows: cursor.raw() as Iterator<SqlStorageValue[]>, close() {}})
+    this.#cursors.set(id, {rows: cursor.raw() as Iterator<SqlStorageValue[]>})
     return id
   }
 

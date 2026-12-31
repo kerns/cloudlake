@@ -10,7 +10,7 @@ import {Input} from '@/components/ui/input'
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger} from '@/components/ui/dropdown-menu'
 import {Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar} from '@/components/ui/sidebar'
 import {Toaster} from '@/components/ui/sonner'
-import {DeskProvider, studios, useDesk, useLists} from './desk'
+import {DeskProvider, openStudio, useDesk, useLists} from './desk'
 import {Confirm, type Form, FormDialog, type Handover, type Question} from './dialogs'
 import {Datasets} from './pages/Datasets'
 import {Tokens} from './pages/Tokens'
@@ -214,7 +214,7 @@ function Account({signOut}: {signOut: () => void}) {
   const {me, name, open, sites} = useDesk()
   useFresh(sites)
   useEffect(() => { document.title = `Admins only | ${name}` }, [name])
-  const [studio] = studios(sites.rows)
+  const studio = openStudio(sites.rows)
   return (
     <Door name={name}>
       <Heading title="Admins only">You are signed in as {me.name}, {roleOf(me.role)}. The dashboard needs the admin role; content is in the Studio.</Heading>

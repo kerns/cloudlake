@@ -311,7 +311,7 @@ pub fn missed(last: &str) -> Result<Option<Vec<Change>>, Fail> {
 }
 
 /// The document a logged mutation names.
-fn names(mutation: &Value) -> Option<&str> {
+pub fn names(mutation: &Value) -> Option<&str> {
     let (_, body) = mutation.as_object()?.iter().next()?;
     body.get("_id").or_else(|| body.get("id"))?.as_str()
 }
