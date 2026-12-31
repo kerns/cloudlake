@@ -10,6 +10,7 @@
 | Add somebody, or give them a new password | `npx cloudlake people add anna@example.com` |
 | See requests as they happen | `npx cloudlake log --follow` |
 | Use a domain of your own | `npx cloudlake domain cms.example.com` |
+| Add a demo website, with a Studio that previews it | `npx cloudlake demo` |
 | Save a dataset in a file | `npx cloudlake export` |
 
 `npx cloudlake --help` lists the rest. `npx cloudlake list` shows every Cloudlake in the account, and `-c <id>` chooses the one to use.
@@ -298,5 +299,5 @@ the server only; connect a Studio as described in [connecting.md](connecting.md)
 ## Remove it
 
 Export first. `npx cloudlake remove -c <id>` shows what it will delete and asks you to type the project ID. It deletes the Worker, its D1
-database, its R2 bucket with every file, and the Studio that `cloudlake studio --deploy` put online. Pictures and files that were deleted in the Studio stay in R2 until then, because old
+database, its R2 bucket with every file, the Studio that `cloudlake studio --deploy` put online, and the demo website. Pictures and files that were deleted in the Studio stay in R2 until then, because old
 versions of documents still use them.

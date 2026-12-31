@@ -1,5 +1,7 @@
 # Connect a Studio or a website
 
+To see a website, a Studio and Preview work together before you connect your own, run `npx cloudlake demo`. See [the demo website](#the-demo-website).
+
 ```sh
 npx cloudlake connect ../my-site
 ```
@@ -156,8 +158,8 @@ with `client.live.events()` and with libraries built on it. Every answer has
 
 ### Live preview
 
-The Studio in [examples/studio](../examples/studio) has a **Preview** tab when it is built with the
-address of a website in `SANITY_STUDIO_PREVIEW_URL`, for example in its file `.env`. For your own Studio, also
+The [demo website](#the-demo-website) comes with all of this set up. Its Studio has a **Preview** tab, because the file `.env` names the
+website in `SANITY_STUDIO_PREVIEW_URL`. A Studio without a website has nothing to preview. For your own Studio, also
 add the website to `frame-src` in its file `_headers`, if it has one. Your own site needs:
 
 1. an address that checks the Studio's one-time secret and sets a signed cookie;
@@ -171,6 +173,23 @@ add the website to `frame-src` in its file `_headers`, if it has one. Your own s
 `presentationTool` in [examples/studio/sanity.config.ts](../examples/studio/sanity.config.ts) says which page
 belongs to which document. Nuxt and others should fit with Sanity's own preview packages, as they use
 the same calls, but have not been tried.
+
+### The demo website
+
+```sh
+npx cloudlake demo -c <id>
+```
+
+adds 25 sample documents to the dataset `production`, publishes a website at `<id>-website.<account>.workers.dev`, and creates a Studio for it. It takes about
+a minute and a half. You get two folders, which are yours to change:
+
+- the website, a copy of [examples/website](../examples/website): plain HTML made in a Worker, with `@sanity/client` and no framework. An editor builds its pages from sections;
+- the Studio, with the document types and the **Preview** tab.
+
+The command adds the website to the CORS origins, because its search asks Cloudlake from the browser. Remove it under **CORS origins** in the dashboard, and the
+search page says what is missing. It creates an API token with the viewer role for Preview and stores it as a secret of the website.
+
+Documents that are there already stay as they are, and a `production` dataset that is private is refused. The IDs of all sample documents but the site settings start with `sample-`.
 
 ### Next.js
 

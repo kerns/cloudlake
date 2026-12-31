@@ -254,3 +254,9 @@ Newest last. Each entry says what was chosen and why.
     not have, so the two can be told apart, and such a request never reached it. `create` waits for five good answers in a row besides.
 88. **An admin who forgot the password runs `npx cloudlake people reset`,** which the sign-in page now says. It said `open`, which signs in but leaves the old password.
 89. **The command line speaks plain English.** Every text follows one set of rules: whole sentences, one idea in each, the same word for the same thing (create, API token, project ID), and "To do X, run: …" before a command.
+90. **The dashboard looks like ink and water.** Dark ink for text and the main button, one lake blue for links and what is chosen, a sign of five by five squares made from each project ID, an icon for each kind of thing, and one typeface,
+    Inter, in several weights. The chart of requests is small and grey. Replaces the graphite look and JetBrains Mono. Details and what was rejected: `.design/ledger.md`.
+91. **`cloudlake demo` adds a website, its content and a Studio that previews it.** A new Studio alone cannot show Preview, because there is nothing to preview, and people want to see CORS and Preview work before they connect their own site.
+    It is optional, off in the form, and `remove` takes it away. The website has no framework: whoever has one brings it, and everybody can read plain JavaScript. It searches from the browser, so that the CORS origin has a purpose one can see.
+    The folder is a copy, so changes to it are never overwritten. Rejected: a template for each framework, which would be ours to keep up to date.
+92. **The demo's photographs are made with an AI model** and the package says so. No real person or place is in them. Its lakes and writers are made up.

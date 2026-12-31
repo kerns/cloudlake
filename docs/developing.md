@@ -3,6 +3,7 @@
 ```sh
 npm ci
 npm run dev        # API and Studio on https://….localhost:8443
+npm run dev -- --example   # the demo website too, at https://example.localhost:8443
 npm test           # everything; or: npm test -- types unit groq api browser
 npx cloudlake …    # the command line of this checkout
 npm run test:deployed -- <name>   # the API and browser tests against a Cloudlake that is online
@@ -64,9 +65,9 @@ It does not see: changes at Sanity that come without a package, results no test 
 | --- | --- |
 | `packages/cli/src` | One file for each command or two. `lakes.mjs` finds the Cloudlakes, `places.mjs` knows a checkout from an installed copy. |
 | `packages/cli/starter` | The Studio that `cloudlake studio` makes |
-| `examples/` | A Studio and a website that use the server, with lockfiles of their own |
+| `examples/` | The demo Studio and website, with lockfiles of their own. `cloudlake demo` copies them; `npm pack` puts them in the command line's package (`scripts/pack-examples.mjs`). |
 | `tests/` | `unit`, `api` and `browser` as named, `engine` is the engine by itself: the GROQ suite, random questions and benchmarks |
-| `scripts/` | The local server, the tests, and builds of the examples |
+| `scripts/` | The local server, the tests, and the depth charts of the demo website (`draw-charts.mjs`) |
 | [DECISIONS.md](../DECISIONS.md) | What was chosen, and why |
 | [STATUS.md](../STATUS.md) | What works, what is next, known problems |
 

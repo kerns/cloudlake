@@ -18,13 +18,15 @@ npm ci
 npx cloudlake create
 ```
 
-![The setup form in a terminal, with the name, project ID, address, region, first admin and Studio](docs/images/setup.png)
+![The setup form in a terminal, with the name, project ID, address, region, first admin, Studio and demo website](docs/images/setup.png)
 
-The command signs you in to Cloudflare and shows one form. Enter a name and press Ctrl+S, or change the other fields first: the project ID, the address, the region, and whether to create a Studio. **You can change the name later, but not the project ID or the region.** It then creates one Worker, one D1 database, and one R2 bucket, and opens the dashboard. It does not change resources you already have.
+The command signs you in to Cloudflare and shows one form. Enter a name and press Ctrl+S, or change the other fields first: the project ID, the address, the region, whether to create a Studio, and whether to add a demo website. **You can change the name later, but not the project ID or the region.** It then creates one Worker, one D1 database, and one R2 bucket, and opens the dashboard. It does not change resources you already have.
 
 Most people create one Cloudlake per project, with datasets such as production and development. It has its own editors, permissions, and API tokens. You can also run several websites from one Cloudlake, with a dataset for each. Every editor can then edit all of them.
 
-Next, connect a website, or a Studio you already have:
+To see everything work together first, choose **Demo website** in the form, or add it later with `npx cloudlake demo`. You get a small website about lakes with 25 documents, and a Studio in which you edit it and see your changes in Preview. Preview, live updates, and the CORS origin are already set up. `npx cloudlake remove` deletes the website too.
+
+Next, connect your own website, or a Studio you already have:
 
 ```sh
 npx cloudlake connect ../my-site
