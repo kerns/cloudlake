@@ -29,12 +29,12 @@ export const aside = (text) => say(wrap(text, Math.min(process.stdout.columns ||
 export const answer = (value, text) => console.log(mode.json ? JSON.stringify(value, null, 2) : text)
 
 const kept = (value) => {
-  if (value === CANCELLED) throw new Refused('Stopped. Nothing more was changed.', {code: 130})
+  if (value === CANCELLED) throw new Refused('Cancelled.', {code: 130})
   return value
 }
 /** `flag` is what somebody without a terminal has to give instead. */
 const must = (flag) => {
-  if (!interactive()) throw new Refused(`Add ${flag}. There is no terminal here to ask on.`, {code: 2, missing: flag})
+  if (!interactive()) throw new Refused(`Add ${flag}. There is no terminal to ask in.`, {code: 2, missing: flag})
 }
 const keys = (...all) => `  ${all.map(([key, does]) => `${ink.accent(key)} ${ink.muted(does)}`).join('   ')}`
 /** What stays on the screen: the question, and what was answered. */
@@ -47,7 +47,7 @@ async function typing(message, {start = '', hint = '', check, hide = false}) {
   return kept(await screen({
     draw: ({columns}) => [
       bold(message), `${ink.accent('▌')} ${state.text || !hint ? line(state, Math.min(columns - 4, 100), {hide}) : `${line(state, 2)}${ink.muted(hint)}`}`,
-      wrong ? `  ${ink.bad(wrong)}` : keys(['Enter', 'go on'], ['Esc', 'cancel']),
+      wrong ? `  ${ink.bad(wrong)}` : keys(['Enter', 'continue'], ['Esc', 'cancel']),
     ],
     key(pressed) {
       if (pressed.name === 'escape') return {value: CANCELLED}
@@ -88,7 +88,7 @@ async function listing(message, options, {start, ticked}) {
           return cut(`${here ? ink.accent('▌') : ' '} ${box} ${pad(here ? ink.accent(label) : label, hint ? wide : 0)}${hint ? `  ${ink.muted(hint)}` : ''}`, columns - 1)
         }),
         ...(options.length > many ? [`  ${ink.muted(`${at + 1} of ${options.length}`)}`] : []),
-        keys(['↑↓', 'move'], ...(ticked ? [['Space', 'on or off'], ['Enter', 'go on']] : [['Enter', 'choose']]), ['Esc', 'cancel']),
+        keys(['↑↓', 'move'], ...(ticked ? [['Space', 'select'], ['Enter', 'continue']] : [['Enter', 'choose']]), ['Esc', 'cancel']),
       ]
     },
     key({name, pasted}) {
@@ -117,7 +117,7 @@ export async function sure(message, {flag = '--yes', start = true} = {}) {
   must(flag)
   let yes = start
   return kept(await screen({
-    draw: () => [bold(message), `${ink.accent('▌')} ${[[true, 'Yes'], [false, 'No']].map(([value, label]) => (value === yes ? ink.lit(ink.accent(` ● ${label} `)) : ink.field(` ○ ${label} `))).join(' ')}   ${ink.accent('←→')} ${ink.muted('choose')}   ${ink.accent('Enter')} ${ink.muted('go on')}`],
+    draw: () => [bold(message), `${ink.accent('▌')} ${[[true, 'Yes'], [false, 'No']].map(([value, label]) => (value === yes ? ink.lit(ink.accent(` ● ${label} `)) : ink.field(` ○ ${label} `))).join(' ')}   ${ink.accent('←→')} ${ink.muted('choose')}   ${ink.accent('Enter')} ${ink.muted('continue')}`],
     key({name, pasted}) {
       if (pasted) return
       if (name === 'escape') return {value: CANCELLED}

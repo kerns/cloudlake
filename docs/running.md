@@ -12,7 +12,7 @@
 | Use a domain of your own | `npx cloudlake domain cms.example.com` |
 | Save a dataset in a file | `npx cloudlake export` |
 
-`npx cloudlake --help` lists the rest. `npx cloudlake list` shows every Cloudlake in the account, and `-c <name>` says which one a command is about.
+`npx cloudlake --help` lists the rest. `npx cloudlake list` shows every Cloudlake in the account, and `-c <id>` chooses the one to use.
 
 **For scripts and agents:** nothing is asked without a terminal. What is missing is named in the error, `--json` answers in JSON,
 and `--yes` confirms. Exit code 2 means that the command was not complete, 3 that a person has to do something at Cloudflare first.
@@ -20,9 +20,10 @@ and `--yes` confirms. Exit code 2 means that the command was not complete, 3 tha
 ## Name and project ID
 
 The **name** is what people see in the dashboard, when they sign in, and in a new Studio. Change it with **Rename** in the dashboard; a Studio has it in `sanity.config.ts`.
-The **project ID** is made from it at setup, unless you type another. It is the `projectId` in your code, the name of the Worker and the database, and what `-c` takes. It cannot be changed.
+The **project ID** is made from the name at setup, unless you type your own. "Acme Website" becomes `acme-website-cloudlake`. It is the `projectId` in your code, the name of the Worker and the database, and the value for `-c`. You cannot change it later. The ending keeps it apart from your website's own Worker: deploying a Worker replaces the one that already has its name.
 
-One Cloudlake can serve several websites: add a dataset for each under **Datasets** in the dashboard. People, roles and API tokens are for all of them,
+Most people create one Cloudlake per project and add datasets such as production and development, under **Datasets** in the dashboard.
+You can also run several websites from one Cloudlake, with a dataset for each. People, roles and API tokens then apply to all of them,
 and `studio --deploy` puts one Studio online per Cloudlake; you can host others yourself.
 
 ## Where the content is kept
@@ -107,11 +108,11 @@ A Studio made by `create` or `studio --new` in a terminal has AI with Cloudflare
 it checks the key with the provider, keeps both as secrets of the Worker, and tries it once.
 
 ```sh
-npx cloudlake ai                              # shows the model and how much it is used; sets it up when there is none
-npx cloudlake ai setup                        # chooses another
+npx cloudlake ai                              # shows the model and its use, or sets one up
+npx cloudlake ai setup                        # chooses another model
 npx cloudlake ai --model claude-haiku-5-5     # another model, with the key that is there
-npx cloudlake ai --limit 1000                 # requests a day (UTC) for all editors together; 500 when left out
-npx cloudlake ai off                          # deletes the key
+npx cloudlake ai --limit 1000                 # requests a day (UTC) for all editors together; the default is 500
+npx cloudlake ai off                          # turns AI off and deletes the key
 ```
 
 | | Key | Who bills |
@@ -296,6 +297,6 @@ the server only; connect a Studio as described in [connecting.md](connecting.md)
 
 ## Remove it
 
-Export first. `npx cloudlake remove -c <name>` shows what it will delete and asks you to type the name. It deletes the Worker, its D1
+Export first. `npx cloudlake remove -c <id>` shows what it will delete and asks you to type the project ID. It deletes the Worker, its D1
 database, its R2 bucket with every file, and the Studio that `cloudlake studio --deploy` put online. Pictures and files that were deleted in the Studio stay in R2 until then, because old
 versions of documents still use them.

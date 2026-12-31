@@ -10,6 +10,7 @@ const LIST = 9
  * `fields`, each with what depends on the other answers as a function of them:
  *   id, label, group     fields of one group stand together
  *   auto(values)         its answer until somebody gives another; again when that is emptied
+ *   hint                 an example, while there is nothing in it
  *   options(values)      [{value, label, hint}] to choose from; without it, a line to type in
  *   when(values)         whether it is asked at all
  *   check(value, values) what is wrong with it
@@ -34,6 +35,8 @@ export function formOf({title, text, side = '', fields, own = {}, button}) {
   let edit
   let open
   let leaving = false
+  /** The whole guide in place of the form, for windows that have no room for both. */
+  let reading = false
   /** For an answer, as wide as the window lets it be. */
   let room = 40
   // Mistakes are told when somebody is done with a field, not while they type.
@@ -77,7 +80,9 @@ export function formOf({title, text, side = '', fields, own = {}, button}) {
     const options = optionsOf(now)
     // Whatever key keeps somebody here does nothing else.
     if (leaving && name !== 'escape') return void (leaving = false)
+    if (reading) return void (reading = false)
     if (pressed.pasted && !edit) return
+    if (ctrl && name === 'g') return void (reading = true)
     if (ctrl && name === 's') return send()
     if (open !== undefined) {
       if (name === 'up') open = (open - 1 + options.length) % options.length
@@ -137,7 +142,7 @@ export function formOf({title, text, side = '', fields, own = {}, button}) {
       const options = optionsOf(one)
       const value = values[one.id]
       if (!options) {
-        const text = here ? line(edit, room - 2) : cut(value, room - 2)
+        const text = !here ? cut(value, room - 2) : !edit.text && one.hint ? `${line(edit, 2)}${ink.muted(one.hint)}` : line(edit, room - 2)
         body.push(`${tick} ${label}${ink.field(` ${pad(text, room - 2)} `)}`)
       } else if (short(options, room)) {
         body.push(`${tick} ${label}${chips(options, value, here)}`)
@@ -166,14 +171,15 @@ export function formOf({title, text, side = '', fields, own = {}, button}) {
     const [panel, under] = [panelOf(now), underOf(now)]
     // The longest one decides what there is room for, so that nothing jumps on the way through the fields.
     const longest = Math.max(...shown().map((one) => Math.max(panelOf(one).length, body.length + underOf(one).length)))
-    const keys = leaving ? [ink.warn('Leave? Nothing was made.'), hint('Esc', 'leave'), hint('any key', 'stay')]
-      : open !== undefined ? [hint('↑↓', 'move'), hint('Enter', 'choose'), hint('Esc', 'close')]
-      : [hint('↑↓', 'move'), ...(optionsOf(now) ? [short(optionsOf(now), room) ? hint('←→', 'choose') : hint('Enter', 'list')] : now.id === 'button' ? [hint('Enter', button.does)] : []), ...(now.id === 'button' ? [] : [hint('Ctrl S', `${button.does} now`)]), hint('Esc', 'leave')]
-
     const guided = beside || rows - longest >= 9
+    const keys = leaving ? [ink.warn('Leave setup? Nothing was created.'), hint('Esc', 'leave'), hint('any key', 'stay')]
+      : open !== undefined ? [hint('↑↓', 'move'), hint('Enter', 'choose'), hint('Esc', 'close')]
+      : [hint('↑↓', 'move'), ...(optionsOf(now) ? [short(optionsOf(now), room) ? hint('←→', 'choose') : hint('Enter', 'list')] : now.id === 'button' ? [hint('Enter', button.does)] : []), ...(now.id === 'button' ? [] : [hint('Ctrl S', `${button.does} now`)]), ...(guided ? [] : [hint('Ctrl G', 'explain')]), hint('Esc', 'leave')]
+
     const about = [text, ...(guided ? [] : [...wrap(guideOf(now)[0] ?? '', all), ''].slice(0, 2))].flatMap((one) => wrap(one, all))
     const head = [`${bold(title)}${' '.repeat(Math.max(2, all - width(title) - width(side)))}${ink.muted(side)}`, ...about.map((one) => ink.muted(one)), ink.line('─'.repeat(all)), '']
-    const foot = ['', keys.join(' ')]
+    if (reading) return ['', ...head.slice(0, 1), '', ink.accent(now.label), '', ...guideOf(now).flatMap((one, n) => [...(n && !command(one) ? [''] : []), ...wrap(one, all).map((text) => (command(one) ? ink.accent(text) : text))]), '', hint('any key', 'back')].slice(0, rows).map((one) => (one ? `  ${one}` : one))
+    const foot = ['', (width(keys.join(' ')) > all ? keys.filter((one) => !one.includes('Ctrl S')) : keys).join(' ')]
     let middle = beside ? Array.from({length: Math.max(body.length, panel.length)}, (_, n) => `${pad(body[n] ?? '', main + 3)}${panel[n] ?? ''}`) : [...body, ...under]
     // What gives way when the window is low: the name of the product, the guide, then what is far from here.
     const free = rows - head.length - foot.length - 1

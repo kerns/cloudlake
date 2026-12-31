@@ -8,16 +8,16 @@ export const help = `Runs a GROQ query and prints the result as JSON. It only re
 
   npx cloudlake query '*[_type == "post"][0...5]{title}'
   npx cloudlake query '*[slug.current == $slug][0]' --param slug=hello
-  npx cloudlake query - < query.groq       from a file
-  npx cloudlake query '…' --explain        how it runs: indexes, what is read, what is filtered late
+  npx cloudlake query - < query.groq    Read the query from a file
+  npx cloudlake query '...' --explain   Show which indexes it uses and how many documents it reads
 
-  -d, --dataset <name>     production, unless you say another
-  -p, --param <name=value> a parameter; can be given more than once. JSON where it is JSON:
-                           count=5 is a number, count='"5"' is text
-  --perspective <name>     published, drafts (as if all were published) or raw (everything as saved)
+  -d, --dataset <name>      The dataset. The default is production.
+  -p, --param <name=value>  A query parameter. You can use it several times. Values are read as
+                            JSON if possible. count=5 is a number and count='"5"' is text.
+  --perspective <name>      published, drafts or raw. The default is published.
+  --json                    Add the time it took to the result.
 
-  --json adds the time it took: {"ms": …, "result": …}, or {"explain": …}
-  In quotes, as above: the shell would change *, $ and [ ] otherwise.`
+  Put the query in single quotes. Otherwise the shell changes *, $ and [ ].`
 
 /** `name=value`, where the value is JSON or else text. */
 export function paramsOf(given) {
@@ -36,14 +36,14 @@ export async function run({values: given, positionals: [asked, ...rest]}) {
   if (rest.length) throw new Refused('Put the whole query in single quotes.', {code: 2})
   const params = paramsOf(given.param)
   const query = asked === '-' ? await text(process.stdin) : asked
-  if (!query?.trim()) throw new Refused('Which query? For example: npx cloudlake query \'*[_type == "post"][0...5]\'', {code: 2})
+  if (!query?.trim()) throw new Refused('Add a query. For example: npx cloudlake query \'*[_type == "post"][0...5]\'', {code: 2})
   await connection()
   const search = new URLSearchParams({perspective: given.perspective, returnQuery: 'false', tag: 'cloudlake.query', ...(given.explain && {explain: 'only'})})
   const start = performance.now()
   const {result, explain} = await call(`/v2025-02-19/data/query/${encodeURIComponent(given.dataset)}?${search}`, 'POST', {query, params})
   const ms = Math.round(performance.now() - start)
   if (given.explain) {
-    if (!explain) throw new Refused('This Cloudlake does not make query plans yet. Update it: npx cloudlake update')
+    if (!explain) throw new Refused('This Cloudlake is too old for --explain. To update it, run: npx cloudlake update')
     return console.log(mode.json ? JSON.stringify({explain}) : explain)
   }
   console.log(JSON.stringify(mode.json ? {ms, result} : result, null, 2))

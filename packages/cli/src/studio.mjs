@@ -15,31 +15,33 @@ import {ownPage} from './studio-page.mjs'
 import {Refused, answer, aside, bold, browse, dim, done, during, interactive, note, pause, say, several, sure} from './ui.mjs'
 
 export const options = {plugin: {type: 'string', multiple: true, default: []}, plugins: {type: 'string'}, deploy: {type: 'boolean'}, new: {type: 'boolean'}, 'no-open': {type: 'boolean'}}
-export const help = `Prepares an official Sanity Studio locally. Only --deploy puts it online.
+export const help = `Creates a Sanity Studio on this computer, checks one, or publishes it with --deploy.
 
-  npx cloudlake studio --new              create a separate project and install from npm
-  npx cloudlake studio --new --plugins media,vision   with these plugins; "none" for a bare one
-  npx cloudlake studio ./studio           check the local installation
-  npx cloudlake studio ./studio --deploy  build and upload to your Cloudflare account
+  npx cloudlake studio --new                          Create a Studio in a new folder
+  npx cloudlake studio --new --plugins media,vision   Create one with only these plugins
+  npx cloudlake studio ./studio                       Check the Studio in this folder
+  npx cloudlake studio ./studio --deploy              Publish it to your Cloudflare account
 
-  --plugins <names>   media  a library of all images and files (sanity-plugin-media)
-                      ai     proposes titles, alternative texts, drafts and edits (@cloudlake/ai)
-                      vision runs GROQ queries and shows the results (@sanity/vision)
-                      All are recommended. Without a terminal and this option: media, vision,
-                      and ai when a model is set up. With one, AI gets Cloudflare's Workers AI
-                      when nothing is set up yet; change it with npx cloudlake ai setup
-  --plugin <file>     a local archive of @cloudlake/studio or @cloudlake/ai; can be given twice
+  --plugins <names>  Plugins for a new Studio. Use "none" for no plugins.
+                       media   A library of all images and files (sanity-plugin-media)
+                       ai      Suggests titles, alternative texts, drafts and edits (@cloudlake/ai)
+                       vision  Runs GROQ queries and shows the results (@sanity/vision)
+                     In a terminal, the default is all three. AI then uses Cloudflare Workers AI
+                     until you choose another model with "npx cloudlake ai setup".
+                     Without a terminal, the default is media and vision, plus ai if a model is set.
+  --plugin <file>    An npm archive of @cloudlake/studio or @cloudlake/ai. You can use it twice.
+  --no-open          Do not open the browser.
 
-  Connect an existing Studio first with npx cloudlake connect <folder>.
-  You can also build and host the Studio yourself. Use npx cloudlake open for project settings.`
+  To connect a Studio you already have, run: npx cloudlake connect <folder>
+  You can also build the Studio and host it anywhere else.`
 
 // What a new Studio can have from the start. They are ordinary plugins: a line in
 // sanity.config.ts, and out again without anything left behind.
 const PLUGINS = {
-  media: {title: 'Media browser', hint: 'a library of all images and files, with tags and search', package: 'sanity-plugin-media', version: '^7.1.3'},
-  ai: {title: 'AI', hint: 'proposes titles, alternative texts, drafts and edits; runs on Cloudflare, no key needed', package: '@cloudlake/ai', version: VERSION},
+  media: {title: 'Media browser', hint: 'A library of all images and files, with tags and search', package: 'sanity-plugin-media', version: '^7.1.3'},
+  ai: {title: 'AI', hint: 'Suggests titles, alternative texts, drafts and edits. Needs no API key', package: '@cloudlake/ai', version: VERSION},
   // Its own AI buttons need Sanity's service.
-  vision: {title: 'Vision', hint: 'runs GROQ queries and shows the results; the log in the dashboard opens queries in it', package: '@sanity/vision', version: '7.1.0', name: 'visionTool', options: '{ai: false}'},
+  vision: {title: 'Vision', hint: 'Runs GROQ queries and shows the results', package: '@sanity/vision', version: '7.1.0', name: 'visionTool', options: '{ai: false}'},
 }
 // Not on npm yet, so a new Studio gets these as a file.
 const OURS = {'@cloudlake/studio': 'studio-plugin', '@cloudlake/ai': 'studio-ai'}
@@ -50,11 +52,11 @@ async function chosen(given, possible) {
   if (given.plugins !== undefined) {
     const names = given.plugins.split(',').map((one) => one.trim()).filter((one) => one && one !== 'none')
     const wrong = names.find((one) => !Object.hasOwn(PLUGINS, one))
-    if (wrong) throw new Refused(`There is no plugin "${wrong}" to choose here. There is: ${Object.keys(PLUGINS).join(', ')}, or none. Any other goes into sanity.config.ts, as in every Studio.`, {code: 2})
+    if (wrong) throw new Refused(`There is no plugin "${wrong}" to choose here. Use ${Object.keys(PLUGINS).join(', ')} or none. Add any other plugin in sanity.config.ts.`, {code: 2})
     return Object.keys(PLUGINS).filter((one) => names.includes(one))
   }
   const offered = Object.keys(PLUGINS).filter((one) => one !== 'ai' || possible)
-  if (interactive()) return several('Which plugins? All are recommended', offered.map((one) => [one, PLUGINS[one].title, PLUGINS[one].hint]), {flag: '--plugins', start: offered})
+  if (interactive()) return several('Which plugins do you want? All are recommended', offered.map((one) => [one, PLUGINS[one].title, PLUGINS[one].hint]), {flag: '--plugins', start: offered})
   const model = possible && (await state().catch(() => undefined))?.provider
   return offered.filter((one) => one !== 'ai' || model)
 }
@@ -63,7 +65,7 @@ const configured = (folder) => existsSync(folder) && readdirSync(folder).some((n
 
 /** Where a new Studio goes: beside the source code of Cloudlake, not in it. */
 export function folderFor(name, path) {
-  const folder = resolve(path ?? join(inCheckout() ? join(checkout, '..') : '.', `${name.replace(/-studio$/, '')}-studio`))
+  const folder = resolve(path ?? join(inCheckout() ? join(checkout, '..') : '.', `${name.replace(/-(?:studio|cloudlake)$/, '')}-studio`))
   const way = relative(process.cwd(), folder)
   return {folder, shown: way.startsWith('..') ? way : `./${way}`}
 }
@@ -79,18 +81,18 @@ const unreleased = () => !checkout && JSON.parse(readFileSync(join(root, 'packag
 /** Makes a new Studio with its packages and, when somebody is there, a model for AI. */
 export async function make(lake, given = {}, path) {
   const {folder, shown} = folderFor(lake.name, path)
-  if (existsSync(folder) && readdirSync(folder).length) throw new Refused(`${shown} is there already, and not empty.`)
+  if (existsSync(folder) && readdirSync(folder).length) throw new Refused(`The folder ${shown} already exists and is not empty.`)
   // Keep the plugins outside the core package. Private builds never look
   // up an unreleased package name on a public registry.
   const archives = Object.fromEntries((given.plugin ?? []).map((path) => {
     const name = Object.keys(OURS).find((one) => basename(path).startsWith(file(one)))
-    if (!name || !path.endsWith('.tgz') || !statSync(resolve(path), {throwIfNoEntry: false})?.isFile()) throw new Refused(`${path} is not an archive of ${Object.keys(OURS).join(' or ')}, as npm pack makes them.`)
+    if (!name || !path.endsWith('.tgz') || !statSync(resolve(path), {throwIfNoEntry: false})?.isFile()) throw new Refused(`${path} is not an npm archive of ${Object.keys(OURS).join(' or ')}. Create one with npm pack.`)
     return [name, resolve(path)]
   }))
   const missing = (name) => unreleased() && !archives[name]
-  if (missing('@cloudlake/studio')) throw new Refused('Use --plugin <file.tgz> with the private core package. Run npm pack in packages/studio-plugin/ to create the archive.')
+  if (missing('@cloudlake/studio')) throw new Refused('This private build needs --plugin <file.tgz>. To create the archive, run npm pack in packages/studio-plugin/.')
   const plugins = given.all ? Object.keys(PLUGINS).filter((one) => one !== 'ai' || !missing('@cloudlake/ai')) : await chosen(given, !missing('@cloudlake/ai'))
-  if (plugins.includes('ai') && missing('@cloudlake/ai')) throw new Refused('Add --plugin <file.tgz> for AI too. Run npm pack in packages/studio-ai/ to create the archive.')
+  if (plugins.includes('ai') && missing('@cloudlake/ai')) throw new Refused('Add --plugin <file.tgz> for AI too. To create the archive, run npm pack in packages/studio-ai/.')
   cpSync(join(root, 'starter'), folder, {recursive: true})
   // npm leaves files called .gitignore out of a package.
   renameSync(join(folder, 'gitignore'), join(folder, '.gitignore'))
@@ -113,7 +115,7 @@ export async function make(lake, given = {}, path) {
   const config = join(folder, 'sanity.config.ts')
   writeFileSync(config, withPlugins(titled(readFileSync(config, 'utf8'), lake.title), plugins))
   writeFileSync(join(folder, '.env'), `# The address of the Cloudlake. Not a secret.\nSANITY_STUDIO_CLOUDLAKE_URL=${lake.url}\n`)
-  done(`Made the Studio in ${shown}${plugins.length ? `, with ${plugins.map((one) => PLUGINS[one].title).join(', ')}` : ''}`)
+  done(`Created the Studio in ${shown}${plugins.length ? ` with ${plugins.map((one) => PLUGINS[one].title).join(', ')}` : ''}`)
   await install(folder)
 
   // The menu is there from now on; without a model it can only say so.
@@ -129,7 +131,7 @@ export async function make(lake, given = {}, path) {
         note(error.message)
         modelMissing = !error.more.kept
       })
-      if (!modelMissing) aside(`Another model: npx cloudlake ai setup -c ${lake.name}`)
+      if (!modelMissing) aside(`To use another model, run: npx cloudlake ai setup -c ${lake.name}`)
     }
   }
   return {folder, plugins, modelMissing}
@@ -137,11 +139,11 @@ export async function make(lake, given = {}, path) {
 
 async function install(folder) {
   const other = ['pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb'].find((name) => existsSync(join(folder, name)))
-  if (other) throw new Refused(`Install the packages of ${folder} first. It has a ${other}.`)
-  await during('Installing the Studio\'s packages, about a minute', async () => {
+  if (other) throw new Refused(`${folder} has a ${other}. Install its packages with that package manager first.`)
+  await during('Installing the Studio packages, which takes about a minute', async () => {
     const {ok, output} = await installPackages(folder, {stdio: 'pipe'})
-    if (!ok) throw new Refused(`npm could not install the packages of ${folder}:\n${output.slice(-1500)}`)
-    return 'Installed the Studio\'s packages'
+    if (!ok) throw new Refused(`npm could not install the packages in ${folder}:\n${output.slice(-1500)}`)
+    return 'Installed the Studio packages'
   })
 }
 
@@ -152,15 +154,15 @@ export async function run({values: given, positionals: [path]}) {
   if (given.new || (!path && !configured(folder))) {
     const place = folderFor(lake.name, path)
     folder = place.folder
-    if (configured(folder)) note(`${relative(process.cwd(), folder) || 'This folder'} has a Studio already. Nothing new was made.`)
+    if (configured(folder)) note(`${relative(process.cwd(), folder) || 'This folder'} already has a Studio. Nothing was created.`)
     else {
-      if (!given.new && !(await sure(`There is no Studio in this folder. Make a new one in ${place.shown}?`, {flag: '--new, or the folder of your Studio'}))) throw new Refused('Nothing was made.')
+      if (!given.new && !(await sure(`This folder has no Studio. Create one in ${place.shown}?`, {flag: '--new, or the folder of your Studio'}))) throw new Refused('Nothing was created.')
       const title = await nameOf(lake).catch(() => undefined)
       made = await make({...lake, title}, given, path)
     }
   }
   if (!configured(folder)) throw new Refused(`There is no sanity.config.ts in ${folder}.`, {code: 2})
-  if (!made && given.plugins !== undefined) throw new Refused(`--plugins is for a new Studio. In ${folder}, plugins go into sanity.config.ts.`, {code: 2})
+  if (!made && given.plugins !== undefined) throw new Refused(`--plugins only works with a new Studio. For ${folder}, add plugins in sanity.config.ts.`, {code: 2})
   if (!made && !installed(folder)) await install(folder)
   const {plugins = [], modelMissing = false} = made ?? {}
 
@@ -170,18 +172,18 @@ export async function run({values: given, positionals: [path]}) {
     return answer({folder, dashboard, deployed: false, ...(made && {plugins, aiModelMissing: modelMissing})}, `
 ${bold('Next')}
   ${at === '.' ? '' : `cd ${at}\n  `}npm run dev
-    ${dim('The Studio on this computer, at http://localhost:3333')}
+    ${dim('Start the Studio on this computer, at http://localhost:3333')}
   npx cloudlake studio . --deploy -c ${lake.name}
-    ${dim('The Studio online, in your Cloudflare account')}${modelMissing ? `
+    ${dim('Publish the Studio to your Cloudflare account')}${modelMissing ? `
   npx cloudlake ai -c ${lake.name}
-    ${dim('The model behind the AI menu. Until then it says that it is not set up')}` : ''}
+    ${dim('Choose a model for the AI menu')}` : ''}
 
-People, tokens and CORS: ${dashboard}`)
+Manage people, tokens and CORS origins at ${dashboard}`)
   }
 
   const {name, account} = {name: `${lake.name}-studio`, account: lake.account}
   if (!lake.studio && (await cloudflare(`/accounts/${account.id}/workers/scripts`)).some(({id}) => id === name)) {
-    throw new Refused(`There is already a Worker ${name} in ${account.name}, which this command did not make. It stays as it is; rename or delete it first.`)
+    throw new Refused(`${account.name} already has a Worker ${name} that Cloudlake did not create. Rename or delete it first.`)
   }
   const host = lake.domains[0] && studioHost(lake.domains[0])
   const workersUrl = `https://${name}.${await subdomainOf(account)}.workers.dev`
@@ -193,8 +195,8 @@ People, tokens and CORS: ${dashboard}`)
         cwd: folder,
         env: {...process.env, SANITY_STUDIO_CLOUDLAKE_URL: lake.url, SANITY_TELEMETRY_DISABLED: '1', DO_NOT_TRACK: '1', CI: '1'},
       })
-      if (status !== 0) throw new Refused(`The Studio did not build:\n${output.slice(-3000)}`)
-      if (!mentions(out, new URL(lake.url).hostname)) throw new Refused(`This Studio still talks to Sanity. Connect it first: npx cloudlake connect -c ${lake.name} ${relative(process.cwd(), folder) || '.'}`)
+      if (status !== 0) throw new Refused(`Could not build the Studio:\n${output.slice(-3000)}`)
+      if (!mentions(out, new URL(lake.url).hostname)) throw new Refused(`This Studio still uses Sanity. To connect it, run: npx cloudlake connect -c ${lake.name} ${relative(process.cwd(), folder) || '.'}`)
       ownPage(folder, out, lake.url, previewed(folder))
       return 'Built the Studio'
     })
@@ -208,14 +210,14 @@ People, tokens and CORS: ${dashboard}`)
   if (host) {
     await attach(account, name, host).then(() => (url = `https://${host}`), (error) => {
       if (!(error instanceof Refused)) throw error
-      say(`${error.message}\nThe Studio works at ${url}.`)
+      say(`${error.message}\nThe Studio is at ${url}.`)
     })
   }
   // Somebody may open it at either address.
   for (const one of new Set([url, workersUrl])) await allow(new URL(one).origin)
   await during('Waiting for its address', async () => ((await answers(url)) && (await complete(url)) ? `The Studio is at ${bold(url)}` : `The Studio will be at ${bold(url)} in a few minutes`))
   if (interactive() && !given['no-open']) await browse(url)
-  answer({url, folder, deployed: true, ...(made && {plugins, aiModelMissing: modelMissing})}, `${modelMissing ? `\nThe AI menu needs a model: ${dim(`npx cloudlake ai -c ${lake.name}`)}` : ''}${made ? `\nOn this computer: ${dim(`cd ${relative(process.cwd(), folder) || '.'} && npm run dev`)}` : ''}\nPut changes online: ${dim(`npx cloudlake studio ${relative(process.cwd(), folder) || '.'} --deploy`)}`)
+  answer({url, folder, deployed: true, ...(made && {plugins, aiModelMissing: modelMissing})}, `${modelMissing ? `\nThe AI menu needs a model. To choose one, run: ${dim(`npx cloudlake ai -c ${lake.name}`)}` : ''}${made ? `\nTo start it on this computer, run: ${dim(`cd ${relative(process.cwd(), folder) || '.'} && npm run dev`)}` : ''}\nTo publish changes, run: ${dim(`npx cloudlake studio ${relative(process.cwd(), folder) || '.'} --deploy`)}`)
 }
 
 /**

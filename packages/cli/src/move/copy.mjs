@@ -57,7 +57,7 @@ export function readExport(folder) {
 /** Everything in a Cloudlake dataset, drafts included. */
 export async function readDataset({url, token, dataset}) {
   const answer = await fetch(`${url}/v2025-02-19/data/export/${dataset}`, {headers: {authorization: `Bearer ${token}`}})
-  if (!answer.ok) throw new Error(`Reading the Cloudlake dataset: ${answer.status} ${(await answer.text()).slice(0, 200)}`)
+  if (!answer.ok) throw new Error(`Could not read the Cloudlake dataset. Status ${answer.status}: ${(await answer.text()).slice(0, 200)}`)
   return lines(await answer.text())
 }
 

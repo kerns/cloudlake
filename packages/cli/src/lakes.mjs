@@ -73,22 +73,22 @@ let picked
 async function choice(wanted) {
   await login()
   const all = await waiting('Looking for your Cloudlakes', lakes)
-  if (!all.length) throw new Refused('There is no Cloudlake in this Cloudflare account yet. Make one: npx cloudlake create')
+  if (!all.length) throw new Refused('This Cloudflare account has no Cloudlake yet. To create one, run: npx cloudlake create')
   const names = all.map(({name, url, account}) => `  ${name}  ${url}  ${account.name}`).join('\n')
   const is = (address) => (one) => [one.url, one.workersUrl].includes(address)
   if (wanted) {
     const found = all.filter((one) => one.name === wanted || is(wanted.replace(/\/$/, ''))(one) || one.domains.includes(wanted))
     if (found.length === 1) return found[0]
-    throw new Refused(found.length ? `Several accounts have a Cloudlake "${wanted}". Add its address instead:\n${names}` : `There is no Cloudlake "${wanted}". There is:\n${names}`, {code: 2})
+    throw new Refused(found.length ? `Several accounts have a Cloudlake "${wanted}". Use its address instead:\n${names}` : `There is no Cloudlake "${wanted}". Your Cloudlakes are:\n${names}`, {code: 2})
   }
   const here = addressHere()
   const near = here && all.find(is(here))
   if (near) return near
-  if (here) throw new Refused(`This folder is connected to ${here}, which is not in the Cloudflare accounts of this login. Say which one you mean with -c <name>:\n${names}`, {code: 2, missing: '-c'})
+  if (here) throw new Refused(`This folder is connected to ${here}, but your Cloudflare login has no access to it. Choose another one with -c <id>:\n${names}`, {code: 2, missing: '-c'})
   if (all.length === 1) return all[0]
-  if (!interactive()) throw new Refused(`Which Cloudlake? Add -c <name>. There is:\n${names}`, {code: 2, missing: '-c'})
+  if (!interactive()) throw new Refused(`You have several Cloudlakes. Add -c <id> to choose one:\n${names}`, {code: 2, missing: '-c'})
   const titles = await waiting('Looking for your Cloudlakes', () => titlesOf(all))
-  return choose('Which Cloudlake?', all.map((one, n) => [one, titles[n], one.url]), {flag: '-c'})
+  return choose('Which Cloudlake do you want to use?', all.map((one, n) => [one, titles[n], one.url]), {flag: '-c'})
 }
 
 // --- Getting in. Whoever may write to a Cloudlake's database could also replace
@@ -109,7 +109,7 @@ export const titlesOf = (all) => Promise.all(all.map((lake) => nameOf(lake).catc
 /** The admin to act as: the one with this Cloudflare login's address, or the first. */
 async function admin(lake, as) {
   const all = await admins(lake)
-  if (!all.length) throw new Refused(`${lake.name} has no admin yet. Finish setting it up: npx cloudlake create --id ${lake.name}`)
+  if (!all.length) throw new Refused(`${lake.name} has no admin yet. To finish its setup, run: npx cloudlake create --id ${lake.name}`)
   const same = (email) => all.find((one) => one.email.toLowerCase() === email?.toLowerCase())
   if (as && !same(as)) throw new Refused(`${as} is not an admin of ${lake.name}. Admins: ${all.map(({email}) => email).join(', ')}`)
   return same(as) ?? same((await login()).email) ?? all[0]
@@ -204,16 +204,16 @@ export async function patient(address, {again, ...options} = {}) {
   const careful = !again && (options.method ?? 'GET') !== 'GET'
   for (let n = 0; ; n++) {
     const answer = await fetch(address, {signal: AbortSignal.timeout(120_000), ...options}).catch((error) => {
-      if (careful && !/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|CERT|SSL|TLS/i.test(`${error.cause?.code} ${error.cause?.message}`)) throw new Refused(`${new URL(address).origin} did not answer. Look whether it was done before you try again.`)
+      if (careful && !/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|CERT|SSL|TLS/i.test(`${error.cause?.code} ${error.cause?.message}`)) throw new Refused(`${new URL(address).origin} did not respond. Check whether the change was made before you try again.`)
     })
     // The Cloudlake itself answers in JSON, also that it does not have something.
     const own = answer?.headers.get('content-type')?.startsWith('application/json')
     if (answer && (own ? careful || answer.status < 500 : answer.status !== 404 && (careful || answer.status < 500))) return answer
     if (n === 40) {
       if (answer) return answer
-      throw new Refused(`${new URL(address).origin} does not answer.`)
+      throw new Refused(`${new URL(address).origin} does not respond.`)
     }
-    if (n === 2 && !mode.json) note('The server is new or busy; waiting for it')
+    if (n === 2 && !mode.json) note('The server is not ready yet. Waiting for it')
     await pause(3000)
   }
 }
@@ -229,7 +229,7 @@ export function connection() {
     const [url, token] = [process.env.CLOUDLAKE_URL?.replace(/\/$/, ''), process.env.CLOUDLAKE_TOKEN]
     const wanted = process.env.CLOUDLAKE
     if (url && token && wanted && ![url, new URL(url).hostname, new URL(url).hostname.split('.')[0], process.env.CLOUDLAKE_PROJECT].includes(wanted)) {
-      throw new Refused(`-c says ${wanted}, but CLOUDLAKE_URL is ${url}. Leave one of them out.`, {code: 2})
+      throw new Refused(`-c is ${wanted}, but CLOUDLAKE_URL is ${url}. Use only one of them.`, {code: 2})
     }
     if (url && token) return {url, at: url, project: process.env.CLOUDLAKE_PROJECT ?? new URL(url).hostname.split('.')[0], key: token}
     const lake = await pick(process.env.CLOUDLAKE ?? url)
@@ -242,6 +242,6 @@ export async function call(path, method = 'GET', body) {
   const {at, key} = await connection()
   const answer = await patient(at + path, {method, headers: {authorization: `Bearer ${key}`, ...(body !== undefined && {'content-type': 'application/json'})}, ...(body !== undefined && {body: JSON.stringify(body)})})
   const json = await answer.json().catch(() => ({}))
-  if (!answer.ok) throw new Refused(json.message ?? json.error?.description ?? `${at} answered ${answer.status}`, {status: answer.status})
+  if (!answer.ok) throw new Refused(json.message ?? json.error?.description ?? `${at} returned status ${answer.status}`, {status: answer.status})
   return json
 }

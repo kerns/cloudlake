@@ -62,7 +62,7 @@ describe('cloudlake ai', () => {
 
   it('changes nothing when the provider refuses the key or has no such model', async () => {
     provider = 401
-    await expect(ai({model: 'gpt-6-luna'})).rejects.toThrow('OpenAI does not accept this key')
+    await expect(ai({model: 'gpt-6-luna'})).rejects.toThrow('OpenAI does not accept this API key')
     provider = 404
     await expect(ai({model: 'gpt-9'})).rejects.toThrow('has no model gpt-9')
     expect(wrangler).not.toHaveBeenCalled()
@@ -106,7 +106,7 @@ describe('cloudlake ai', () => {
   it('without a terminal only says how it is, and refuses what makes no sense', async () => {
     await ai({})
     expect(out[0]).toContain('AI is not set up')
-    for (const [wrong, words] of [[{provider: 'acme'}, 'The provider is'], [{model: 'llama'}, 'Add --provider'], [{provider: 'openai', limit: '0'}, '--limit'], [{provider: 'openai', url: 'http://a.b'}, 'https://'], [{provider: 'cloudflare', url: 'https://a.b'}, 'no --url']]) {
+    for (const [wrong, words] of [[{provider: 'acme'}, 'Unknown provider'], [{model: 'llama'}, 'Add --provider'], [{provider: 'openai', limit: '0'}, '--limit'], [{provider: 'openai', url: 'http://a.b'}, 'https://'], [{provider: 'cloudflare', url: 'https://a.b'}, '--url does not work']]) {
       await expect(ai(wrong)).rejects.toThrow(words)
     }
     server.now = undefined

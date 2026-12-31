@@ -7,9 +7,9 @@ export function planWebhooks(hooks, {dataset, to, existing = []}) {
   const plan = {make: [], unsigned: [], skip: []}
   for (const hook of hooks) {
     const {name} = hook
-    if (hook.type !== 'document') plan.skip.push({name, why: 'an older kind, which sends a list of changed IDs. Make a new one here'})
-    else if (hook.dataset !== '*' && hook.dataset !== dataset) plan.skip.push({name, why: `for dataset ${hook.dataset}`})
-    else if (taken.has(name.toLowerCase())) plan.skip.push({name, why: 'here already'})
+    if (hook.type !== 'document') plan.skip.push({name, why: 'this older type of webhook is not supported. Create a new one'})
+    else if (hook.dataset !== '*' && hook.dataset !== dataset) plan.skip.push({name, why: `belongs to dataset ${hook.dataset}`})
+    else if (taken.has(name.toLowerCase())) plan.skip.push({name, why: 'already exists'})
     else {
       const {on, filter, projection} = hook.rule
       plan.make.push({

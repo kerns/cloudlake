@@ -76,9 +76,9 @@ async function server() {
 }
 
 const CHECKS = {
-  types: () => {
+  types: async () => {
     const own = ['packages/server/dashboard', 'examples/studio']
-    own.forEach(install)
+    for (const one of own) await install(one)
     return run(bin('tsc'), ['--noEmit', '-p', 'packages/server']) && own.every((folder) => run(join(root, folder, 'node_modules/.bin/tsc'), ['--noEmit'], {cwd: join(root, folder)}))
   },
   unit: () => run(bin('vitest'), ['run', 'tests/unit']),

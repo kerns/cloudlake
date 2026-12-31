@@ -6,10 +6,10 @@ import {CANCELLED, cut, typed, width, wrap} from '../../packages/cli/src/tui.mjs
 
 const zones = [{id: 'z1', name: 'example.com', status: 'active'}, {id: 'z2', name: 'new.example', status: 'pending'}]
 const VALID = /^[a-z][a-z0-9-]{1,40}[a-z0-9]$/
-const taken = ['shop', 'shop-2']
+const taken = ['shop', 'shop-cloudlake', 'shop-cloudlake-2']
 const wrong = (id) => (!VALID.test(id) ? 'not an ID' : taken.includes(id) ? `There is already a Worker "${id}"` : undefined)
-function start(own = {}, domains = zones) {
-  const it = formOf(questions({account: {name: 'Acme'}, own, wrong, domains, workers: 'acme.workers.dev', person: 'Anna Holm', email: 'anna@example.com', folder: true}))
+function start(own = {title: 'Cloudlake'}, domains = zones, used = []) {
+  const it = formOf(questions({account: {name: 'Acme'}, own, wrong, domains, used, workers: 'acme.workers.dev', person: 'Anna Holm', email: 'anna@example.com', folder: true}))
   const press = (...names) => names.map((name) => it.key({name, text: name.length === 1 ? name : undefined})).at(-1)
   return {
     ...it, press, save: () => it.key({name: 's', ctrl: true}),
@@ -20,14 +20,14 @@ function start(own = {}, domains = zones) {
 
 describe('a project ID from a name', () => {
   it('keeps letters that have a mark, and what is not a letter of the alphabet', () => {
-    expect(['Cloudlake', 'Kerns Co.', 'Blå Bølge', 'Århus Æbler', 'Straße & Söhne', '2026 Site', 'x', '東京', '  '].map((one) => idFrom(one))).toEqual([
-      'cloudlake', 'kerns-co', 'bla-bolge', 'arhus-aebler', 'strasse-sohne', 'site', 'x-cloudlake', 'cloudlake', 'cloudlake',
+    expect(['Cloudlake', 'Smith Co.', 'Blå Bølge', 'Århus Æbler', 'Straße & Söhne', '2026 Site', 'x', '東京', '  '].map((one) => idFrom(one))).toEqual([
+      'cloudlake', 'smith-co-cloudlake', 'bla-bolge-cloudlake', 'arhus-aebler-cloudlake', 'strasse-sohne-cloudlake', 'site-cloudlake', 'x-cloudlake', 'cloudlake', '',
     ])
     expect(idFrom('a very long name that goes on and on and on for ever')).toMatch(VALID)
   })
   it('gets a number when it is taken', () => {
-    expect(idFrom('Shop', wrong)).toBe('shop-3')
-    expect(idFrom('a'.repeat(60), (id) => (id === 'a'.repeat(40) ? 'taken' : wrong(id)))).toMatch(VALID)
+    expect(idFrom('Shop', wrong)).toBe('shop-cloudlake-3')
+    expect(idFrom('a'.repeat(60), (id) => (/a-cloudlake$/.test(id) ? 'taken' : wrong(id)))).toMatch(VALID)
   })
 })
 
@@ -36,44 +36,73 @@ describe('the setup form', () => {
     expect(start().save()).toEqual({value: {title: 'Cloudlake', id: 'cloudlake', domain: '', host: '', region: '', person: 'Anna Holm', email: 'anna@example.com', studio: true}})
   })
 
+  it('asks for a name and gives an example, not a default', () => {
+    const it = start({})
+    expect(it.seen()).toContain('Acme Website')
+    expect(it.values).toMatchObject({title: '', id: '', host: ''})
+    expect(it.save()).toBeUndefined()
+    expect(it.seen()).toContain('Enter a name, such as Acme Website')
+    it.type('Kiosk')
+    expect(it.save().value).toMatchObject({title: 'Kiosk', id: 'kiosk-cloudlake'})
+  })
+
+  it('explains a field on a page of its own when the window is small', () => {
+    const it = start()
+    expect(it.seen(130, 50)).not.toContain('Ctrl G')
+    expect(it.seen(80, 24)).toContain('Ctrl G')
+    it.key({name: 'g', ctrl: true})
+    expect(it.seen(80, 24).replace(/\s+/g, ' ')).toContain('You can also run several websites from one Cloudlake')
+    expect(it.press('return')).toBeUndefined()
+    expect(it.seen(80, 24)).toContain('Project ID')
+  })
+
+  it('does not suggest an address that another Cloudlake uses', () => {
+    const it = start({title: 'Shoes', domain: 'example.com'}, zones, ['cms.example.com'])
+    expect(it.values.host).toBe('shoes-cloudlake.example.com')
+    it.press('down', 'down', 'down')
+    it.type('cms.example.com')
+    expect(it.save()).toBeUndefined()
+    expect(it.seen()).toContain('Another Cloudlake uses this address')
+  })
+
   it('makes the ID from the name, until somebody gives another one or empties it', () => {
     const it = start()
     it.type('My Shop')
-    expect(it.values).toMatchObject({title: 'My Shop', id: 'my-shop'})
+    expect(it.values).toMatchObject({title: 'My Shop', id: 'my-shop-cloudlake'})
     it.press('down')
     it.type('Shop DK')
     it.press('up')
     it.type('Something')
     expect(it.values).toMatchObject({title: 'Something', id: 'shop-dk'})
     it.press('down', 'backspace', 'down')
-    expect(it.values.id).toBe('something')
-    expect(it.seen()).toContain('https://something.acme.workers.dev')
+    expect(it.values.id).toBe('something-cloudlake')
+    expect(it.seen()).toContain('https://something-cloudlake.acme.workers.dev')
   })
 
   it('lets somebody choose a domain, and change their mind', () => {
     const it = start()
     it.press('down', 'down', 'return', 'down', 'return')
-    expect(it.values).toMatchObject({domain: 'example.com', host: 'cloudlake.example.com'})
-    expect(it.seen()).toContain('cloudlake.example.com')
+    expect(it.values).toMatchObject({domain: 'example.com', host: 'cms.example.com'})
+    expect(it.seen()).toContain('cms.example.com')
     // Enter took it and went on to the address; Esc closes the list and leaves the answer.
     it.press('up', 'return', 'down', 'escape')
     expect(it.values.domain).toBe('example.com')
     it.press('return', 'up', 'return')
     expect(it.save().value).toMatchObject({domain: '', host: ''})
-    expect(it.seen()).not.toContain('cloudlake.example.com')
+    expect(it.seen()).not.toContain('cms.example.com')
   })
 
   it('takes an address along to another domain, and lets no other one through', () => {
-    const it = start({}, [...zones, {id: 'z3', name: 'example.org', status: 'active'}])
+    const it = start({title: 'Cloudlake'}, [...zones, {id: 'z3', name: 'example.org', status: 'active'}])
     it.press('down', 'down', 'return', 'down', 'return')
     it.type('https://CMS.example.com')
     expect(it.values.host).toBe('cms.example.com')
     it.press('up', 'return', 'down', 'down', 'return')
     expect(it.save().value).toMatchObject({domain: 'example.org', host: 'cms.example.org'})
     it.press('up', 'down')
-    const other = start({domain: 'example.com', host: 'cms.example.org'}, [...zones, {id: 'z3', name: 'example.org', status: 'active'}])
+    const other = start({title: 'Cloudlake', domain: 'example.com', host: 'cms.example.org'}, [...zones, {id: 'z3', name: 'example.org', status: 'active'}])
     expect(other.save()).toBeUndefined()
-    expect(other.seen()).toContain('An address under example.com')
+    expect(other.seen()).toContain('Enter an address under example.com')
   })
 
   it('gets through with Enter alone, and changes nothing on the way', () => {
@@ -104,7 +133,7 @@ describe('the setup form', () => {
     expect(it.seen()).toContain('There is already a Worker "shop"')
     it.type('shoe')
     expect(it.save().value.id).toBe('shoe')
-    const other = start({domain: 'new.example'})
+    const other = start({title: 'Cloudlake', domain: 'new.example'})
     expect(other.save()).toBeUndefined()
     expect(other.seen()).toContain('not active yet')
   })
@@ -112,14 +141,14 @@ describe('the setup form', () => {
   it('leaves only when asked twice', () => {
     const it = start()
     expect(it.press('escape')).toBeUndefined()
-    expect(it.seen()).toContain('Nothing was made')
+    expect(it.seen()).toContain('Nothing was created')
     expect(it.press('down')).toBeUndefined()
     expect(it.press('escape')).toBeUndefined()
     expect(it.press('escape')).toEqual({value: CANCELLED})
   })
 
   it('starts with what was given as options', () => {
-    expect(start({title: 'Acme', region: 'eu'}).save().value).toMatchObject({title: 'Acme', id: 'acme', region: 'eu'})
+    expect(start({title: 'Acme', region: 'eu'}).save().value).toMatchObject({title: 'Acme', id: 'acme-cloudlake', region: 'eu'})
   })
 
   it('fits every window, with the field one is at in sight', () => {

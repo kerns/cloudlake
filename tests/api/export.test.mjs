@@ -103,7 +103,7 @@ it('refuses to report success when the exporter skips a missing file', async () 
       {create: {_id: 'post', _type: 'post', title: 'Sample'}},
     ])
     expect(status).toBe(200)
-    await expect(backup(where(ds), join(folder, 'missing.tar.gz'))).rejects.toThrow('Asset count mismatch. Expected 1, saved 0')
+    await expect(backup(where(ds), join(folder, 'missing.tar.gz'))).rejects.toThrow('It has 0 images and files, but the dataset has 1.')
   } finally {
     await ds.drop()
   }

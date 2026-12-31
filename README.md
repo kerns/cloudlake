@@ -20,15 +20,15 @@ npx cloudlake create
 
 ![The setup form in a terminal, with the name, project ID, address, region, first admin and Studio](docs/images/setup.png)
 
-The command signs you in to Cloudflare and shows one form. Every field has a default, so you can create at once: the name (the project ID follows it), the address, the storage location, and whether to make a Studio too. **You cannot change the project ID and the storage location later.** It then creates one Worker, one D1 database, and one R2 bucket, and opens the dashboard. It does not change resources you already have.
+The command signs you in to Cloudflare and shows one form. Enter a name and press Ctrl+S, or change the other fields first: the project ID, the address, the region, and whether to create a Studio. **You cannot change the project ID or the region later.** It then creates one Worker, one D1 database, and one R2 bucket, and opens the dashboard. It does not change resources you already have.
 
-One Cloudlake can serve several websites, each with its own dataset. They share people, roles, and API tokens. Make a second Cloudlake when those must stay apart.
+Most people create one Cloudlake per project, with datasets such as production and development. It has its own editors, permissions, and API tokens. You can also run several websites from one Cloudlake, with a dataset for each. Every editor can then edit all of them.
 
 Next, connect a website, or a Studio you already have:
 
 ```sh
 npx cloudlake connect ../my-site
-npx cloudlake studio --new         # makes a Studio, if you left it out at first
+npx cloudlake studio --new         # creates a Studio, if you skipped it
 ```
 
 To bring content from Sanity, or to take it back, see [Move content](docs/moving.md).

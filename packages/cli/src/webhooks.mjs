@@ -7,25 +7,26 @@ export const options = {
   name: {type: 'string'}, dataset: {type: 'string', default: 'production'}, on: {type: 'string', default: 'create,update,delete'},
   filter: {type: 'string'}, projection: {type: 'string'}, drafts: {type: 'boolean', default: false}, off: {type: 'boolean', default: false},
 }
-export const help = `Messages to a website when content changes.
+export const help = `Sends a message to your website when content changes.
 
-  npx cloudlake webhooks                                    lists them
+  npx cloudlake webhooks                      List all webhooks
   npx cloudlake webhooks add https://example.com/api/revalidate
-  npx cloudlake webhooks on <name>                          starts sending
-  npx cloudlake webhooks off <name>                         stops, and forgets what waits
-  npx cloudlake webhooks log <name>                         what was sent, and the answers
-  npx cloudlake webhooks remove <name>
+  npx cloudlake webhooks on <name>            Turn a webhook on
+  npx cloudlake webhooks off <name>           Turn it off and delete waiting messages
+  npx cloudlake webhooks log <name>           Show sent messages and the responses
+  npx cloudlake webhooks remove <name>        Delete a webhook
 
-With add:
-  --name <name>          the website's host name when left out
-  --dataset <name>       production; "*" is all of them
-  --on <list>            create,update,delete
-  --filter <groq>        such as '_type == "post"'
-  --projection <groq>    what to send, such as '{_id, _type}'; the whole document when left out
-  --drafts               for drafts too
-  --off                  makes it switched off
+Options for add:
+  --name <name>         The default is the host name of the address.
+  --dataset <name>      The default is production. Use "*" for all datasets.
+  --on <list>           Any of create, update and delete. The default is all three.
+  --filter <groq>       Only these documents, such as '_type == "post"'.
+  --projection <groq>   What to send, such as '{_id, _type}'. The default is the whole document.
+  --drafts              Also send changes to drafts.
+  --off                 Create the webhook turned off.
 
-  The secret that signs messages is made here and shown once; HOOK_SECRET takes one you have.`
+  Each webhook has a secret that signs its messages. Cloudlake creates one and shows it once.
+  To use your own secret, set HOOK_SECRET.`
 
 const ACTIONS = ['list', 'add', 'on', 'off', 'log', 'remove']
 
@@ -43,16 +44,16 @@ export async function run({values: given, positionals}) {
       includeDrafts: given.drafts, isDisabledByUser: given.off,
     })
     // The answer of the server does not have it, and it is shown nowhere else.
-    say({...made, secret}, `Made "${made.name}", ${made.isDisabled ? 'switched off' : 'and it is on'}.${process.env.HOOK_SECRET ? '' : `\n\nIts secret, shown only now. Your website needs it to check messages:\n\n  ${secret}\n`}`)
+    say({...made, secret}, `Created the webhook "${made.name}"${made.isDisabled ? ', turned off' : ''}.${process.env.HOOK_SECRET ? '' : `\n\nCopy its secret now, because it is not shown again. Your website needs it to check signatures:\n\n  ${secret}\n`}`)
     return
   }
   const all = await call()
   if (action === 'list') {
-    say(all, all.map((one) => `${one.isDisabled ? 'off' : 'on '}  ${one.name}\n     ${one.rule.on.join(', ')} in ${one.dataset === '*' ? 'every dataset' : one.dataset}${one.rule.filter ? `, where ${one.rule.filter}` : ''}\n     ${one.httpMethod} ${one.url}${one.hasSecret ? '' : '\n     not signed: it has no secret'}`).join('\n') || 'There are no webhooks yet. Make one: npx cloudlake webhooks add <address>')
+    say(all, all.map((one) => `${one.isDisabled ? 'off' : 'on '}  ${one.name}\n     ${one.rule.on.join(', ')} in ${one.dataset === '*' ? 'every dataset' : one.dataset}${one.rule.filter ? `, where ${one.rule.filter}` : ''}\n     ${one.httpMethod} ${one.url}${one.hasSecret ? '' : '\n     not signed, because it has no secret'}`).join('\n') || 'There are no webhooks yet. To create one, run: npx cloudlake webhooks add <address>')
     return
   }
   const one = all.find(({id, name}) => id === what || name.toLowerCase() === what.toLowerCase())
-  if (!one) throw new Refused(`There is no webhook "${what}".${all.length ? ` There is: ${all.map(({name}) => name).join(', ')}` : ''}`)
+  if (!one) throw new Refused(`There is no webhook "${what}".${all.length ? ` The webhooks are: ${all.map(({name}) => name).join(', ')}` : ''}`)
   if (action === 'log') {
     const messages = await call(`/${one.id}/messages`)
     const attempts = await call(`/${one.id}/attempts?limit=100`)
@@ -60,15 +61,15 @@ export async function run({values: given, positionals}) {
     say(log, log.map((message) => [
       `${message.createdAt.slice(0, 19).replace('T', ' ')}  ${message.status.padEnd(16)} ${message.documentId}`,
       ...message.attempts.map(({resultCode, failureReason, duration, resultBody}) => `    ${resultCode ?? failureReason} in ${duration} ms${failureReason && resultBody ? `: ${resultBody.split('\n')[0].slice(0, 100)}` : ''}`),
-    ].join('\n')).join('\n') || 'Nothing was sent in the last week.')
+    ].join('\n')).join('\n') || 'No messages were sent in the last week.')
   } else if (action === 'remove') say(await call(`/${one.id}`, 'DELETE'), `Removed "${one.name}".`)
-  else say(await call(`/${one.id}`, 'PATCH', {isDisabledByUser: action === 'off'}), `"${one.name}" is ${action}.`)
+  else say(await call(`/${one.id}`, 'PATCH', {isDisabledByUser: action === 'off'}), `Turned ${action} "${one.name}".`)
 }
 
 function hostOf(address) {
   try {
     return new URL(address).hostname
   } catch {
-    throw new Refused(`"${address}" is not a whole address, such as https://example.com/api/revalidate`)
+    throw new Refused(`"${address}" is not a full address, such as https://example.com/api/revalidate`)
   }
 }

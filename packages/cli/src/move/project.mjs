@@ -20,11 +20,11 @@ const ID = /(?<![a-zA-Z0-9])(?:projectId|PROJECT_ID)\b[^\n]{0,60}?["'=]\s*([a-z0
 const DATASET = /(?<![a-zA-Z0-9])(?:dataset|DATASET)\b[^\n]{0,60}?["'=]\s*([a-z0-9][a-z0-9_-]{0,63})(?=["'\s]|$)/gm
 
 const AT_SANITY = {
-  '@sanity/assist': 'AI Assist runs on Sanity\'s servers. Take it out of the Studio.',
-  '@sanity/vercel-protection-bypass': 'Not tried with Cloudlake.',
-  '@sanity/functions': 'Functions run at Sanity. Cloudlake has nothing like them.',
-  '@sanity/blueprints': 'Blueprints describe things that run at Sanity. Cloudlake has nothing like them.',
-  '@sanity/embeddings-index-ui': 'The embeddings index is a service of Sanity.',
+  '@sanity/assist': 'AI Assist runs on Sanity\'s servers. Remove it from the Studio.',
+  '@sanity/vercel-protection-bypass': 'Not tested with Cloudlake.',
+  '@sanity/functions': 'Functions run at Sanity. Cloudlake does not support them.',
+  '@sanity/blueprints': 'Blueprints describe resources at Sanity. Cloudlake does not support them.',
+  '@sanity/embeddings-index-ui': 'The embeddings index runs at Sanity. Cloudlake does not support it.',
 }
 const LINES = [
   [/\bcreateClient\s*\(/, 'client', 'give the client Cloudlake\'s address'],

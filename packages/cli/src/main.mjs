@@ -6,23 +6,23 @@ import {Refused, bold, choose, dim, interactive, mode, red} from './ui.mjs'
 // [load, line, group]. Loaded when needed: most of them bring packages along.
 const manage = (name) => () => import('./manage.mjs').then((all) => all[name])
 const COMMANDS = {
-  create: [() => import('./create.mjs'), 'a new Cloudlake in your Cloudflare account', 'Start'],
-  import: [() => import('./import.mjs'), 'content from Sanity, or from a file', 'Start'],
-  connect: [() => import('./connect.mjs'), 'a website or Studio you have; writes the prompt for your coding agent', 'Start'],
-  studio: [() => import('./studio.mjs'), 'prepare Studio locally, or publish it with --deploy', 'Start'],
-  list: [manage('list'), 'your Cloudlakes', 'Every day'],
-  open: [manage('open'), 'the dashboard, signed in', 'Every day'],
-  status: [manage('status'), 'how it is doing, and what to do next', 'Every day'],
-  log: [() => import('./log.mjs'), 'requests and webhooks of the last week; --follow for live', 'Every day'],
-  query: [() => import('./query.mjs'), 'runs a GROQ query; --explain shows how', 'Every day'],
-  people: [manage('people'), 'who may sign in', 'Every day'],
-  keys: [manage('keys'), 'API tokens', 'Every day'],
-  webhooks: [() => import('./webhooks.mjs'), 'messages to a website when content changes', 'Every day'],
-  ai: [() => import('./ai.mjs'), 'which model writes for editors, and how much it is used', 'Look after'],
-  update: [manage('update'), 'to the version of this package', 'Look after'],
-  domain: [manage('domain'), 'an address of your own', 'Look after'],
-  export: [() => import('./dataset.mjs').then(({save}) => save), 'saves a dataset in a file', 'Look after'],
-  remove: [manage('remove'), 'deletes a Cloudlake', 'Look after'],
+  create: [() => import('./create.mjs'), 'Create a Cloudlake in your Cloudflare account', 'Start'],
+  import: [() => import('./import.mjs'), 'Copy content from Sanity or from a file', 'Start'],
+  connect: [() => import('./connect.mjs'), 'Connect an existing website or Studio', 'Start'],
+  studio: [() => import('./studio.mjs'), 'Create a Sanity Studio, or publish it with --deploy', 'Start'],
+  list: [manage('list'), 'List your Cloudlakes', 'Use'],
+  open: [manage('open'), 'Open the dashboard, signed in', 'Use'],
+  status: [manage('status'), 'Show the state of a Cloudlake and what to do next', 'Use'],
+  log: [() => import('./log.mjs'), 'Show requests and webhooks from the last week', 'Use'],
+  query: [() => import('./query.mjs'), 'Run a GROQ query', 'Use'],
+  people: [manage('people'), 'Manage who can sign in', 'Use'],
+  keys: [manage('keys'), 'Manage API tokens', 'Use'],
+  webhooks: [() => import('./webhooks.mjs'), 'Notify a website when content changes', 'Use'],
+  ai: [() => import('./ai.mjs'), 'Choose the AI model for editors and see its use', 'Maintain'],
+  update: [manage('update'), 'Update a Cloudlake to the version of this package', 'Maintain'],
+  domain: [manage('domain'), 'Use your own domain', 'Maintain'],
+  export: [() => import('./dataset.mjs').then(({save}) => save), 'Save a dataset to a file', 'Maintain'],
+  remove: [manage('remove'), 'Delete a Cloudlake', 'Maintain'],
 }
 // What people try first, coming from other tools.
 const ALSO = {
@@ -32,22 +32,23 @@ const ALSO = {
 const GLOBAL = {
   cloudlake: {type: 'string', short: 'c'}, account: {type: 'string'}, json: {type: 'boolean'}, yes: {type: 'boolean', short: 'y'}, help: {type: 'boolean', short: 'h'}, version: {type: 'boolean', short: 'v'},
 }
-const EVERYWHERE = `  -c, --cloudlake <name>  which one; not needed when you have one, or in a folder that is connected
-  --account <name>        which Cloudflare account, when the login has several
-  --json                  the answer for programs; never asks
-  -y, --yes               does not ask to confirm`
+const EVERYWHERE = `  -c, --cloudlake <id>  The Cloudlake to use, by project ID. You can leave it out if you
+                        have only one, or in a folder that is connected to one.
+  --account <name>      The Cloudflare account to use, if your login has several.
+  --json                Print JSON and never ask a question.
+  -y, --yes             Confirm without asking.`
 
-const overview = () => `${bold('cloudlake')} ${dim(VERSION)}  a backend for Sanity Studio in your own Cloudflare account
+const overview = () => `${bold('cloudlake')} ${dim(VERSION)}  Store the content of your website in your own Cloudflare account
 
   npx cloudlake <command>
 ${[...new Set(Object.values(COMMANDS).map(([, , group]) => group))].map((group) => `
 ${bold(group)}
 ${Object.entries(COMMANDS).filter(([, one]) => one[2] === group).map(([name, [, line]]) => `  ${name.padEnd(10)} ${dim(line)}`).join('\n')}`).join('\n')}
 
-${bold('Everywhere')}
+${bold('Options for every command')}
 ${EVERYWHERE}
 
-  npx cloudlake <command> --help tells more.`
+  For more about a command, run: npx cloudlake <command> --help`
 
 /** Without a command: the first one is made, or there is something to choose. */
 async function home() {
@@ -56,7 +57,7 @@ async function home() {
   const lake = await pick()
   process.env.CLOUDLAKE = lake.name
   process.env.CLOUDLAKE_ACCOUNT = lake.account.id
-  const name = await choose(`${bold(lake.name)}  ${lake.url}`, ['open', 'status', 'connect', 'studio', 'import', 'update', 'create'].map((one) => [one, `cloudlake ${one}`, COMMANDS[one][1]]))
+  const name = await choose(`What do you want to do with ${bold(lake.name)}?`, ['open', 'status', 'connect', 'studio', 'import', 'update', 'create'].map((one) => [one, `cloudlake ${one}`, COMMANDS[one][1]]))
   return [name]
 }
 
@@ -82,11 +83,11 @@ async function command(args) {
   const name = ALSO[asked] ?? asked
   if (!Object.hasOwn(COMMANDS, name)) {
     const near = Object.keys(COMMANDS).filter((one) => distance(one, asked) <= 2)
-    throw new Refused(`There is no command "${asked}".${near.length ? ` Did you mean ${near.join(' or ')}?` : ''}\nAll of them: npx cloudlake --help`, {code: 2})
+    throw new Refused(`Unknown command "${asked}".${near.length ? ` Did you mean ${near.join(' or ')}?` : ''}\nTo list all commands, run: npx cloudlake --help`, {code: 2})
   }
   const it = await COMMANDS[name][0]()
   const rest = args.toSpliced(first.index, 1)
-  if (has('help')) return console.log(`${bold(`cloudlake ${name}`)}\n\n${it.help}\n\nEverywhere:\n${EVERYWHERE}`)
+  if (has('help')) return console.log(`${bold(`cloudlake ${name}`)}\n\n${it.help}\n\nOptions for every command:\n${['create', 'list'].includes(name) ? EVERYWHERE.slice(EVERYWHERE.indexOf('  --account')) : EVERYWHERE}`)
   const {values, positionals} = parseArgs({args: rest, options: {...GLOBAL, ...it.options}, allowPositionals: true})
   use(values)
   await it.run({values, positionals})
@@ -123,10 +124,10 @@ export async function main(args) {
   } catch (error) {
     const usage = String(error.code).startsWith('ERR_PARSE_ARGS')
     const ours = error instanceof Refused || usage
-    const message = usage ? `${error.message.split('. To specify')[0]}\nMore: npx cloudlake ${args.find((one) => !one.startsWith('-')) ?? ''} --help` : error.message
+    const message = usage ? `${error.message.split('. To specify')[0]}\nFor help, run: npx cloudlake ${args.find((one) => !one.startsWith('-')) ?? ''} --help` : error.message
     if (mode.json) console.log(JSON.stringify({error: message, ...error.more}, null, 2))
     else if (ours) console.error(`${red('✗')} ${message}${mode.stopped ? `\n${mode.stopped}` : ''}`)
-    else console.error(`${red('✗')} Something in Cloudlake went wrong: ${error.stack}`)
+    else console.error(`${red('✗')} Cloudlake failed unexpectedly: ${error.stack}`)
     if (!ours && mode.json) console.error(error.stack)
     process.exitCode = usage ? 2 : ours ? error.code : 1
   } finally {

@@ -6,10 +6,10 @@ export async function survey({project, dataset, token}) {
   }
   const own = `https://${project}.api.sanity.io/v2025-02-19`
   const about = await read(`https://api.sanity.io/v2021-06-07/projects/${project}`)
-  if (about.status !== 200) throw new Error(`This token does not open project ${project} (${about.status})`)
+  if (about.status !== 200) throw new Error(`This API token has no access to project ${project} (status ${about.status})`)
   const datasets = await read(`${own}/projects/${project}/datasets`)
   const one = datasets.json?.find?.(({name}) => name === dataset)
-  if (!one) throw new Error(`There is no dataset ${dataset}. There is: ${datasets.json?.map?.(({name}) => name).join(', ') || 'none this token can see'}`)
+  if (!one) throw new Error(`There is no dataset ${dataset}. The datasets are: ${datasets.json?.map?.(({name}) => name).join(', ') || 'none that this API token can read'}`)
 
   const content = '!(_id in path("_.**")) && !(_type in ["sanity.imageAsset", "sanity.fileAsset"])'
   const files = '_type in ["sanity.imageAsset", "sanity.fileAsset"]'
@@ -22,7 +22,7 @@ export async function survey({project, dataset, token}) {
     "tooLarge": *[${files} && size > 100000000]._id
   }`
   const counted = await read(`${own}/data/query/${dataset}?perspective=raw&query=${encodeURIComponent(query)}`)
-  if (counted.status !== 200) throw new Error(`The content could not be read: ${counted.status} ${JSON.stringify(counted.json).slice(0, 200)}`)
+  if (counted.status !== 200) throw new Error(`Could not read the content. Status ${counted.status}: ${JSON.stringify(counted.json).slice(0, 200)}`)
   const [hooks, schedules] = await Promise.all([
     read(`${own}/hooks/projects/${project}`), read(`${own}/schedules/${project}/${dataset}?state=scheduled`),
   ])

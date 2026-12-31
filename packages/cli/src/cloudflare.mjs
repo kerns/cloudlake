@@ -24,9 +24,9 @@ export async function wrangler(args, {input, cwd = root, allowFailure = false, s
 
 /** What people run into at Cloudflare, with what to do. The rest is shown as it came. */
 export function explained(output) {
-  if (/10042|enable R2/i.test(output)) return 'R2, Cloudflare\'s file storage, is not switched on in this account yet.'
-  if (/100328|cpu.{0,40}limit.{0,60}(?:free|paid)|(?:upgrade|requires).{0,40}(?:paid|plan)/i.test(output)) return 'This Cloudflare account has the free Workers plan. Cloudlake needs Workers Paid, $5 a month for the whole account.'
-  if (/UNABLE_TO_(?:VERIFY|GET)|SELF_SIGNED|self.signed certificate/i.test(output)) return 'This network replaces certificates, as some companies\' do. Set NODE_EXTRA_CA_CERTS to the company\'s certificate file and run this again.'
+  if (/10042|enable R2/i.test(output)) return 'Cloudlake needs R2, the file storage at Cloudflare. This account has not turned it on yet.'
+  if (/100328|cpu.{0,40}limit.{0,60}(?:free|paid)|(?:upgrade|requires).{0,40}(?:paid|plan)/i.test(output)) return 'This Cloudflare account is on the free Workers plan. Cloudlake needs Workers Paid, which costs $5 a month for the whole account.'
+  if (/UNABLE_TO_(?:VERIFY|GET)|SELF_SIGNED|self.signed certificate/i.test(output)) return 'Your network replaces TLS certificates, which some companies do. Set NODE_EXTRA_CA_CERTS to your company\'s certificate file and run this command again.'
   // Wrangler tells what it was doing, the error, how to report it and where its log is. Only the error matters here.
   const plain = stripVTControlCharacters(output)
   const error = /\[ERROR\] ([\s\S]+?)(?=\n\s*(?:If you think this is a bug|🪵)|$)/.exec(plain)?.[1]
@@ -44,14 +44,14 @@ export async function login() {
       return found.loggedIn ? found : undefined
     } catch {}
   }
-  who = await waiting('Looking at your Cloudflare login', look)
+  who = await waiting('Checking your Cloudflare login', look)
   if (!who) {
-    if (!interactive()) throw new Refused('Nobody is signed in to Cloudflare here. A person can run "npx wrangler login"; without one, set CLOUDFLARE_API_TOKEN.', {code: 2, missing: 'CLOUDFLARE_API_TOKEN'})
-    say('Not signed in to Cloudflare yet.')
-    const remote = await choose('Sign in to Cloudflare', [[false, 'In the browser of this computer'], [true, 'With a code, on any device']], {start: Boolean(process.env.SSH_CONNECTION)})
+    if (!interactive()) throw new Refused('You are not signed in to Cloudflare. Run "npx wrangler login", or set CLOUDFLARE_API_TOKEN.', {code: 2, missing: 'CLOUDFLARE_API_TOKEN'})
+    say('You are not signed in to Cloudflare yet.')
+    const remote = await choose('How do you want to sign in to Cloudflare?', [[false, 'In the browser on this computer'], [true, 'With a code on another device']], {start: Boolean(process.env.SSH_CONNECTION)})
     await wrangler(['login', ...(remote ? ['--device'] : [])], {show: true, allowFailure: true})
     who = await look()
-    if (!who) throw new Refused('Signing in to Cloudflare did not work. Try "npx wrangler login", or "npx wrangler login --device" when the browser is on another computer.')
+    if (!who) throw new Refused('Could not sign in to Cloudflare. Try "npx wrangler login". If your browser is on another computer, try "npx wrangler login --device".')
     done(`Signed in to Cloudflare${who.email ? ` as ${who.email}` : ''}`)
   }
   return who
@@ -86,12 +86,12 @@ async function asked(key, path, {method = 'GET', body, headers} = {}) {
       signal: AbortSignal.timeout(60_000),
     })
   } catch (error) {
-    throw new Refused(explained(String(error.cause?.code ?? error.message)) + '\nCloudflare\'s API could not be reached.')
+    throw new Refused(explained(String(error.cause?.code ?? error.message)) + '\nCould not reach the Cloudflare API.')
   }
   const json = await answer.json().catch(() => ({}))
   if (answer.ok && json.success !== false) return json.result
   const [{code, message} = {}] = json.errors ?? []
-  throw new CloudflareError(`Cloudflare refused: ${message ?? answer.status}${code ? ` (${code})` : ''}`, {status: answer.status, reason: code})
+  throw new CloudflareError(`Cloudflare returned an error: ${message ?? answer.status}${code ? ` (${code})` : ''}`, {status: answer.status, reason: code})
 }
 
 /** --account, or Wrangler's own setting. */
@@ -103,10 +103,10 @@ export async function chooseAccount(wanted = wantedAccount()) {
   if (wanted) {
     const found = accounts.find(({id, name}) => id === wanted || name.toLowerCase() === wanted.toLowerCase())
     if (found) return found
-    throw new Refused(`This login has no account "${wanted}". It has:\n${accounts.map(({id, name}) => `  ${name}  ${id}`).join('\n')}`, {code: 2})
+    throw new Refused(`Your Cloudflare login has no account "${wanted}". Its accounts are:\n${accounts.map(({id, name}) => `  ${name}  ${id}`).join('\n')}`, {code: 2})
   }
   if (accounts.length === 1) return accounts[0]
-  if (!interactive()) throw new Refused(`Add --account. This login has several:\n${accounts.map(({id, name}) => `  ${name}  ${id}`).join('\n')}`, {code: 2, missing: '--account'})
-  const id = await choose('Which Cloudflare account?', accounts.map(({id, name}) => [id, name]), {flag: '--account'})
+  if (!interactive()) throw new Refused(`Add --account. Your Cloudflare login has several accounts:\n${accounts.map(({id, name}) => `  ${name}  ${id}`).join('\n')}`, {code: 2, missing: '--account'})
+  const id = await choose('Which Cloudflare account do you want to use?', accounts.map(({id, name}) => [id, name]), {flag: '--account'})
   return accounts.find((one) => one.id === id)
 }

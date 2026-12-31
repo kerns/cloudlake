@@ -68,11 +68,11 @@ describe('without a terminal', () => {
 describe('does not guess', () => {
   const there = {CLOUDLAKE_URL: 'https://acme.example.com', CLOUDLAKE_TOKEN: 'clt_none'}
   it('which Cloudlake is meant', () => {
-    expect(runWith(there, 'people', '-c', 'staging')).toMatchObject({status: 2, stderr: expect.stringContaining('-c says staging')})
+    expect(runWith(there, 'people', '-c', 'staging')).toMatchObject({status: 2, stderr: expect.stringContaining('-c is staging')})
   })
   it('what an option means for a file', () => {
-    for (const option of ['--check', '--private']) expect(runWith(there, 'import', 'x.tar.gz', option)).toMatchObject({status: 2, stderr: expect.stringContaining('not for a file')})
-    expect(runWith(there, 'import', 'x.tar.gz', 'production', '--to', 'staging')).toMatchObject({status: 2, stderr: expect.stringContaining('production or staging')})
+    for (const option of ['--check', '--private']) expect(runWith(there, 'import', 'x.tar.gz', option)).toMatchObject({status: 2, stderr: expect.stringContaining('does not work with a file')})
+    expect(runWith(there, 'import', 'x.tar.gz', 'production', '--to', 'staging')).toMatchObject({status: 2, stderr: expect.stringContaining('production and staging')})
   })
 })
 
@@ -89,7 +89,7 @@ describe('an address of your own', () => {
   it('belongs to the nearest domain that is active', () => {
     expect(zoneOf('cms.example.com', zones).id).toBe('z1')
     expect(zoneOf('cms.deep.example.com', zones).id).toBe('z2')
-    expect(() => zoneOf('example.com', zones)).toThrow('Use a name in front of')
+    expect(() => zoneOf('example.com', zones)).toThrow('Use a subdomain')
     expect(() => zoneOf('cms.badexample.com', zones)).toThrow('not in this Cloudflare account')
     expect(() => zoneOf('cms.new.example', zones)).toThrow('a.ns and b.ns')
     expect(() => zoneOf('https://cms.example.com', zones)).toThrow('is not an address')

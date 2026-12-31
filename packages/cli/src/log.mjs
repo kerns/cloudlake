@@ -6,29 +6,27 @@ export const options = {
   follow: {type: 'boolean', short: 'f', default: false}, failed: {type: 'boolean', default: false}, full: {type: 'boolean', default: false},
   kind: {type: 'string'}, slow: {type: 'string'}, from: {type: 'string'}, text: {type: 'string'}, limit: {type: 'string', default: '50'},
 }
-export const help = `What this server was asked and what it sent, for the last week.
+export const help = `Shows the requests to this server and the webhooks it sent in the last week.
 
-  npx cloudlake log                       the newest 50 lines
-  npx cloudlake log --follow              and every new one, until you press Ctrl+C
-  npx cloudlake log --failed              only what went wrong
-  npx cloudlake log --kind webhook        only webhooks; see below for the other kinds
-  npx cloudlake log --json > week.ndjson  a file, with --limit for more than 50 lines
+  npx cloudlake log                                 Show the newest 50 lines
+  npx cloudlake log --follow                        Keep showing new lines until you press Ctrl+C
+  npx cloudlake log --failed                        Show only failed requests
+  npx cloudlake log --kind webhook                  Show only webhooks
+  npx cloudlake log --json --limit all > log.ndjson Save the log to a file
 
-To narrow it down:
-  --kind <list>       read, change, file, live, signin, webhook, other
-  --slow <ms>         what took at least this long
-  --from <address>    requests from one origin, such as https://www.example.com
-  --text <words>      in the query, its parameters, a document's ID, a name, an error
-  --limit <number>    how many lines; "all" for everything there is
-  --full              with the whole query and its parameters
-
-  --json gives one JSON object on each line.`
+  --kind <list>       One or more of read, change, file, live, signin, webhook, other.
+  --slow <ms>         Only requests that took at least this long.
+  --from <address>    Only requests from this origin, such as https://www.example.com.
+  --text <words>      Search queries, parameters, document IDs, names and errors.
+  --limit <number>    The number of lines, or "all". The default is 50.
+  --full              Show the whole query and its parameters.
+  --json              Print one JSON object per line.`
 const PAGE = 1000
 const LOOK_MS = 2000
 
 export async function run({values: given}) {
   const most = given.limit === 'all' ? Infinity : Number(given.limit)
-  if (!(most >= 1)) throw new Refused('--limit is a number, or "all"', {code: 2})
+  if (!(most >= 1)) throw new Refused('--limit must be a number or "all"', {code: 2})
   const {project} = await connection()
   const page = (search) => {
     const wanted = {kind: given.kind, slow: given.slow, from: given.from, text: given.text, ...(given.failed && {failed: 'true'}), ...search}
@@ -49,7 +47,7 @@ export async function run({values: given}) {
   } while (before && found.length < most)
   show(found)
   if (!given.follow) {
-    if (found.length === 0 && !mode.json) console.log('Nothing in the last week.')
+    if (found.length === 0 && !mode.json) console.log('There are no matching lines in the last week.')
     return
   }
   for (;;) {
