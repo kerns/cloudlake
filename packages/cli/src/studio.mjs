@@ -43,7 +43,7 @@ const PLUGINS = {
   // Its own AI buttons need Sanity's service.
   vision: {title: 'Vision', hint: 'Runs GROQ queries and shows the results', package: '@sanity/vision', version: '7.1.0', name: 'visionTool', options: '{ai: false}'},
 }
-// Not on npm yet, so a new Studio gets these as a file.
+// From a checkout, a new Studio gets these as a file, so that it has the code as it is here.
 const OURS = {'@cloudlake/studio': 'studio-plugin', '@cloudlake/ai': 'studio-ai'}
 const file = (name) => name.slice(1).replace('/', '-')
 

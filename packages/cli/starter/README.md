@@ -1,39 +1,40 @@
 # Studio
 
-Sanity Studio on a Cloudlake. The document types are in `schema/`; the address
-of the Cloudlake is in `.env`.
+This is a Sanity Studio connected to a Cloudlake. The document types are in `schema/`, and the address of the Cloudlake is in `.env`.
 
 ```sh
-npm run dev                # http://localhost:3333
-npx cloudlake studio . --deploy  # optional hosting in your Cloudflare account
+npm run dev                        # starts the Studio at http://localhost:3333
+npx cloudlake studio . --deploy    # publishes it to your Cloudflare account
 ```
 
-The official Studio is installed from npm. Keep the local @cloudlake/studio
-archive and package-lock.json with this project. The plugin connects the
-client and opens Cloudlake project settings. Its Vite hook makes Tasks work in
-production builds; if a new Studio does not fit it, the build says so and leaves
-Tasks out. To be without them, remove the hook and the tasks option in sanity.config.ts.
+You can also run `npm run build` and host the files in `dist/` anywhere else.
 
-If you chose them, `sanity.config.ts` also has a media browser (`sanity-plugin-media`),
-an AI menu for text fields (`@cloudlake/ai`) and Vision for GROQ queries
-(`@sanity/vision`). All are ordinary plugins: take the line and the import out to
-be without. AI starts with Cloudflare's Workers AI;
-`npx cloudlake ai setup` chooses another model.
-`options: {ai: false}` on a field keeps it out of AI.
+## Plugins
+
+`sanity.config.ts` lists the plugins you chose when you created the Studio:
+
+- `@cloudlake/studio` connects the Studio to your Cloudlake. It has to stay.
+- `sanity-plugin-media` adds a library of all images and files.
+- `@sanity/vision` runs GROQ queries.
+- `@cloudlake/ai` adds AI suggestions to text fields. Run `npx cloudlake ai setup` to change the model. To leave out a field, give it `options: {ai: false}`.
+
+To remove one of the last three, delete its line and its import, then uninstall the package.
+
+If `package.json` refers to a `.tgz` file in this folder, keep that file. It is one of these plugins.
+
+## Tasks
+
+Tasks work in a built Studio, but not with `npm run dev`. The Vite plugin in `sanity.cli.ts` makes them work. If a new version of Studio needs a different fix, the build tells you and leaves Tasks out.
 
 ## Move to Sanity
 
-Open **Datasets → Export** in the Cloudlake dashboard. Use the archive with
-images and files. Import it into an empty private dataset in your Sanity
-project using the [Sanity CLI](https://www.sanity.io/docs/cli-reference/cli-datasets).
-Verify drafts, references, original files and permissions before switching.
+1. In the Cloudlake dashboard, open **Datasets**, then **Export**. Follow the instructions to export with images and files.
+2. Import the archive into an empty, private dataset in your Sanity project with the [Sanity CLI](https://www.sanity.io/docs/cli-reference/cli-datasets). Check the drafts, references, and images.
+3. Put your Sanity project ID and dataset in `sanity.config.ts` and `sanity.cli.ts`. Remove the Cloudlake plugins, the Vite plugin, and their imports.
+4. Delete `SANITY_STUDIO_CLOUDLAKE_URL` from `.env`, and run `npm uninstall @cloudlake/studio @cloudlake/ai`.
 
-Set your Sanity project ID and dataset in both config files. Remove the
-Cloudlake spread, Vite hook and imports, clear SANITY_STUDIO_CLOUDLAKE_URL
-and run `npm uninstall @cloudlake/studio @cloudlake/ai`; the AI menu works on a Cloudlake only. Remove the unused local plugin
-archive and rebuild. Keep your schema.
+Your schema stays the same.
 
-The starter files and plugin are MIT-licensed. Keep LICENSE. Installed
-packages have their own terms. Check cloudlake-notices.txt and applicable
-source requirements before sharing a build. A direct sanity build only
-generates the Vite inventory, without Cloudlake's extra notices.
+## License
+
+The files in this folder are [MIT-licensed](LICENSE). The packages it installs have their own licenses. If you share a built Studio, include `cloudlake-notices.txt`, which `npx cloudlake studio . --deploy` adds to the build.

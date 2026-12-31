@@ -1,9 +1,31 @@
 {
   "name": "cloudlake",
   "version": "0.1.0",
-  "private": true,
-  "description": "A self-hosted content backend for Sanity Studio and @sanity/client on your own Cloudflare account.",
+  "description": "Set up and manage a self-hosted backend for Sanity Studio on your own Cloudflare account",
   "license": "MIT",
+  "author": "David Kerns",
+  "homepage": "https://github.com/kerns/cloudlake#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kerns/cloudlake.git",
+    "directory": "packages/cli"
+  },
+  "bugs": "https://github.com/kerns/cloudlake/issues",
+  "keywords": [
+    "sanity",
+    "sanity-studio",
+    "cloudflare",
+    "cloudflare-workers",
+    "durable-objects",
+    "headless-cms",
+    "cms",
+    "groq",
+    "self-hosted",
+    "cli"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "engines": {
     "node": ">=22.19"

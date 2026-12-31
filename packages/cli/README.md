@@ -1,18 +1,29 @@
 # cloudlake
 
-Creates and maintains a Cloudlake in your own Cloudflare account. A Cloudlake stores the content of a website and works with Sanity Studio and `@sanity/client`.
+Set up and manage [Cloudlake](https://github.com/kerns/cloudlake), a self-hosted backend for Sanity Studio, on your own Cloudflare account.
 
 ```sh
-npx cloudlake create     # creates a Cloudlake and a Studio
-npx cloudlake open       # opens the dashboard, signed in
-npx cloudlake studio     # creates another Studio, or publishes one
-npx cloudlake demo       # adds a demo website with content, Preview and search
-npx cloudlake --help     # lists all commands
+npx cloudlake create
 ```
 
-It needs Node.js 22.19 or newer, and a Cloudflare account with Workers Paid and R2.
-It installs the same version of `@cloudlake/server` there.
+You need Node.js 22.19 or later, and a Cloudflare account with R2 enabled and the Workers Paid plan. The command signs you in to Cloudflare, asks for a name, and sets up the server and a Studio. You can add a demo website in the same form.
 
-Without a terminal, it never asks a question. The error names the option that is missing. `--json` prints JSON, and `--yes` confirms without asking.
+Once it's running, these are the commands you'll use most:
 
-Cloudlake is independent of Sanity and Cloudflare. [MIT](LICENSE), with [parts by others](THIRD-PARTY-NOTICES.md).
+| Command | What it does |
+| --- | --- |
+| `npx cloudlake open` | Opens the dashboard and signs you in |
+| `npx cloudlake demo` | Adds a demo website with sample content |
+| `npx cloudlake connect <folder>` | Connects a website or Studio you already have |
+| `npx cloudlake import` | Copies content from Sanity or from an export file |
+| `npx cloudlake studio --deploy` | Publishes your Studio to your Cloudflare account |
+| `npx cloudlake update` | Updates the server to the version of this package |
+| `npx cloudlake remove` | Deletes a Cloudlake and everything in it |
+
+`npx cloudlake --help` lists the rest, and `--help` after a command explains its options.
+
+In scripts, add `--yes` to skip confirmations and `--json` for output you can parse. Without a terminal, the command never waits for input. If an option is missing, the error names it.
+
+Read the [documentation](https://github.com/kerns/cloudlake#documentation) for costs, roles, live preview, and moving content.
+
+Cloudlake is an independent project. It is not affiliated with or endorsed by Sanity or Cloudflare. [MIT license](LICENSE), with [parts by others](THIRD-PARTY-NOTICES.md).

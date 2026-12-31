@@ -1,61 +1,57 @@
 # @cloudlake/ai
 
-Optional MIT-licensed plugin for Sanity Studio on a Cloudlake. It adds an AI
-menu to text fields. A language model of your choice proposes, the editor decides.
+A Sanity Studio plugin that adds an AI menu to text fields. It works with Studios connected to a [Cloudlake](https://github.com/kerns/cloudlake), and uses the model you choose there.
 
-| Field | The menu |
+| Field | What the menu offers |
 | --- | --- |
-| A line or a text, such as a title or summary | **Suggest**: three proposals from the rest of the document |
-| The same beside an image, such as an alternative text | **Describe the image** |
-| Rich text that is empty | **Write a draft…** |
-| Anything with text in it | **Improve**, **Shorten**, **Correct spelling and grammar**, **Change…** in your own words |
+| Short text, such as a title | **Suggest**: three suggestions based on the rest of the document |
+| Text next to an image, such as its alternative text | **Describe the image** |
+| Empty rich text | **Write a draft…** |
+| Any field with text in it | **Improve**, **Shorten**, **Correct spelling and grammar**, or **Change…** with your own instructions |
 
-Edits of rich text change the words only: bold, links, images and custom blocks
-stay. Long text is sent in parts of about 6,000 characters, each a request of its own. If somebody changes the text
-in the meantime, their version stays. What an editor accepts goes into the draft like something they typed.
-Nothing is published.
+The editor sees each suggestion before it is used. An accepted suggestion goes into the draft, and nothing is published. In rich text, only the words change. Links, bold text, images, and custom blocks stay as they are. If someone else edits the field while the model is working, their version is kept.
 
 ## Install
 
-A Studio made with `npx cloudlake create` or `studio --new` has it from the start, with Cloudflare's Workers AI. In another one
-that is [connected to a Cloudlake](../../docs/connecting.md):
+A Studio created with `npx cloudlake create` already has this plugin. To add it to another Studio, [connect that Studio to a Cloudlake](https://github.com/kerns/cloudlake/blob/main/docs/connecting.md), then install the package:
+
+```sh
+npm install @cloudlake/ai
+```
 
 ```ts
+// sanity.config.ts
 import {ai} from '@cloudlake/ai'
 
 plugins: [structureTool(), ai()]
 ```
 
-Then choose the model: `npx cloudlake ai`. The model and the key are at the server, never in
-the Studio or a browser. Until a model is chosen, the menu says that AI is not set up.
+Run `npx cloudlake ai` to choose a model. The API key is stored on the server and never reaches the Studio or the browser.
 
-This is a private prerelease. Run `npm pack` here and install the archive with
-`npm install /path/to/cloudlake-ai-0.1.0.tgz`.
+## Options
 
-## Settings
+Use `guide` to describe your house style. It is sent with every request.
 
 ```ts
 ai({guide: 'British English. Short sentences. Say "guests", never "customers".'})
 ```
 
-`guide` is the house style, sent with every request. To leave a field out:
+To leave out a field, set `ai: false`:
 
 ```ts
 defineField({name: 'internalNotes', type: 'text', options: {ai: false}})
 ```
 
-It then has no menu, and its content is not sent along when AI writes another field. On an object, image or
-list it covers everything inside. `options.aiAssist.exclude` means the same. Fields that are hidden or can be,
-also with their fieldset, slugs and references are never sent.
+The field gets no menu, and its content is not sent when AI writes another field. On an object, image, or array, the setting covers everything inside. `options.aiAssist.exclude` does the same. Slugs, references, and fields that are hidden or can be hidden are never sent.
 
-## What leaves your server
+## What is sent to the model
 
-Only when an editor uses the menu: the text of that document, and for an alternative text a small copy of the
-picture. It goes from the Cloudlake to the provider you chose. See [running AI](../../docs/running.md#ai).
+Nothing is sent until an editor uses the menu. Then the text of that document goes from your Cloudlake to the provider you chose. For **Describe the image**, a small copy of the image goes with it. Long text is split into parts of about 6,000 characters, with one request for each. See [AI](https://github.com/kerns/cloudlake/blob/main/docs/running.md#ai) for the providers and their settings.
 
 ## Remove
 
-Take `ai()` and the import out and run `npm uninstall @cloudlake/ai`. It has added nothing to
-your schema or content. `npx cloudlake ai off` deletes the key.
+Remove `ai()` and its import, then run `npm uninstall @cloudlake/ai`. The plugin doesn't change your schema or content. `npx cloudlake ai off` deletes the API key from the server.
 
-It uses `document.unstable_fieldActions` of Studio, which can change in a new version. Tested with `sanity@7.1.0`.
+The plugin uses `document.unstable_fieldActions`, an unstable Studio API that can change in any release. It is tested with `sanity` 7.1.0.
+
+[MIT license](LICENSE)

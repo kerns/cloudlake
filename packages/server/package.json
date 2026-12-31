@@ -1,9 +1,26 @@
 {
   "name": "@cloudlake/server",
   "version": "0.1.0",
-  "private": true,
-  "description": "The server of Cloudlake, for your own Cloudflare account: a Worker, its Durable Objects and the dashboard.",
+  "description": "The server of Cloudlake, a self-hosted backend for Sanity Studio on Cloudflare Workers",
   "license": "MIT",
+  "author": "David Kerns",
+  "homepage": "https://github.com/kerns/cloudlake/tree/main/packages/server#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kerns/cloudlake.git",
+    "directory": "packages/server"
+  },
+  "bugs": "https://github.com/kerns/cloudlake/issues",
+  "keywords": [
+    "sanity",
+    "cloudflare-workers",
+    "durable-objects",
+    "headless-cms",
+    "groq"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "engines": {
     "node": ">=22.19"

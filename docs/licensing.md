@@ -1,8 +1,8 @@
 # Distributing Cloudlake
 
-Reviewed 30 December 2026. This is a working release checklist. The project is
-still private. The checks below document the build and flag open questions.
-They do not certify legal compliance.
+Reviewed 30 December 2026. This is a working checklist for anyone who distributes
+Cloudlake or a Studio built with it. The checks below document the build and list open
+questions. They do not certify legal compliance.
 
 ## What to keep
 

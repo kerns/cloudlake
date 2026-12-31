@@ -1,39 +1,70 @@
 # Cloudlake
 
-Cloudlake is an open-source content backend for [Sanity Studio](https://github.com/sanity-io/sanity) and `@sanity/client`. It runs in your own Cloudflare account. Your editors keep the Studio, your website keeps its queries, and you own the database.
+Cloudlake is a self-hosted backend for [Sanity Studio](https://github.com/sanity-io/sanity). It runs on your own Cloudflare account and implements the parts of Sanity's HTTP API that Studio and `@sanity/client` use. You keep your schemas, your queries, and the editor your team already knows. Your documents, images, and user accounts are stored on your side.
 
-![Sanity Studio connected to Cloudlake, with the website preview on the left and the form for a post on the right](docs/images/studio.png)
+![Sanity Studio running on Cloudlake: a website in the Preview pane, with the fields of the page next to it](docs/images/studio.png)
 
-> **Pre-release.** The packages are not on npm yet, so you run Cloudlake from this checkout. Use a test project and keep your own backups.
+> [!NOTE]
+> Cloudlake is a pre-release, first published on 31 December 2026. Try it on a test project before you trust it with a real one, and [export](docs/moving.md) your content regularly. There are no automatic backups yet.
 
-Cloudlake is an independent project. Sanity and Cloudflare do not sponsor, endorse, or support it.
+Cloudlake is an independent project. It is not affiliated with or endorsed by Sanity or Cloudflare.
 
-## Set up
+## Quick start
 
-You need Node.js 22.19 or newer, and a Cloudflare account with Workers Paid and R2. A small site costs about $5 a month at Cloudflare. See [costs](docs/running.md#costs).
+You need Node.js 22.19 or later, and a Cloudflare account with R2 enabled and the Workers Paid plan. The plan costs $5 a month, and [a small site stays close to that](docs/running.md#costs).
+
+The npm package isn't out yet, so install from source for now:
 
 ```sh
+git clone https://github.com/kerns/cloudlake.git
+cd cloudlake
 npm ci
-(cd packages/cli && npm link)   # makes "npx cloudlake" work in every folder
+(cd packages/cli && npm link)
 npx cloudlake create
 ```
 
-![The setup form in a terminal, with the name, project ID, address, region, first admin, Studio and demo website](docs/images/setup.png)
+`npm link` makes `npx cloudlake` work in every folder on your computer.
 
-The command signs you in to Cloudflare and shows one form. Enter a name and press Ctrl+S, or change the other fields first: the project ID, the address, the region, whether to create a Studio, and whether to add a demo website. **You can change the name later, but not the project ID or the region.** It then creates one Worker, one D1 database, and one R2 bucket, and opens the dashboard. It does not change resources you already have.
+`create` signs you in to Cloudflare and opens a form with a default for everything except the name:
 
-Most people create one Cloudlake per project, with datasets such as production and development. It has its own editors, permissions, and API tokens. You can also run several websites from one Cloudlake, with a dataset for each. Every editor can then edit all of them.
+![The setup form in a terminal](docs/images/setup.png)
 
-To see everything work together first, choose **Demo website** in the form, or add it later with `npx cloudlake demo`. You get a small website about lakes with 25 documents, and a Studio in which you edit it and see your changes in Preview. Preview, live updates, and the CORS origin are already set up. `npx cloudlake remove` deletes the website too.
+You can't change the project ID or the region later, so check those two before you press Ctrl+S. Setup takes a minute or two. It creates a Worker, a D1 database, and an R2 bucket, and leaves everything else in your account alone.
 
-Next, connect your own website, or a Studio you already have:
+### Start with the demo
+
+If you want to look around first, choose **Add it** next to **Demo website** in the form. For a Cloudlake you already have, run `npx cloudlake demo`.
+
+The demo is a small site about measuring lakes, with 25 documents and a Studio to edit them. Open **Preview** in the Studio, click a headline, and type. The page changes as you go.
+
+### Connect your own project
 
 ```sh
 npx cloudlake connect ../my-site
-npx cloudlake studio --new         # creates a Studio, if you skipped it
 ```
 
-To bring content from Sanity, or to take it back, see [Move content](docs/moving.md).
+This adds a small connector file to your project and writes a prompt you can give to a coding agent. If you'd rather make the changes yourself, follow [Connect a Studio or a website](docs/connecting.md). To copy an existing dataset, see [Move content](docs/moving.md). You can export it again in the same format.
+
+## What works
+
+- Drafts, publishing, document history, comments, and tasks
+- Several people editing the same document
+- Visual editing in Preview, scheduled publishing, and releases
+- Images with crop and hotspot, files, and the media browser plugin
+- GROQ queries, including all 10,578 cases in [Sanity's public test suite](https://github.com/sanity-io/groq-test-suite)
+- The Live Content API, webhooks, and API tokens
+- Public and private datasets
+- AI suggestions in text fields, through Cloudflare Workers AI or your own Anthropic or OpenAI key
+
+## What doesn't
+
+- GraphQL, Functions, and content variants
+- Media Library, Canvas, and Sanity's own Dashboard and AI features
+- Sign-in with Google, GitHub, or SAML
+- Custom roles
+- Email. You send invitation links to new editors yourself.
+
+If your project depends on one of these, Cloudlake isn't a good fit today.
 
 ## How it works
 
@@ -49,51 +80,33 @@ flowchart LR
   end
 ```
 
-1. **An editor types.** The Studio sends each change to the Worker, which checks the editor's role. The dataset stores the change in a draft and sends it to everyone who has the document open.
-2. **The editor publishes.** The draft replaces the published document. Pages that listen for changes update at once. Other pages update within ten seconds.
-3. **A visitor opens the website.** The website sends a query in GROQ, Sanity's open query language. For a public dataset, Cloudlake answers from its cache until somebody publishes again.
+Each dataset is a SQLite database inside a Durable Object. The object handles one write at a time and sends each change to everyone who has the document open. A dataset can grow to 10 GB.
 
-Each dataset is one SQLite database. It holds up to 10 GB and handles one write at a time.
+Queries on published content in a public dataset are cached until the next publish. A page that uses the Live Content API updates as soon as you publish. Other pages see the change within ten seconds.
 
-The dashboard manages people, API tokens, datasets, CORS origins, and webhooks. Its log shows each request as it happens:
+One Cloudlake is one Sanity project. It can have as many datasets as you like, such as `production` and `development`, and they share the same editors and tokens.
 
-![The log in the Cloudlake dashboard, with the time, status, query, sender, and duration of each request](docs/images/log.png)
+You manage people, tokens, datasets, CORS origins, and webhooks in a dashboard at `/admin`. It also has a live log, which helps when a query is slow or a browser gets blocked by CORS:
 
-## What works
-
-- Drafts, publishing, history, comments, tasks, and several editors in one document
-- Live preview, scheduled publishing, and releases
-- Images with crop and hotspot, files, and the media browser
-- GROQ, with all 10,578 cases of the public test suite passing
-- Webhooks, API tokens, and public or private datasets
-- Import and export in Sanity's dataset format
-- AI for text fields, on Cloudflare's Workers AI or with your own Anthropic or OpenAI key
-
-**Not supported:** GraphQL, Functions, content variants, Media Library, Canvas, Sanity's Dashboard, Sanity's AI features, email, sign-in with Google, GitHub, or SAML, and custom roles. Each Cloudlake is one project, with as many datasets as you need.
+![The log in the dashboard, with a blocked request at the top](docs/images/log.png)
 
 ## Documentation
 
-| Read | To |
-| --- | --- |
-| [Connect a Studio or a website](docs/connecting.md) | Set up your code, live preview, and webhooks |
-| [Move content](docs/moving.md) | Copy a dataset between Sanity and Cloudlake |
-| [Run a server](docs/running.md) | Look up commands, roles, costs, backups, and limits |
-| [Work on Cloudlake](docs/developing.md) | Run it on your computer and test it |
-| [Contribute](CONTRIBUTING.md) | Learn which sources and test data you may use |
-| [Status](STATUS.md) | See what is tested and what is not |
+- [Connect a Studio or a website](docs/connecting.md): configuration, live preview, Next.js, and webhooks
+- [Move content](docs/moving.md): copy datasets from and to Sanity
+- [Run a server](docs/running.md): commands, roles, costs, updates, and limits
+- [Work on Cloudlake](docs/developing.md): run it locally and test your changes
+- [Status](STATUS.md): what has been tested, and known problems
+- [Contributing](CONTRIBUTING.md)
 
-## Licence
+Found a bug? [Open an issue](https://github.com/kerns/cloudlake/issues). For a security problem, please [report it privately](https://github.com/kerns/cloudlake/security/advisories/new).
 
-Cloudlake is [MIT-licensed](LICENSE). You may use, change, and sell it. Keep the copyright and permission notice with every copy.
+## License
 
-Cloudlake includes work by others under their own licences:
+[MIT](LICENSE).
 
-- The query engine is adapted from [Liberty](packages/server/engine/vendor/README.md), by Tijmen Hammer and contributors.
-- The dashboard uses React, Base UI, shadcn/ui, Tailwind CSS, and other open-source packages.
-- Sanity Studio is not included. `npx cloudlake studio --new` installs it from npm. The Studio is MIT-licensed, and some of its dependencies have other licences.
+The query engine is adapted from [Liberty](packages/server/engine/vendor/README.md) by Tijmen Hammer and contributors. [Third-party notices](THIRD-PARTY-NOTICES.md) lists everything else that is included. Sanity Studio isn't part of this repository. The setup command installs it from npm under its own license.
 
-[Third-party notices](THIRD-PARTY-NOTICES.md) lists every part and its terms. Before you distribute a build, read the [distribution guide](docs/licensing.md). It has open questions that must be settled first.
+If you plan to distribute a Studio you've built with Cloudlake, read [Distributing Cloudlake](docs/licensing.md) first. A few licensing questions about Studio's dependencies are still open. If you're a Sanity customer, check [your agreement](https://www.sanity.io/legal/tos) before you move a project.
 
-A software licence does not replace your contracts. If you are a Sanity customer, check [your agreement with Sanity](https://www.sanity.io/legal/tos) before you move a project.
-
-Sanity and Cloudflare are trademarks of their owners. This project uses the names only to say what it works with.
+Sanity and Cloudflare are trademarks of their respective owners.
