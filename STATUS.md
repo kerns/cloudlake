@@ -2,7 +2,7 @@
 
 Read this first when resuming. Last changed 2026-12-31.
 
-Not published: nothing is on npm, the repository is private, and no Cloudlake of the project's own is online.
+Public on GitHub since 31 December 2026. Nothing is on npm yet, and no Cloudlake of the project's own is online.
 
 ## Works
 
@@ -79,7 +79,7 @@ documents for a visitor takes 0.29 s when it is new and 13 ms when it is cached.
 5. Shorten the edit log: keep snapshots, drop what is older than a chosen age.
 6. Take the `preconnect` to Sanity out of built Studios again.
 
-Before anything is published: the open questions in docs/licensing.md.
+Before the packages go to npm: the open questions in docs/licensing.md.
 
 ## How to resume
 
