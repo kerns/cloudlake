@@ -3,9 +3,9 @@
 ## Base
 - Base system: **shadcn/ui, style Lyra** (`base-lyra`, on Base UI), asked for by the owner on 2026-12-29: "a light design system, like shadcn", "I like the square look, so keep that". It covers the dashboard (`packages/server/dashboard/`, served at `/admin`) and, as plain CSS after it, the server's pages without a script (`public/ui/server.css`: sign-in, setup, problems).
 - The example website (`examples/website/`) is a site of its own with its own look, "Plain", below.
-- **Look: "Tone" in graphite with a green signal**, chosen by the owner on 2026-12-29 out of three (Grid, Panel, Tone): "tone with graphite, but more attention to the spacing between elements"; "the supabase signal color, merged into the graphite theme, so we had buttons that had some sort of character". It replaces square corners and blue.
-- Signature: pure greys, in four steps (menu, page, card, popover) that set things apart; no borders around cards, hairlines only between rows · one green, `#3ECF8E` with dark letters, for what acts: the filled button (one per screen, with a lit upper edge), checked boxes, focus, the sign of the open page. A darker step of it also marks "well" dots and strings in code. Not for amounts: bars and ticks are grey, failed ones red · corners 4 px on controls, 6 on cards, menus and dialogs, 3 on what lies inside them · Inter for text, JetBrains Mono only for addresses, IDs, code, keys and commands · 24 px title with a line of 14 under it, 20 for the figures of Traffic, 14 semibold for sections, 13 for the rest, 11 only for the project ID and initials · Phosphor icons in the menu, for "done", back, and what opens, nowhere else; Lucide icons (stroke 1.5) in what drops down with actions, by the owner's choice, and its plain bin from `icons.ts`, never the one with lines; chevrons 12 px · what drops down is as wide as its longest line, 20rem at most, then cut off: no fixed or least width · shadows only under buttons, the open page in the menu, menus and toasts · the kit's own short motion · light and dark
-- **Spacing: two numbers.** `--row` (48 px) and `--corner` (4 px). `--control` 36, `--dense` 40 (log, latest mutations), `--pad` 20 (inside cards), `--near` 12, `--gap` 24, `--between` 32, `--block` 40, `--lines` 11 (above and below the words of a row), `--control-in` 30 and `--end` 11 (so that a sign at the end of a row ends where the text does) are made from `--row`; `--corner-in` and `--corner-out` from `--corner`. Avatars, the project's mark and checkboxes stop at 6 and 4 px, or they would read as round. No new height or padding without one of them.
+- **Look: "Ink and water"**, 2026-12-31, after the owner asked for more personality, WorkOS's sidebar and Linear as examples, a database icon for each dataset, less chart, no JetBrains Mono, and the dark "Open Studio" button. It replaces "Tone" in graphite with a green signal.
+- Signature: white pane beside a very light grey-blue menu, cool greys (hue 230 to 240) · one dark ink, `--primary`, for the filled button (one per screen) and checked boxes; in the dark it is almost white · `--signal`, a deep teal, only for icons that name a kind of thing, the open page and links in text · the sign of a project: five by five pixels of water made from its ID (`src/mark.ts`), the only bright thing on a page, also its favicon and on the sign-in page · hairlines (1 px `--border`) around cards and tables and between the groups of the menu; no shadows on cards · corners 6 px on controls, 10 on cards, menus and dialogs · **Inter for everything, figures too**, by weight: 600 for titles and what counts, 500 for names and labels, 400 for the rest; tabular figures in columns. `--mono` is the system's own and only for code, commands and keys · 24 px title · Phosphor icons in the menu, before each name in a table or list of things (database, key, globe, webhook, person) and before each kind in the log, never as decoration of a heading; Lucide for actions in what drops down · charts small and quiet: grey 44 px bars without axes, the hour one points at in `--signal`, failures as small red marks, always with the figures beside them · the kit's own short motion · light and dark
+- **Spacing: two numbers.** `--row` (48 px) and `--corner` (6 px). `--control` 36, `--dense` 40 (log, latest mutations), `--pad` 20 (inside cards), `--near` 12, `--gap` 24, `--between` 32, `--block` 40, `--lines` 11 (above and below the words of a row), `--control-in` 30 and `--end` 11 (so that a sign at the end of a row ends where the text does) are made from `--row`; `--corner-in` and `--corner-out` from `--corner`. Avatars, the project's mark and checkboxes stop at 6 and 4 px, or they would read as round. No new height or padding without one of them.
 - Layout: PageContainer, PageHeader and PageSection of Supabase's design system (Apache 2.0; the measures and the idea, no code): one column of at most 1200 px (the log 1600), title and explanation, the action at the right, sections with the same gap. Compared with shadcn's block dashboard-01, whose thin title bar and full width are what looked cramped here.
 - Focus: one solid 2 px outline in `--ring`. Buttons: outside, 2 px away. Fields and selects: on their edge. Menu items, sort heads, buttons in cards, code: inside. A row that opens: around the whole row. Text links: 4 px away.
 - Exceptions: radio buttons stay round, because a square one reads as a checkbox · the Copy button inside a field is the kit's small one, 44 px for fingers
@@ -20,7 +20,7 @@
 | Button, Input, Textarea, Select, Checkbox, RadioGroup, Field, Dialog, AlertDialog, DropdownMenu, Sidebar, Empty, Avatar, Card, InputGroup, Skeleton, Sonner | shadcn/ui Lyra, stock | no | 2026-12-29 |
 | `Page`, `Heading`, `Section`, `Command` (the terminal line) | own, layout only | no | 2026-12-29 |
 | `None` (Empty), `Trouble` | own compositions of the kit | no | 2026-12-29 |
-| `Face` (Avatar), `Mark` (a letter until there is a site icon), `More` (DropdownMenu), `Pick` (Select), `CopyField` (InputGroup) | own compositions of the kit | no | 2026-12-29 |
+| `Face` (Avatar), `Mark` (the sign from the ID), `More` (DropdownMenu), `Pick` (Select), `CopyField` (InputGroup) | own compositions of the kit | no | 2026-12-29 |
 | `Confirm` (AlertDialog), `FormDialog` (Dialog and Field; less used fields under a native `<details>`) | own compositions of the kit | no | 2026-12-29 |
 | `LinkButton` (a link with the kit's button classes, as Base UI's Button would tell screen readers it is a button) | own | no | 2026-12-29 |
 | `Switcher`, `Lake`, `Which` (the other Cloudlakes, under the name at the top left; static text while there are none): Sidebar and DropdownMenu, with Base UI's `LinkItem` | own composition of the kit, after shadcn's team switcher | no | 2026-12-30 |
@@ -29,7 +29,7 @@
 | `DataTable`, `Listed` (a table still coming, failed, empty or there), `Blank` (its loading rows): every table of the dashboard. Sorting by the heads, rows that open in place, and for the log chosen columns and widths, remembered in the browser | TanStack Table 9 (asked for by the owner), drawn with own native markup on the tokens | yes | 2026-12-29 |
 | `Status`, `Frame`; `Facts` (names and values), `Address` (breaks after a slash or a full stop), `CopyButton` | own | no | 2026-12-29 |
 | `Traffic` (facts and bars by the hour, by mouse, touch and arrow keys), `Ticks` (a webhook's last 24 deliveries) | own SVG | no | 2026-12-29 |
-| "Needs attention", `Changes` (latest mutations), `Connect` (client configuration and addresses) on the overview | own compositions of `Frame` | no | 2026-12-29 |
+| "Needs attention", `DatasetsGlance`, `Connect` (client configuration), the addresses and "Next steps" on the overview (`Changes`, the latest mutations, went on 2026-12-31: the log has them) | own compositions of `Frame` | no | 2026-12-29 |
 | "Blocked in the last 7 days" on CORS origins: `Section`, `Listed` and the small outline button, only there when something was blocked | own composition of what is above | no | 2026-12-30 |
 | `Code` (what a webhook sent and was answered, a query and its parameters) | own, a `<pre>` on `--pane` | no | 2026-12-29 |
 | `Log` (`DataTable` at `--dense` from 1280 px, two lines per request below that; filters are Input and `Pick`, and stay in sight with the heads); "Open in Vision" is the outline button at the foot of a query's details, as "View deliveries" is of a webhook's | own composition of the kit | no | 2026-12-30 |
@@ -44,8 +44,8 @@
 - Base system: other: plain CSS with custom properties, chosen 2026-12-27 because the server's pages run under a strict content security policy without a framework, and the example site is server-made HTML
 - Direction: "Plain", chosen by the owner on 2026-12-27 out of three mockups (Plain, Journal, Night chart). It replaces Hallmark's theme "Editorial" with condensed Bricolage Grotesque, which the owner rejected as unprofessional. Do not bring that back.
 - Incumbent sources: Sanity Studio's own look, as the page people come from and go to: Inter, white, hairlines, one blue
-- Tokens: `:root` in `example/public/site.css`
-- Signature: radius 6 on controls and 10 on cards · hairline `--color-rule` around cards and between rows · shadow on dialogs only · density regular, controls 40 px and 44 px for fingers · icons none, except the select's chevron (its stroke is `--color-ink-2` by hand; an SVG file cannot read tokens) · type Inter, 600 for heads, 500 for labels and controls, 400 for reading · one filled blue button per form, red only in the dialog that removes something · motion still: no transitions at all
+- Tokens: `:root` in `examples/website/public/site.css`
+- Signature: radius 6 on controls and 10 on cards · hairline `--color-rule` around cards and between rows · shadow on dialogs only · density regular, controls 40 px and 44 px for fingers · icons none, except the magnifier in the menu · photographs carry the colour, in one register: cold light, northern lakes · type Inter, 600 for heads, 500 for labels and controls, 400 for reading · one filled blue button per form, red only in the dialog that removes something · motion still: no transitions at all
 
 ### Components of the example website
 | Component | Source | Source id | Rebuilt? | Date |
@@ -57,9 +57,11 @@
 | Dialog | native `<dialog>` | | no | 2026-12-27 |
 | Top bar with the four places | own | Plain | no | 2026-12-27 |
 | Loading rows, empty row | own | | no | 2026-12-27 |
-| Site: header bar, latest note beside its chart, note cards, article with quote and author line, onward link, message page (`.plain`), footer | own, after the chosen mockup | Plain | no | 2026-12-27 |
+| Site: header bar with menu and search, article with quote and author line, onward link, message page (`.plain`), footer | own, after the chosen mockup | Plain | no | 2026-12-27 |
 | Site: bar "You are seeing drafts" (`.draft`), only in a preview outside the Studio | own, the header bar's recipe and the existing button | Plain | no | 2026-12-27 |
-| Depth chart | own, `examples/website/charts.mjs` | | no | 2026-12-27 |
+| Site: sections an editor builds pages from: opening (`.hero`, the picture across the page with the words on a sheet over its lower edge, or both side by side), notes (`.cards`, `.cards.lead`, `.lines`), lakes with their charts and figures (`.lakes`, `.facts`), text and picture (`.beside`), `.gallery`, `.quote` | own, on Plain's tokens | Plain | no | 2026-12-31 |
+| Site: note with a picture across the page (`.across`), lake page with chart and figures (`.measured`), search | own, on Plain's tokens | Plain | no | 2026-12-31 |
+| Depth chart | own, `scripts/draw-charts.mjs` | | no | 2026-12-27 |
 
 Notes: the chart's blues are data, not interface colours; its ground is the page's own white. Numerals in the chart are Helvetica because they are part of a PNG made in Node.
 
@@ -69,6 +71,13 @@ Notes: the chart's blues are data, not interface colours; its ground is the page
 - The direction itself was picked by the owner from rendered mockups, which outranks a judge (rule 6).
 
 ## Council
+
+Ink and water, and the demo website, 2026-12-31: two critics (one for the dashboard, one for the website and its Studio), both said "fix, then ship". One round; the fixes were checked in Chromium at 390 and 1440 px, in light and dark. The critics have not seen them again.
+
+- Fixed, dashboard: bars in the main colour drew the eye before the datasets, now small and grey; failure marks as strong at 1 % as at 50 %; two ways to copy the project ID side by side; mixed icon weights and an icon that meant two things; other Cloudlakes with the wrong sign; uploads listed as changes in the log; pale edge of the search field; people without a picture on phones.
+- Fixed, website: links from the content could run a script or leave for another site (`address` in `src/parts.js`, the same rule in the Studio); values of a lake went into the page unescaped; broken numbering and quotes with a side stripe; long names wider than a phone; an opening without a picture had no space; one H1 on every page and no skipped heading levels; empty sections and texts; alternative text shown as a caption; charts with wide empty margins and a colour scale of their own each, now one scale; a photo and a text of Eagle Tarn that did not fit each other; a page at two addresses.
+- Rebutted: a link to the dashboard on the public search page. The website exists to show how CORS works, and only an admin gets past the sign-in.
+- Left: `cloudlake demo` stopped with SIGTERM can leave a secrets file that only its owner can read in the temporary folder; Safari; a real screen reader.
 
 Menu of Cloudlakes, 2026-12-30, two critics (Production; Lineage with Redline), one round: both "fix, then ship". They have not seen the fixes.
 

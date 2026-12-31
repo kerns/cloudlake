@@ -1,9 +1,10 @@
 import {useCallback, useEffect, useMemo} from 'react'
+import {GlobeSimpleIcon, ProhibitIcon} from '@phosphor-icons/react'
 import {ShieldCheck, ShieldOff} from 'lucide-react'
 import {toast} from 'sonner'
 import {Button} from '@/components/ui/button'
 import {type Desk, isLocal, loadSites, useDesk} from '../desk'
-import {Address, More, None, Page, Section, focusHeading} from '../parts'
+import {Address, Lead, More, None, Page, Section, focusHeading} from '../parts'
 import {Trash} from '../icons'
 import {type LogPage, type Site, PROJECT, api, bare, base, date, here, moment, useFresh, useList} from '../server'
 import {Listed, columnsOf} from '../table'
@@ -21,13 +22,13 @@ function originOf(typed: string) {
 export const addOrigin = ({open, sites}: Desk, start?: string, credentials = false) => open({
   title: 'Add CORS origin',
   fields: [
-    {id: 'origin', label: 'Origin', type: 'url', start, placeholder: 'https://www.example.com', code: true, hint: 'Wildcards work in the host, such as https://*.example.com'},
-    {id: 'credentials', label: 'Allow credentials', kind: 'check', start: credentials ? 'yes' : '', hint: 'Required for a Studio. Users can sign in from this origin, so only allow ones you control.'},
+    {id: 'origin', label: 'Origin', type: 'url', start, placeholder: 'https://www.example.com', code: true, hint: 'You can use a wildcard in the host, such as https://*.example.com.'},
+    {id: 'credentials', label: 'Allow credentials', kind: 'check', start: credentials ? 'yes' : '', hint: 'A Studio needs this. People can sign in from this origin, so only allow it for origins you control.'},
   ],
   action: 'Add origin',
   send: async ({origin: typed = '', credentials}) => {
     const origin = originOf(typed)
-    if (!origin) return {field: 'origin', text: 'Enter an origin such as https://www.example.com'}
+    if (!origin) return {field: 'origin', text: 'Enter an origin, such as https://www.example.com.'}
     const known = (await loadSites()).find((one) => one.origin === origin)
     // Adding credentials to one that is there is fine; taking them away is asked for elsewhere.
     if (known && (known.allowCredentials || credentials !== 'yes')) return {field: 'origin', text: `${bare(origin)} is already on the list.`}
@@ -39,7 +40,7 @@ export const addOrigin = ({open, sites}: Desk, start?: string, credentials = fal
 
 const column = columnsOf<Site>()
 const COLUMNS = column.columns([
-  column.accessor(({origin}) => bare(origin), {id: 'origin', header: 'Origin', meta: {lead: true}, cell: ({row: {original: {origin}}}) => <Address before={/^https:\/\//.exec(origin)?.[0]}>{bare(origin)}</Address>}),
+  column.accessor(({origin}) => bare(origin), {id: 'origin', header: 'Origin', meta: {lead: true}, cell: ({row: {original: {origin}}}) => <Lead of={GlobeSimpleIcon}><Address before={/^https:\/\//.exec(origin)?.[0]}>{bare(origin)}</Address></Lead>}),
   column.accessor(({allowCredentials}) => (allowCredentials ? 'Allowed' : 'Not allowed'), {id: 'credentials', header: 'Credentials', meta: {className: 'whitespace-nowrap'}}),
   column.accessor('createdAt', {header: 'Added', sortDescFirst: true, meta: {className: 'max-lg:hidden text-muted-foreground whitespace-nowrap'}, cell: ({getValue}) => date(getValue())}),
   column.display({id: 'more', meta: {end: true}, cell: ({row}) => <Actions of={row.original} />}),
@@ -48,17 +49,17 @@ function Actions({of: one}: {of: Site}) {
   const {sites, ask} = useDesk()
   const allow = () => ask({
     title: `Allow credentials for ${bare(one.origin)}?`, action: 'Allow credentials',
-    text: 'Required for a Studio. Code on this origin can act as any user who signs in there.',
+    text: 'A Studio needs this. Code on this origin can then act as any user who signs in there.',
     run: async () => { await save(one.origin, true); sites.set(one, {allowCredentials: true}); await sites.reload(); toast.success(`Credentials allowed for ${bare(one.origin)}`) },
   })
   const block = () => ask({
     title: `Disallow credentials for ${bare(one.origin)}?`, action: 'Disallow credentials',
-    text: 'New sign-ins from this origin are refused. Existing sessions keep working until you remove the origin.',
+    text: 'People can no longer sign in from this origin. Those who are signed in stay signed in until you remove the origin.',
     run: async () => { await save(one.origin, false); sites.set(one, {allowCredentials: false}); await sites.reload(); toast.success(`Credentials disallowed for ${bare(one.origin)}`) },
   })
   const remove = () => ask({
     title: `Remove ${bare(one.origin)}?`, action: 'Remove origin', gone: true,
-    text: one.allowCredentials ? 'Browsers refuse its requests within 10 seconds. A Studio on this origin stops working.' : 'Browsers refuse its requests within 10 seconds. Server-side requests are not affected.',
+    text: one.allowCredentials ? 'Within 10 seconds, browsers block requests from this origin. A Studio there stops working.' : 'Within 10 seconds, browsers block requests from this origin. Requests from a server keep working.',
     run: async () => { await api(`${base}/cors/${one.id}`, 'DELETE'); void sites.reload(); toast.success(`${bare(one.origin)} removed`); focusHeading() },
   })
   return <More of={bare(one.origin)} actions={[one.allowCredentials ? {title: 'Disallow credentials…', icon: ShieldOff, run: block} : {title: 'Allow credentials…', icon: ShieldCheck, run: allow}, {title: 'Remove…', icon: Trash, gone: true, run: remove}]} />
@@ -85,8 +86,8 @@ const covers = (pattern: string, origin: string) =>
 
 const turned = columnsOf<Refused>()
 const BLOCKED = turned.columns([
-  turned.accessor(({origin}) => bare(origin), {id: 'origin', header: 'Origin', meta: {lead: true}, cell: ({row: {original: {origin}}}) => <Address before={/^https:\/\//.exec(origin)?.[0]}>{bare(origin)}</Address>}),
-  turned.accessor('requests', {header: 'Requests', sortDescFirst: true, meta: {className: 'max-sm:hidden tabular-nums'}}),
+  turned.accessor(({origin}) => bare(origin), {id: 'origin', header: 'Origin', meta: {lead: true}, cell: ({row: {original: {origin}}}) => <Lead of={ProhibitIcon} tone="bad"><Address before={/^https:\/\//.exec(origin)?.[0]}>{bare(origin)}</Address></Lead>}),
+  turned.accessor('requests', {header: 'Requests', sortDescFirst: true, meta: {figures: true, className: 'max-sm:hidden'}}),
   turned.accessor('last', {header: 'Last request', sortDescFirst: true, meta: {className: 'max-lg:hidden text-muted-foreground whitespace-nowrap'}, cell: ({getValue}) => moment(getValue())}),
   turned.display({id: 'add', meta: {end: true}, cell: ({row: {original: {origin}}}) => <AddThis origin={origin} />}),
 ])
@@ -119,11 +120,11 @@ export function Origins() {
   const rows = useMemo(() => sites.rows?.toSorted((a, b) => Number(isLocal(a)) - Number(isLocal(b))), [sites.rows])
   const add = <Button onClick={() => addOrigin(desk)}>Add origin</Button>
   return (
-    <Page title="CORS origins" text="Origins that can call the API from a browser. Server-side requests need no entry here." action={add}
+    <Page title="CORS origins" text="Only these origins can call the API from a browser. You do not need to add an origin for requests from a server." action={add}
       command={['Add', `npx cloudlake connect --origin https://www.example.com -c ${PROJECT}`]}>
-      <Listed list={{...sites, rows}} label="CORS origins" columns={COLUMNS} id={({id}) => String(id)} none={<None title="No CORS origins" text="Add the Studio’s origin first, with credentials allowed." />} />
+      <Listed list={{...sites, rows}} label="CORS origins" columns={COLUMNS} id={({id}) => String(id)} none={<None icon={GlobeSimpleIcon} title="No CORS origins" text="Add the origin of your Studio first, and allow credentials for it." />} />
       {Boolean(refused?.length) && (
-        <Section title="Blocked in the last 7 days" side={<a href="#/log?state=failed" className="underline-offset-4 hover:underline">Open log</a>}>
+        <Section title="Blocked in the last 7 days" side={<a href="#/log?state=failed" className="font-medium text-(--signal) underline-offset-4 hover:underline">Open log</a>}>
           <Listed list={{...blocked, rows: refused}} label="Blocked origins" columns={BLOCKED} id={({origin}) => origin} none={null} />
         </Section>
       )}

@@ -193,7 +193,7 @@ async function answerTo(request: Request, env: Env, ctx: ExecutionContext): Prom
     if (!api && path === '/setup') return await setup(env, request, url)
     const found = await projectOf(env, request, url, path)
     project = found.id
-    if (!api && request.method === 'GET' && (path === '/' || path === '/admin')) return path === '/' ? Response.redirect(`${url.origin}/admin`, 302) : dashboardPage(found.id, env.REGION)
+    if (!api && request.method === 'GET' && (path === '/' || path === '/admin')) return path === '/' ? Response.redirect(`${url.origin}/admin`, 302) : dashboardPage(found.id, env)
     if (request.method === 'OPTIONS') return await told(await preflight(env, project, request, url))
     answer = await route(new Call(request, env, ctx, url, api ?? 'v1', found, line), path)
   } catch (error) {

@@ -1,71 +1,90 @@
 import {type KeyboardEvent, type ReactNode, useEffect, useState} from 'react'
-import {ArrowUpRightIcon} from '@phosphor-icons/react'
+import {ArrowUpRightIcon, GlobeSimpleIcon, type Icon, IdentificationCardIcon, PencilSimpleLineIcon, PlugsConnectedIcon, ShieldCheckIcon, TerminalWindowIcon, UserPlusIcon} from '@phosphor-icons/react'
 import {toast} from 'sonner'
 import {Button} from '@/components/ui/button'
 import {Skeleton} from '@/components/ui/skeleton'
-import {openStudio, useDesk, website} from '../desk'
-import {CopyButton, Frame, copy, LinkButton, Page, Section, Status, Trouble} from '../parts'
-import {type Line, type LogPage, PROJECT, REGION, type Summary, api, bare, base, lasted, moment, useFresh, wentWrong} from '../server'
-import {Blank, DataTable, columnsOf} from '../table'
+import {type Desk, openStudio, useDesk, website} from '../desk'
+import {CopyButton, Frame, LinkButton, Mark, Page, Section, Sign, Status, Trouble, copy} from '../parts'
+import {PROJECT, REGION, type Summary, VERSION, api, bare, base, lasted, moment, useFresh} from '../server'
+import {DatasetsGlance} from './Datasets'
 import {addPerson} from './People'
 import {failingOf, failure} from './Webhooks'
 import {addOrigin} from './Origins'
 import {agentPrompt} from '../../../connect/prompt.mjs'
 
-const WHERE: Record<string, string> = {eu: 'Storage is pinned to the EU by Cloudflare jurisdiction.', us: 'Storage is pinned to the US by Cloudflare jurisdiction.'}
+/** As the command line calls them, see packages/cli/src/regions.mjs. */
+const REGIONS: Record<string, string> = {
+  wnam: 'US West', enam: 'US East', weur: 'Western Europe', eeur: 'Eastern Europe', apac: 'Asia-Pacific', oc: 'Oceania',
+  eu: 'Stored only in the EU', us: 'Stored only in the United States',
+}
 const LOOK_MS = 30_000
+
+/** The one setting there is. It opens from the menu, on every page. */
+export const changeName = ({name, setName, open}: Desk) => open({
+  title: 'Project settings',
+  fields: [{id: 'name', label: 'Name', start: name, hint: `You see the name here and on the sign-in page. The project ID is ${PROJECT}, and it cannot change.`}], action: 'Save name',
+  send: async ({name: next = ''}) => {
+    if (!next) return {field: 'name', text: 'Name is required.'}
+    const {displayName} = await api<{displayName: string}>(base, 'PATCH', {displayName: next})
+    setName(displayName)
+    toast.success('Name saved')
+  },
+})
 
 export function Overview() {
   const desk = useDesk()
-  const {name, setName, open, people, sites, hooks, datasets} = desk
+  const {name, people, sites, hooks, datasets} = desk
   useFresh(people, sites, hooks, datasets)
   const lists = [people, sites, hooks, datasets]
   const [round, setRound] = useState(0)
   const trouble = lists.find((one) => one.trouble)?.trouble
-
-  const rename = () => open({
-    title: 'Rename', text: 'Shown here and on the sign-in page. The project ID stays the same.', fields: [{id: 'name', label: 'Name', start: name}], action: 'Save name',
-    send: async ({name: next = ''}) => {
-      if (!next) return {field: 'name', text: 'Name is required.'}
-      const {displayName} = await api<{displayName: string}>(base, 'PATCH', {displayName: next})
-      setName(displayName)
-      toast.success('Renamed')
-    },
-  })
-
+  const failing = failingOf(hooks.rows)
   const admins = (people.rows ?? []).filter((one) => one.role === 'administrator').length
   const studio = openStudio(sites.rows)
-  const todo: {id: string; bad?: boolean; title: ReactNode; text: string; action: ReactNode}[] = [
-    ...failingOf(hooks.rows).map(({id, name: hook, last}) => ({
-      id, bad: true, title: hook, text: `${failure(last![0]!)}, ${moment(last![0]!.createdAt)}`,
-      action: <LinkButton size="sm" variant="outline" href={`#/webhooks/${id}`} aria-label={`Deliveries of ${hook}`}>View deliveries</LinkButton>,
-    })),
-    ...(people.rows && people.rows.length === 1 ? [{id: 'people', title: 'No editors yet', text: 'They sign in to the Studio with email and password', action: <Button size="sm" variant="outline" onClick={() => addPerson(desk)}>Add person</Button>}] : []),
-    ...(people.rows && admins === 1 ? [{id: 'admin', title: 'Only one admin', text: 'A second one can let you in again when you lose your password', action: <LinkButton size="sm" variant="outline" href="#/people">Go to People</LinkButton>}] : []),
-    ...(sites.rows && !website(sites.rows) ? [{id: 'site', title: 'No website origin', text: 'Only needed when your site queries from the browser', action: <Button size="sm" variant="outline" onClick={() => addOrigin(desk)}>Add origin</Button>}] : []),
+  const next: Step[] = [
+    ...(people.rows?.length === 1 ? [{id: 'people', icon: UserPlusIcon, title: 'Add an editor', text: 'Editors sign in to the Studio with their email and a password.', action: <Button size="sm" variant="outline" onClick={() => addPerson(desk)}>Add person</Button>}] : []),
+    ...(people.rows && admins === 1 ? [{id: 'admin', icon: ShieldCheckIcon, title: 'Add a second admin', text: 'Another admin can let you back in if you lose your password.', action: <LinkButton size="sm" variant="outline" href="#/people">Go to People</LinkButton>}] : []),
+    ...(sites.rows && !website(sites.rows) ? [{id: 'site', icon: GlobeSimpleIcon, title: 'Allow your website', text: 'You only need this if your website queries from the browser.', action: <Button size="sm" variant="outline" onClick={() => addOrigin(desk)}>Add origin</Button>}] : []),
   ]
   const dataset = datasets.rows?.find((one) => one.name === 'production')?.name ?? datasets.rows?.[0]?.name ?? 'production'
+  const closed = datasets.rows?.find((one) => one.name === dataset)?.aclMode === 'private'
 
   return (
-    <Page title="Overview" text={WHERE[REGION ?? ''] ?? ''} action={<><Button variant="outline" onClick={rename}>Rename</Button>{studio && <LinkButton href={studio.origin} target="_blank" rel="noopener">Open Studio<ArrowUpRightIcon /></LinkButton>}</>}>
+    <Page title={name} sign={<Mark className="size-14 max-sm:hidden" />}
+      text={[REGIONS[REGION], VERSION && `Version ${VERSION}`].filter(Boolean).join(' · ') || undefined}
+      action={studio && <LinkButton href={studio.origin} target="_blank" rel="noopener">Open Studio<ArrowUpRightIcon /></LinkButton>}>
       {trouble && <Trouble text={trouble} again={() => { setRound(round + 1); for (const one of lists) void one.reload() }} />}
-      {todo.length > 0 && (
+      {failing.length > 0 && (
         <Frame><ul aria-label="Needs attention">
-          {todo.map(({id, bad, title, text, action}) => (
-            <li key={id} className="flex min-h-(--row) items-center gap-4 border-t px-(--pad) text-xs py-(--lines) first:border-t-0">
-              <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 wrap-anywhere">{bad ? <Status tone="bad"><span className="font-medium">{title}</span></Status> : <span className="font-medium">{title}</span>}<span className={bad ? 'text-muted-foreground max-lg:basis-full max-lg:pl-[15px]' : 'text-muted-foreground'}>{text}</span></span>{action}
+          {failing.map(({id, name: hook, last}) => (
+            <li key={id} className="flex min-h-(--row) items-center gap-4 border-t px-(--pad) py-(--lines) text-xs first:border-t-0">
+              <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 wrap-anywhere"><Status tone="bad"><span className="font-medium">{hook}</span></Status><span className="text-muted-foreground max-lg:basis-full max-lg:pl-[15px]">{failure(last![0]!)}, {moment(last![0]!.createdAt)}</span></span>
+              <LinkButton size="sm" variant="outline" href={`#/webhooks/${id}`} aria-label={`Deliveries of ${hook}`}>View deliveries</LinkButton>
             </li>
           ))}
         </ul></Frame>
       )}
-      <Traffic key={`traffic ${round}`} quiet={Boolean(trouble)} wait={!lists.every((one) => one.rows || one.trouble)} />
+      <DatasetsGlance />
+      <Traffic key={`traffic ${round}`} quiet={Boolean(trouble)} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-(--gap) gap-y-(--between) xl:grid-cols-2">
-        <Changes key={`changes ${round}`} quiet={Boolean(trouble)} />
-        <Connect dataset={dataset} closed={datasets.rows?.find((one) => one.name === dataset)?.aclMode === 'private'} studio={studio?.origin} />
+        <Connect dataset={dataset} />
+        <Addresses studio={studio?.origin} prompt={agentPrompt({url: location.origin, project: PROJECT, dataset, private: closed})} />
       </div>
+      {next.length > 0 && <Next steps={next} />}
     </Page>
   )
 }
+
+interface Step { id: string; icon: Icon; title: string; text: string; action: ReactNode }
+const Next = ({steps}: {steps: Step[]}) => (
+  <Section title="Next steps">
+    <Frame><ul className="text-xs">{steps.map(({id, icon, title, text, action}) => (
+      <li key={id} className="flex min-h-(--row) items-center gap-3 border-t px-(--pad) py-(--lines) first:border-t-0">
+        <Sign of={icon} /><span className="grid min-w-0 flex-1 gap-x-6 lg:grid-cols-[11rem_minmax(0,1fr)]"><span className="font-medium">{title}</span><span className="text-pretty text-muted-foreground">{text}</span></span>{action}
+      </li>
+    ))}</ul></Frame>
+  </Section>
+)
 
 /** Fetched again every so often, while somebody looks. */
 function useLook<T>(path: string) {
@@ -82,28 +101,24 @@ function useLook<T>(path: string) {
   return {found, trouble, reload: () => { setTrouble(undefined); setAgain((n) => n + 1) }}
 }
 
-const HEIGHT = 148
+const HEIGHT = 44
 const clock = (time: string, plus = 0) => new Date(Date.parse(time) + plus * 3600_000).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})
 const percent = (part: number, all: number) => (all ? (part / all).toLocaleString(undefined, {style: 'percent', maximumFractionDigits: 1}) : 'None')
 
-/** As high as what comes in its place. */
-const NoTraffic = () => (
-  <Frame className="relative"><span role="status" className="sr-only">Loading</span><div aria-hidden className="flex flex-col gap-(--pad) p-(--pad)">
-    <div className="grid grid-cols-3 gap-y-(--near) sm:grid-cols-5">{Array.from({length: 5}, (_, n) => <Skeleton key={n} className="h-12.5 w-20" />)}</div>
-    <Skeleton className="h-44 w-full" />
-  </div></Frame>
-)
-
-/** Requests by the hour, and what they come to. `wait`: what is above it may still push it down. */
-function Traffic({quiet, wait}: {quiet: boolean; wait: boolean}) {
+/** Requests by the hour, in one quiet line: the figures first, the bars beside them. */
+function Traffic({quiet}: {quiet: boolean}) {
   const {found, trouble, reload} = useLook<Summary>(`${base}/log/summary`)
   const [at, setAt] = useState<number>()
-  if (!found || wait) return quiet ? null : <Section title="Traffic">{trouble ? <Trouble text={trouble} again={reload} /> : <NoTraffic />}</Section>
+  if (!found) return quiet ? null : (
+    <Section title="Requests" side="Last 24 hours">{trouble ? <Trouble text={trouble} again={reload} />
+      : <Frame className="relative p-(--pad)"><span role="status" className="sr-only">Loading</span><Skeleton className="h-11 w-full" /></Frame>}</Section>
+  )
   const {hours, median, p95} = found
   const sum = (key: 'count' | 'failed' | 'cached') => hours.reduce((all, hour) => all + hour[key], 0)
-  const [count, bad] = [sum('count'), sum('failed')]
+  const all = {count: sum('count'), failed: sum('failed'), cached: sum('cached')}
   const most = Math.max(1, ...hours.map((hour) => hour.count))
   const one = at === undefined ? undefined : hours[at]
+  const {count, failed, cached} = one ?? all
   const width = 100 / hours.length
   const told = (hour: Summary['hours'][number]) => `${clock(hour.time)} to ${clock(hour.time, 1)}: ${hour.count.toLocaleString()} requests, ${hour.failed.toLocaleString()} failed`
   const step = (event: KeyboardEvent) => {
@@ -113,67 +128,38 @@ function Traffic({quiet, wait}: {quiet: boolean; wait: boolean}) {
     event.preventDefault()
     setAt(Math.min(last, Math.max(0, to)))
   }
+  // Of one hour there are no times.
   const facts: [string, ReactNode][] = [
-    ['Requests', (one ?? {count}).count.toLocaleString()],
-    ['Failed', one ? one.failed.toLocaleString() : <span key="bad" className={bad / count > 0.02 ? 'text-destructive' : undefined}>{percent(bad, count)}</span>],
-    ['Cache hits', one ? percent(one.cached, one.count) : percent(sum('cached'), count)], ['Median', median === null ? 'None' : lasted(median)], ['p95', p95 === null ? 'None' : lasted(p95)],
+    ['Total', count.toLocaleString()], ['From cache', percent(cached, count)], ['Failed', failed ? percent(failed, count) : 'None'],
+    ['Median', one || median === null ? '–' : lasted(median)], ['p95', one || p95 === null ? '–' : lasted(p95)],
   ]
   return (
-    <Section title="Traffic" trouble={trouble} side={one ? `${clock(one.time)} to ${clock(one.time, 1)}` : 'Last 24 hours'}>
-      <Frame className="text-xs">
-        <dl className="grid grid-cols-3 gap-x-2 gap-y-(--near) p-(--pad) pb-0 sm:grid-cols-5">
-          {facts.map(([label, value], n) => <div key={label} className="flex flex-col gap-0.5"><dt className="text-muted-foreground">{label}{one && n > 2 && ', 24 h'}</dt><dd className="text-xl font-semibold tracking-tight tabular-nums">{value}</dd></div>)}
+    <Section title="Requests" trouble={trouble} side={one ? `${clock(one.time)} to ${clock(one.time, 1)}` : 'Last 24 hours'}>
+      <Frame className="flex flex-col gap-(--pad) p-(--pad) text-xs lg:flex-row lg:items-center lg:justify-between lg:gap-(--block)">
+        <dl className="grid grid-cols-3 gap-x-(--gap) gap-y-(--near) sm:grid-cols-5 lg:flex lg:gap-x-(--block)">
+          {facts.map(([label, value]) => <div key={label} className="min-w-14"><dt className="flex items-center gap-1.5 whitespace-nowrap text-muted-foreground">{label}{label === 'Failed' && failed > 0 && <span aria-hidden className="size-1.5 bg-(--lost)" />}</dt><dd className="text-sm font-semibold whitespace-nowrap tabular-nums">{value}</dd></div>)}
         </dl>
-        <div className="flex flex-col gap-2 p-(--pad)">
-          <svg role="slider" tabIndex={0} aria-label="Requests by the hour" aria-valuemin={1} aria-valuemax={hours.length} aria-valuenow={(at ?? hours.length - 1) + 1} aria-valuetext={told(hours[at ?? hours.length - 1]!)}
-            width="100%" height={HEIGHT} className="block touch-pan-y overflow-visible rounded-md outline-offset-4 outline-ring focus-visible:outline-2" onKeyDown={step} onFocus={() => setAt((old) => old ?? hours.length - 1)} onBlur={() => setAt(undefined)}
-            onPointerLeave={({pointerType}) => pointerType === 'mouse' && setAt(undefined)}>
-            <line x1="0" x2="100%" y1={HEIGHT - 0.5} y2={HEIGHT - 0.5} className="stroke-border" />
-            {hours.map((hour, n) => {
-              // Failed ones are the top of the bar, true to scale.
-              const tall = Math.max(hour.count ? 2 : 0, (hour.count / most) * (HEIGHT - 4))
-              const failed = (hour.failed / most) * (HEIGHT - 4)
-              return (
-                <g key={hour.time} onPointerEnter={() => setAt(n)} onPointerDown={() => setAt(n)}>
-                  <rect x={`${n * width}%`} y={0} width={`${width}%`} height={HEIGHT} fill="transparent" />
-                  <rect x={`${n * width + width * 0.2}%`} y={HEIGHT - 1 - tall} width={`${width * 0.6}%`} height={tall} rx={Math.min(2, tall / 2)} className={at === n ? 'fill-foreground' : 'fill-(--bar)'} />
-                  {failed >= 0.75 && <rect x={`${n * width + width * 0.2}%`} y={HEIGHT - 2 - tall} width={`${width * 0.6}%`} height={failed} className="fill-destructive" />}
-                </g>
-              )
-            })}
-          </svg>
-          <p aria-hidden className="grid grid-cols-3 text-muted-foreground tabular-nums"><span>{clock(hours[0]!.time)}</span><span className="text-center">{clock(hours[Math.floor(hours.length / 2)]!.time)}</span><span className="text-right">Now</span></p>
-        </div>
+        <svg role="slider" tabIndex={0} aria-label="Requests by the hour" aria-valuemin={1} aria-valuemax={hours.length} aria-valuenow={(at ?? hours.length - 1) + 1} aria-valuetext={told(hours[at ?? hours.length - 1]!)}
+          width="100%" height={HEIGHT} className="block touch-pan-y overflow-visible rounded-sm outline-offset-4 outline-ring focus-visible:outline-2 lg:max-w-md" onKeyDown={step} onFocus={() => setAt((old) => old ?? hours.length - 1)} onBlur={() => setAt(undefined)}
+          onPointerLeave={({pointerType}) => pointerType === 'mouse' && setAt(undefined)}>
+          {hours.map((hour, n) => {
+            // An hour without requests has a flat line. Failed ones have a mark of their own under the bar, paler while they are few.
+            const tall = hour.count ? Math.max(3, (hour.count / most) * (HEIGHT - 8)) : 1
+            return (
+              <g key={hour.time} onPointerEnter={() => setAt(n)} onPointerDown={() => setAt(n)}>
+                <rect x={`${n * width}%`} y={0} width={`${width}%`} height={HEIGHT} fill="transparent" />
+                <rect x={`${n * width + width * 0.14}%`} y={HEIGHT - 7 - tall} width={`${width * 0.72}%`} height={tall} className={!hour.count ? 'fill-(--edge)' : at === n ? 'fill-(--signal)' : 'fill-(--bar)'} />
+                {hour.failed > 0 && <rect x={`${n * width + width * 0.14}%`} y={HEIGHT - 3} width={`${width * 0.72}%`} height={2} className={hour.failed / hour.count > 0.05 ? 'fill-(--lost)' : 'fill-(--lost)/45'} />}
+              </g>
+            )
+          })}
+        </svg>
       </Frame>
     </Section>
   )
 }
 
-/** Who changed what, from the log. */
-function Changes({quiet}: {quiet: boolean}) {
-  const {found, trouble, reload} = useLook<LogPage>(`${base}/log?kind=change&limit=9`)
-  if (quiet && !found) return null
-  return (
-    <Section title="Latest mutations" trouble={found && trouble}>
-      {!found ? (trouble ? <Trouble text={trouble} again={reload} /> : <Blank label="Latest mutations" columns={CHANGES} blank={9} dense bare />)
-        : <Frame className="flex flex-1 flex-col">{found.lines.length === 0 ? <p className="p-(--pad) text-xs text-muted-foreground">None in the last 7 days.</p>
-          : <DataTable rows={found.lines} label="Latest mutations" columns={CHANGES} id={({id}) => id} dense bare className={found.lines.length === 9 ? 'flex-1' : undefined} />}</Frame>}
-    </Section>
-  )
-}
-const column = columnsOf<Line>()
-const CHANGES = column.columns([
-  column.display({id: 'by', header: 'By', meta: {className: 'max-w-24 min-w-20 truncate sm:max-w-44 sm:min-w-32'}, cell: ({row}) => row.original.who?.name ?? 'Unknown'}),
-  column.display({id: 'document', header: 'Document', meta: {lead: true, className: 'w-full min-w-24 font-mono font-normal'}, cell: ({row: {original}}) => {
-    const {documents = [], changed = 0, dataset} = original
-    return (
-    <span className="block truncate text-muted-foreground"><span className={wentWrong(original) ? 'text-destructive' : 'text-foreground'}>{documents[0]}</span>{changed > 1 && ` +${changed - 1}`}<span className="max-sm:hidden"> {dataset}</span></span>
-    )
-  }}),
-  column.display({id: 'time', header: 'Time', meta: {figures: true, className: 'text-muted-foreground whitespace-nowrap'}, cell: ({row}) => moment(row.original.time)}),
-])
-
-function Connect({dataset, closed, studio}: {dataset: string; closed: boolean; studio?: string}) {
+function Connect({dataset}: {dataset: string}) {
   const code = `import {createClient} from '@sanity/client'
 
 export const client = createClient({
@@ -184,17 +170,25 @@ export const client = createClient({
   useProjectHostname: false,
   useCdn: false,
 })`
-  const facts = [['Project ID', PROJECT], ['API', location.origin], ...(studio ? [['Studio', studio]] : [])] as [string, string][]
   return (
-    <Section title="Connect" side={<span className="mr-(--end) flex items-center gap-1"><Button variant="ghost" size="sm" onClick={() => copy(agentPrompt({url: location.origin, project: PROJECT, dataset, private: closed}), 'Prompt')}>Copy agent prompt</Button><CopyButton text={code} what="Configuration" label="Copy the client configuration" /></span>}>
-      <Frame className="flex flex-1 flex-col text-xs">
+    <Section title="Connect a website">
+      <Frame className="relative flex flex-1 flex-col bg-(--well)! text-xs">
+        <div className="absolute top-2 right-2 rounded-(--corner) bg-(--well)"><CopyButton text={code} what="Configuration" label="Copy the client configuration" /></div>
         <pre tabIndex={0} aria-label="Client configuration" className="flex-1 overflow-x-auto p-(--pad) font-mono leading-5">{coloured(code)}</pre>
-        <dl>{facts.map(([label, value]) => (
-          <div key={label} className="flex min-h-(--dense) items-center gap-(--near) border-t pr-(--end) pl-(--pad)"><dt className="w-20 shrink-0 text-muted-foreground">{label}</dt><dd className="min-w-0 flex-1 truncate font-mono">{bare(value)}</dd><CopyButton text={value} what={label} label={`Copy the ${label}`} /></div>
-        ))}</dl>
       </Frame>
     </Section>
   )
 }
-/** Texts in green, words of the language in grey. */
+
+const Addresses = ({studio, prompt}: {studio?: string; prompt: string}) => (
+  <Section title="Project">
+    <Frame className="flex flex-1 flex-col text-xs"><dl className="flex flex-1 flex-col">{([['Project ID', PROJECT, IdentificationCardIcon], ['API', location.origin, PlugsConnectedIcon], ...(studio ? [['Studio', studio, PencilSimpleLineIcon]] : [])] as [string, string, Icon][]).map(([label, value, Shape]) => (
+      <div key={label} className="flex min-h-(--row) flex-1 items-center gap-3 border-t pr-(--end) pl-(--pad) first:border-t-0"><Sign of={Shape} /><dt className="w-20 shrink-0 text-muted-foreground">{label}</dt><dd className="min-w-0 flex-1 truncate font-medium">{bare(value)}</dd><CopyButton text={value} what={label} label={`Copy the ${label}`} /></div>
+    ))}</dl>
+      <div className="flex min-h-(--row) items-center gap-3 border-t px-(--pad) py-(--near)"><Sign of={TerminalWindowIcon} /><p className="min-w-0 flex-1 text-pretty text-muted-foreground">Paste the prompt into a coding agent, and it connects your website.</p><Button variant="outline" size="sm" onClick={() => copy(prompt, 'Prompt')}>Copy prompt</Button></div>
+    </Frame>
+  </Section>
+)
+
+/** Texts in teal, words of the language in grey. */
 const coloured = (code: string) => code.split(/('[^']*'|\b(?:import|from|export|const|false)\b)/).map((bit, n) => (n % 2 ? <span key={n} className={bit.startsWith("'") ? 'text-success' : 'text-muted-foreground'}>{bit}</span> : bit))

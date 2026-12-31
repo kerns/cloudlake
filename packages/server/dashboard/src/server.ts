@@ -7,7 +7,8 @@ import {toast} from 'sonner'
 const root = document.getElementById('root')!
 export const PROJECT = root.dataset.project!
 /** `eu` or `us` when Cloudflare guarantees that the content stays there. */
-export const REGION = root.dataset.region
+export const REGION = root.dataset.region ?? ''
+export const VERSION = root.dataset.version ?? ''
 export const here = () => location.hash.replace(/^#\/?|\?.*$/g, '')
 
 const SESSION = `session ${PROJECT}`
@@ -36,9 +37,9 @@ export function remember(key: string, value: string) {
 export type Role = 'administrator' | 'editor' | 'viewer'
 /** Of people and of tokens. */
 export const ROLES: Record<Role, {title: string; does: string}> = {
-  administrator: {title: 'Admin', does: 'Full access, including people, tokens and datasets'},
-  editor: {title: 'Editor', does: 'Read, write, publish and delete documents'},
-  viewer: {title: 'Viewer', does: 'Read everything, including drafts'},
+  administrator: {title: 'Admin', does: 'Can do everything, including managing people, tokens and datasets'},
+  editor: {title: 'Editor', does: 'Can read, write, publish and delete documents'},
+  viewer: {title: 'Viewer', does: 'Can read all documents, including drafts'},
 }
 export const roles = (Object.entries(ROLES) as [Role, {title: string; does: string}][]).map(([role, {title, does}]): [Role, string, string] => [role, title, does])
 
@@ -120,7 +121,7 @@ export interface LogPage { lines: Line[]; newer: string; older: string | null; s
 export class SignedOut extends Error {}
 /** Whether somebody got in on this page. */
 let started = false
-const OVER = 'Session expired. Sign in again.'
+const OVER = 'Your session has expired. Sign in again.'
 
 async function request(path: string, method = 'GET', body?: unknown, seconds = 60): Promise<Response> {
   const session = sessionStorage.getItem(SESSION)
@@ -132,7 +133,7 @@ async function request(path: string, method = 'GET', body?: unknown, seconds = 6
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(seconds * 1000),
   }).catch(() => {
-    throw new Error('The server could not be reached. Check the connection and try again.')
+    throw new Error('The server could not be reached. Check your connection and try again.')
   })
   let answer = await send()
   // For a minute, a new address is not known everywhere at Cloudflare, and gets a page that
@@ -178,7 +179,7 @@ export function signIn() {
 }
 
 /** Says so, and leaves what somebody was filling in on the screen. */
-const ended = () => toast.error('Session expired', {id: 'ended', duration: Infinity, action: {label: 'Sign in', onClick: signIn}})
+const ended = () => toast.error('Your session has expired', {id: 'ended', duration: Infinity, action: {label: 'Sign in', onClick: signIn}})
 
 /** Somebody with a link from an admin or the command line. */
 export interface Guest { name: string; email: string; needsPassword: boolean; project: string; enter: (password?: string) => Promise<void> }

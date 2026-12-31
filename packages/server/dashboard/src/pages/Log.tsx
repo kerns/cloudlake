@@ -1,5 +1,6 @@
 // What this server was asked and what it sent, as it happens.
 import {type ReactNode, useCallback, useEffect, useMemo, useRef, useState} from 'react'
+import {BroadcastIcon, DotsThreeCircleIcon, type Icon, ImageSquareIcon, MagnifyingGlassIcon, PencilSimpleIcon, PulseIcon, SignInIcon, WebhooksLogoIcon} from '@phosphor-icons/react'
 import {cn} from 'cn'
 import {Button} from '@/components/ui/button'
 import {Input} from '@/components/ui/input'
@@ -10,9 +11,13 @@ import {Blank, DataTable, columnsOf} from '../table'
 import {addOrigin} from './Origins'
 
 /** On a line, and in the filter. */
-const KINDS: Record<Kind, [string, string]> = {
-  read: ['Query', 'Queries'], change: ['Mutation', 'Mutations'], file: ['Asset', 'Assets'], live: ['Listener', 'Listeners'],
-  webhook: ['Webhook', 'Webhooks'], signin: ['Auth', 'Auth'], other: ['Other', 'Management and other'],
+const KINDS: Record<Kind, [string, string, Icon]> = {
+  read: ['Query', 'Queries', MagnifyingGlassIcon], change: ['Mutation', 'Mutations', PencilSimpleIcon], file: ['Asset', 'Assets', ImageSquareIcon], live: ['Listener', 'Listeners', BroadcastIcon],
+  webhook: ['Webhook', 'Webhooks', WebhooksLogoIcon], signin: ['Sign-in', 'Sign-ins', SignInIcon], other: ['Other', 'Other requests', DotsThreeCircleIcon],
+}
+const KindOf = ({kind}: Line) => {
+  const [title, , Shape] = KINDS[kind]
+  return <span className="flex items-center gap-2"><Shape aria-hidden className="size-4 shrink-0 text-muted-foreground" /><span className="truncate">{title}</span></span>
 }
 const SLOW_MS = 500
 const LOOK_MS = 2000
@@ -197,12 +202,12 @@ export function Log() {
   }), [open, sites.rows])
 
   return (
-    <Page wide title="Log" text="Requests and webhook deliveries from the last 7 days. Tokens, passwords and IP addresses are not recorded."
+    <Page wide title="Log" text="You see requests and webhook deliveries from the last 7 days. We do not record tokens, passwords or IP addresses."
       command={['Tail', `npx cloudlake log --follow -c ${PROJECT}`]}>
       <section ref={list} aria-label="Requests">
       <div className="relative z-10 -mt-(--near) bg-(--pane) py-(--near) md:sticky md:top-0">
       <div role="search" aria-label="Log" className="flex flex-wrap gap-2">
-        <div className="flex min-w-56 flex-1 gap-2 max-xl:basis-full"><Input ref={search} type="search" aria-label="Search the log" placeholder="Search queries, paths, IDs, tags" maxLength={200} className="min-w-0 flex-1" value={typed} onChange={(event) => setTyped(event.target.value)} />
+        <div className="flex min-w-56 flex-1 gap-2 max-xl:basis-full"><span className="relative min-w-0 flex-1"><MagnifyingGlassIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" /><Input ref={search} type="search" aria-label="Search the log" placeholder="Search queries, paths, IDs, tags" maxLength={200} className="pl-9!" value={typed} onChange={(event) => setTyped(event.target.value)} /></span>
           {held > 0 && <span className="shrink-0 max-md:fixed max-md:bottom-4 max-md:left-1/2 max-md:-translate-x-1/2 max-md:rounded-md max-md:bg-popover max-md:shadow-md"><Button variant="outline" onClick={showNew}>Show {held} new</Button></span>}
         </div>
         <Pick wide label="Kind" value={wanted.kind} onPick={(kind) => want({kind})} options={[['', 'All kinds'], ...Object.entries(KINDS).map(([id, [, title]]): [string, string] => [id, title])]} />
@@ -212,16 +217,16 @@ export function Log() {
       </div>
       </div>
         {/* Said to everybody; shown when there is something to know, over the page but never over the heads or the filters. */}
-        <div className="pointer-events-none fixed inset-x-4 bottom-4 z-20 flex justify-center max-md:bottom-20 md:pl-60">
+        <div className="pointer-events-none fixed inset-x-4 bottom-4 z-20 flex justify-center max-md:bottom-20 md:pl-62">
           <p role="status" className={cn('min-w-0 text-xs wrap-anywhere', trouble && shown && !paused ? 'rounded-md border bg-popover px-(--near) py-2 text-destructive shadow-md' : 'sr-only')}>
             {paused ? 'Paused' : !shown ? (trouble ? '' : 'Loading…') : trouble ? `Not updating: ${trouble}` : held ? 'New requests' : shown.lines.length ? 'Live' : 'Live, no matches yet'}
           </p>
         </div>
         {!shown ? (trouble ? <Trouble text={trouble} again={reload} /> : <Blank {...table} blank={12} />) : (
           shown.lines.length > 0 ? <Frame><DataTable {...table} rows={shown.lines} detail={detail} /></Frame>
-            : shown.older ? <None title={`Nothing since ${moment(shown.since!)}`} text="Search further back with Show older." />
-              : narrowed ? <None title="No matches in the last 7 days" text="Change the search or clear the filters." action={<Button variant="outline" onClick={clear}>Clear filters</Button>} />
-                : <None title="No requests yet" text="Requests show up here within a few seconds." />
+            : shown.older ? <None title={`Nothing since ${moment(shown.since!)}`} text="Select Show older to search further back." />
+              : narrowed ? <None title="No matches in the last 7 days" text="Try another search, or clear the filters." action={<Button variant="outline" onClick={clear}>Clear filters</Button>} />
+                : <None icon={PulseIcon} title="No requests yet" text="You see a request here a few seconds after it is made." />
         )}
         {shown?.older && (
           <div className="flex flex-wrap items-center gap-3 pt-(--near)">
@@ -255,12 +260,12 @@ function about(line: Line): string[] {
   const {kind, method, path, query, documents, error, webhook} = line
   if (webhook) return [webhook.name, listed(line)]
   if (kind === 'signin') return [path?.endsWith('logout') ? 'Signed out' : error || wentWrong(line) ? 'Sign-in failed' : 'Signed in']
-  return ['', documents ? listed(line) : query ? query.trim().replace(/\s+/g, ' ') : kind === 'file' ? path?.split('/').pop() ?? '' : `${method} ${short(path)}`]
+  return ['', documents ? listed(line) : query ? query.trim().replace(/\s+/g, ' ') : kind === 'file' && method === 'GET' ? path?.split('/').pop() ?? '' : `${method} ${short(path)}`]
 }
 function asker({kind, who, from, program}: Line): ReactNode {
   if (who) return who.name
   if (kind === 'webhook') return 'Cloudlake'
-  return from ? <span className="font-mono">{bare(from)}</span> : program ?? 'Unknown'
+  return from ? bare(from) : program ?? 'Unknown'
 }
 
 const idOf = ({id}: Line) => id
@@ -275,20 +280,21 @@ const Took = ({ms}: Line) => <span className={ms >= SLOW_MS ? 'text-warning' : '
 const COLUMNS = column.columns([
   column.accessor('time', {header: 'Time', size: 108, minSize: 100, enableSorting: false, meta: {className: cn(WIDE, 'text-muted-foreground tabular-nums whitespace-nowrap')}, cell: ({getValue}) => exactly(getValue())}),
   column.display({id: 'status', header: 'Status', size: 80, minSize: 64, meta: {className: cn(WIDE, 'truncate tabular-nums')}, cell: ({row}) => <Result line={row.original} />}),
-  column.display({id: 'kind', header: 'Kind', size: 72, minSize: 72, meta: {className: cn(WIDE, 'truncate')}, cell: ({row}) => KINDS[row.original.kind][0]}),
+  column.display({id: 'kind', header: 'Kind', size: 108, minSize: 96, meta: {className: cn(WIDE, 'truncate')}, cell: ({row}) => <KindOf {...row.original} />}),
   column.display({id: 'request', header: 'Request', meta: {lead: true, className: 'max-xl:w-full xl:w-auto font-normal', second: 'xl:hidden'}, cell: ({row: {original: line}}) => {
     const [said, code] = about(line)
+    const Shape = KINDS[line.kind][2]
     return (
       <>
         <span className="flex gap-4 text-muted-foreground tabular-nums xl:hidden"><span className="w-20 whitespace-nowrap">{exactly(line.time)}</span><Result line={line} /><span className="min-w-0 flex-1 truncate max-sm:hidden">{asker(line)}</span><span className="ml-auto whitespace-nowrap"><Took {...line} /></span></span>
-        <span className="block truncate"><span className="mr-2 inline-block w-15 text-muted-foreground xl:hidden">{KINDS[line.kind][0]}</span>{said}{said && code && ', '}{code && <span className="font-mono">{code}</span>}</span>
+        <span className="block truncate"><span className="mr-3 inline-flex w-20 items-center gap-1.5 align-bottom text-muted-foreground xl:hidden"><Shape aria-hidden className="size-4 shrink-0" />{KINDS[line.kind][0]}</span>{said}{said && code && ', '}{code && <span className={line.query && !line.documents ? 'font-mono' : undefined}>{code}</span>}</span>
       </>
     )
   }}),
   column.display({id: 'from', header: 'From', size: 180, meta: {className: cn(WIDE, 'truncate text-muted-foreground')}, cell: ({row}) => asker(row.original)}),
-  column.display({id: 'dataset', header: 'Dataset', size: 104, minSize: 88, meta: {className: cn(WIDE, 'truncate font-mono text-muted-foreground')}, cell: ({row}) => row.original.dataset}),
+  column.display({id: 'dataset', header: 'Dataset', size: 104, minSize: 88, meta: {className: cn(WIDE, 'truncate text-muted-foreground')}, cell: ({row}) => row.original.dataset}),
   column.display({id: 'client', header: 'Client', size: 128, meta: {className: cn(WIDE, 'truncate text-muted-foreground')}, cell: ({row}) => row.original.program}),
-  column.display({id: 'tag', header: 'Tag', size: 120, meta: {className: cn(WIDE, 'truncate font-mono text-muted-foreground')}, cell: ({row}) => row.original.tag}),
+  column.display({id: 'tag', header: 'Tag', size: 120, meta: {className: cn(WIDE, 'truncate text-muted-foreground')}, cell: ({row}) => row.original.tag}),
   column.display({id: 'cache', header: 'Cache', size: 72, meta: {className: cn(WIDE, 'text-muted-foreground')}, cell: ({row}) => row.original.cached && 'Hit'}),
   column.display({id: 'took', header: 'Duration', size: 88, minSize: 80, meta: {figures: true, className: cn(WIDE, 'whitespace-nowrap')}, cell: ({row}) => <Took {...row.original} />}),
   column.display({id: 'more', size: 48, meta: {end: true}}),
@@ -317,25 +323,24 @@ function inVision({kind, path = '', query, params, perspective, from}: Line, sit
 function About({line, sites, onAdd}: {line: Line; sites?: Site[]; onAdd: (origin: string) => void}) {
   const vision = inVision(line, sites)
   const {time, method, path, dataset, status, ms, cached, blocked, error, who, from, program, tag, query, params, perspective, documents, webhook} = line
-  const code = (text?: string) => text && <code className="font-mono">{text}</code>
-  const facts: [string, ReactNode][] = [
+    const facts: [string, ReactNode][] = [
     ['Time', new Date(time).toLocaleString(undefined, {dateStyle: 'long', timeStyle: 'medium'})],
     ['Response', status === null ? `None after ${lasted(ms)}` : `${status} in ${lasted(ms)}${cached ? ', cache hit' : ''}${blocked ? ', blocked by CORS' : ''}`],
     ['Identity', who && (who.type === 'token' ? `${who.name} (API token)` : who.name)],
     ['Origin', from && <Address key="from">{from}</Address>],
     ['Client', program],
-    ['Request tag', code(tag)],
-    ['Dataset', code(dataset)],
+    ['Request tag', tag],
+    ['Dataset', dataset],
     ['Perspective', perspective],
-    ['Documents', documents && code(listed(line))],
-    ['Sent to', code(webhook?.host)],
-    ['Request', path && code(`${method} ${path}`)],
+    ['Documents', documents && listed(line)],
+    ['Sent to', webhook?.host],
+    ['Request', path && `${method} ${path}`],
   ]
   return (
     <div className="flex flex-col gap-(--pad) p-(--pad) pt-(--near)">
       {(blocked || error) && (
         <div className="flex flex-col items-start gap-3">
-          {blocked && <p className="wrap-anywhere">{code(from) ?? 'This origin'} is not an allowed CORS origin, so the browser discarded the response.</p>}
+          {blocked && <p className="wrap-anywhere">{from ?? 'This origin'} is not an allowed CORS origin, so the browser blocked the response.</p>}
           {error && <p className="wrap-anywhere text-destructive">{error}</p>}
           {blocked && from && <Button variant="outline" onClick={() => onAdd(from)}>Add origin</Button>}
         </div>

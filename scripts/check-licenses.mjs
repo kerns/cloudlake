@@ -20,7 +20,7 @@ contains(editor, [...inventory.map(({name, version}) => '===== ' + name + '@' + 
   'GNU GENERAL PUBLIC LICENSE', 'GNU LESSER GENERAL PUBLIC LICENSE', 'Mozilla Public License Version 2.0'])
 contains(join(studio, '_headers'), ['Link: </cloudlake-notices.txt>; rel="license"'])
 contains('packages/server/public/ui/dashboard/LICENSES.md', ['Copyright (c) 2023 shadcn', 'Wombosvideo',
-  'Tailwind Labs', 'JetBrains Mono Project Authors', 'Inter Project Authors', 'Cole Bemis', 'Phosphor Icons'])
+  'Tailwind Labs', 'Inter Project Authors', 'Cole Bemis', 'Phosphor Icons'])
 contains('examples/website/public/cloudlake-notices.txt', ['@sanity/client@', 'Mozilla Public License Version 2.0',
   'Inter Project Authors', 'Copyright (c) Microsoft Corporation'])
 const rust = read('packages/server/engine/LICENSES.txt')
@@ -51,7 +51,7 @@ assert.deepEqual(ai.paths.toSorted(), ['LICENSE', 'README.md', 'index.d.ts', 'in
 const server = pack('packages/server')
 needs(server, ['LICENSE', 'README.md', 'THIRD-PARTY-NOTICES.md', 'wrangler.jsonc', 'connect/cloudlake.mjs', 'engine/LICENSES.txt', 'engine/Cargo.lock',
   'engine/vendor/LICENSE', 'engine/vendor/liberty-mutate/THIRD-PARTY-NOTICES', 'engine/vendor/liberty-mutate/AUTHORS',
-  'public/ui/fonts/inter-OFL.txt', 'public/ui/fonts/jetbrains-mono-OFL.txt', 'public/ui/dashboard/LICENSES.md', 'public/ui/dashboard/app.js'])
+  'public/ui/fonts/inter-OFL.txt', 'public/ui/dashboard/LICENSES.md', 'public/ui/dashboard/app.js'])
 const cli = pack('packages/cli')
 needs(cli, ['LICENSE', 'README.md', 'THIRD-PARTY-NOTICES.md', 'starter/LICENSE', 'licenses/GPL-3.0.txt', 'licenses/supplements.json',
   ...Object.values(JSON.parse(read('packages/cli/licenses/supplements.json'))).flatMap(({file, extra}) =>

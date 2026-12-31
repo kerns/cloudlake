@@ -30,14 +30,12 @@ The built dashboard includes `public/ui/dashboard/LICENSES.md`. It credits
 React, Base UI, Floating UI, TanStack, Phosphor, Lucide (including Feather by
 Cole Bemis), Sonner, next-themes, cn, clsx and class-variance-authority, among
 others. It includes the copied shadcn/ui components' MIT notice (copyright 2023
-shadcn), Tailwind CSS and tw-animate-css notices, and font licences. Cloudlake
+shadcn), Tailwind CSS and tw-animate-css notices, and the font licence. Cloudlake
 adjusts Sonner's style injection at build time and serves its styles as CSS.
 
-[Inter](https://github.com/rsms/inter) by the Inter Project Authors and
-[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) by the JetBrains
-Mono Project Authors are distributed via [Fontsource](https://fontsource.org/).
-Keep [Inter's OFL](public/ui/fonts/inter-OFL.txt) and
-[JetBrains Mono's OFL](public/ui/fonts/jetbrains-mono-OFL.txt) with the fonts.
+[Inter](https://github.com/rsms/inter) by the Inter Project Authors is
+distributed via [Fontsource](https://fontsource.org/). Keep
+[Inter's OFL](public/ui/fonts/inter-OFL.txt) with the font files.
 
 Sanity and Cloudflare names identify the software and platform involved.
 Cloudlake is independent of both companies. All marks belong to their owners.

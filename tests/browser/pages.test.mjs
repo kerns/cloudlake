@@ -167,7 +167,7 @@ test('dashboard: a key is shown once, works, and stops when removed', async ({pa
   await expect(page.getByRole('alert').filter({hasText: 'could not be reached'})).toBeVisible()
   broken = false
   await page.getByRole('button', {name: 'Try again'}).click()
-  await expect(row(page, label)).toContainText('Read everything, including drafts')
+  await expect(row(page, label)).toContainText('Can read all documents, including drafts')
 
   // A key to read reads drafts, and neither writes nor manages.
   const id = await docs.draft({title: label})
@@ -269,7 +269,7 @@ test('dashboard: a webhook is made, sends, says why it failed, and is removed', 
     expect(after).toEqual({...hook, rule: {...hook.rule, on: ['update', 'delete']}, updatedAt: after.updatedAt})
     await more(page, name, 'Disable…')
     await page.getByRole('alertdialog').getByRole('button', {name: 'Disable'}).click()
-    await expect(page.getByText('Disabled, nothing is sent.')).toBeVisible()
+    await expect(page.getByText('This webhook is disabled and sends nothing.')).toBeVisible()
     await more(page, name, 'Delete…')
     await page.getByRole('alertdialog').getByRole('button', {name: 'Delete'}).click()
     await expect(heading(page, 'Webhooks')).toBeVisible()
@@ -348,7 +348,7 @@ test('dashboard: a dataset asks before it is public or gone, an origin before it
 
 test('the plugin opens Manage project in the dashboard with the same session', async ({person}) => {
   const page = await person('eva', '/structure')
-  await page.getByTestId('studio-navbar').getByRole('button', {name: /Demo/}).first().click()
+  await page.getByTestId('studio-navbar').getByRole('button', {name: /Content/}).first().click()
   await expect(page.getByRole('link', {name: /Manage project/}).first()).toHaveAttribute('href', /^https:\/\/(?:www\.)?sanity\.io\/manage\/project\//)
   await page.context().route(/^https:\/\/(?:www\.)?sanity\.io\//, (route) => route.abort())
   const [admin] = await Promise.all([page.waitForEvent('popup'), page.getByRole('link', {name: /Manage project/}).first().click()])
@@ -382,11 +382,11 @@ test('the sign-in page says what to do about a forgotten password', async ({page
 
 test('the dashboard waits while Cloudflare does not know a new address everywhere', async ({page}) => {
   await enter(page, await administrator())
-  await expect(heading(page, 'Overview')).toBeVisible()
+  await expect(page.getByRole('heading', {level: 1, name: 'cloudlake-demo'})).toBeVisible()
   let strange = 0
   await page.route(/\/v1\//, (route) => (strange++ < 2 ? route.fulfill({status: 404, contentType: 'text/html', body: '<h1>There is nothing here yet</h1>'}) : route.fallback()))
   await page.reload()
-  await expect(heading(page, 'Overview')).toBeVisible()
+  await expect(page.getByRole('heading', {level: 1, name: 'cloudlake-demo'})).toBeVisible()
   expect(strange).toBeGreaterThan(2)
   // What the server itself does not have is said at once.
   await page.unroute(/\/v1\//)
@@ -535,12 +535,15 @@ test('dashboard: a menu stays open when a dialog was closed just before', async 
   await expect(page.getByRole('menuitem', {name: 'Remove…'})).toBeVisible()
 })
 
-test('dashboard: with another Cloudlake to go to, its name opens a menu', async ({page}) => {
+test('dashboard: the menu of the project has its ID, and other Cloudlakes to go to', async ({page}) => {
   const {email, password} = await administrator()
   await enter(page, {email, password}, '/admin#/people')
   await expect(heading(page, 'People')).toBeVisible()
-  const opener = page.locator('[data-slot="sidebar-header"]').getByRole('button')
-  await expect(opener).toHaveCount(0)
+  const opener = page.getByRole('button', {name: `Project ${project}`})
+  const items = page.getByRole('menuitem')
+  await opener.click()
+  await expect(items).toHaveText(['Copy project ID', 'Copy API URL'])
+  await page.keyboard.press('Escape')
   const before = await page.locator('[data-slot="sidebar-header"]').boundingBox()
   sql(`INSERT INTO others VALUES ('${email}', 'Acme with a name that is far too long for any menu to show', 'https://acme.example.com')`)
   try {
@@ -548,11 +551,11 @@ test('dashboard: with another Cloudlake to go to, its name opens a menu', async 
     await opener.click()
     // The menu does not move what is below it.
     expect(await page.locator('[data-slot="sidebar-header"]').boundingBox()).toEqual(before)
-    const items = page.getByRole('menuitem')
-    await expect(items).toHaveCount(2)
+    await expect(items).toHaveCount(4)
+    const other = items.nth(1)
     await expect(items.first()).toHaveAttribute('aria-current', 'true')
-    await expect(items.last()).toHaveAttribute('href', 'https://acme.example.com/admin#/people')
-    const [box, menu] = [await items.last().boundingBox(), await page.getByRole('menu').boundingBox()]
+    await expect(other).toHaveAttribute('href', 'https://acme.example.com/admin#/people')
+    const [box, menu] = [await other.boundingBox(), await page.getByRole('menu').boundingBox()]
     expect(box.x + box.width).toBeLessThanOrEqual(menu.x + menu.width)
     await page.route('https://acme.example.com/**', (route) => route.fulfill({contentType: 'text/html', body: 'The other one'}))
     // The one that is open stays as it is.
@@ -567,8 +570,8 @@ test('dashboard: with another Cloudlake to go to, its name opens a menu', async 
     await expect(heading(page, 'People')).toBeVisible()
     await opener.press('Enter')
     await expect(items.first()).toBeFocused()
-    await page.keyboard.press('End')
-    await expect(items.last()).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expect(other).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(page.getByText('The other one')).toBeVisible()
   } finally {
@@ -588,6 +591,38 @@ test('dashboard fits a small phone', async ({page}) => {
     // A text that ends in … is measured by the box that cuts it, and code by the box it scrolls in.
     const outside = await page.evaluate(() => [...document.querySelectorAll('main *')].filter((node) => !node.parentElement.closest('.truncate, pre') && node.getBoundingClientRect().right > innerWidth + 1).map((node) => node.outerHTML.slice(0, 80)))
     expect(outside, place).toEqual([])
+  }
+})
+
+test('the example website searches from the browser once it is a CORS origin', async ({page, docs}) => {
+  test.skip(!site, 'no example website is deployed (SITE_URL)')
+  const word = `lake${randomUUID().slice(0, 8)}`
+  const id = await docs.draft({title: `The ${word}`, slug: {_type: 'slug', current: `test-${word}`}, publishedAt: new Date().toISOString()})
+  await call(`/${V}/data/actions/${dataset}`, {method: 'POST', token: docs.token, body: {actions: [{actionType: 'sanity.action.document.publish', draftId: `drafts.${id}`, publishedId: id}]}})
+  const {origin} = new URL(site)
+  const cors = `/v1/projects/${project}/cors`
+  const listed = async () => (await call(cors, {token: docs.token})).json.find((one) => one.origin === origin)
+  const before = await listed()
+  if (before) await call(`${cors}/${before.id}`, {method: 'DELETE', token: docs.token})
+  try {
+    await page.goto(`${site}/search?q=${word}`)
+    // It says what is missing, and leads to the form where that is added.
+    const open = page.getByRole('link', {name: 'Open CORS origins'})
+    await expect(open).toHaveAttribute('href', `${api}/admin#/cors?add=${encodeURIComponent(origin)}`)
+    await enter(page, await administrator(), `/admin#/cors?add=${encodeURIComponent(origin)}`)
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('textbox', {name: 'Origin'})).toHaveValue(origin)
+    await dialog.getByRole('button', {name: 'Add origin'}).click()
+    await expect(dialog).toHaveCount(0)
+    expect((await listed()).allowCredentials).toBe(false)
+    await page.goto(`${site}/search`)
+    await page.getByLabel('Search in notes').fill(word)
+    await page.getByRole('link', {name: `The ${word}`}).click()
+    await expect(page.locator('h1')).toHaveText(`The ${word}`)
+  } finally {
+    const now = await listed()
+    if (now) await call(`${cors}/${now.id}`, {method: 'DELETE', token: docs.token})
+    if (before) await call(cors, {method: 'POST', token: docs.token, body: {origin, allowCredentials: before.allowCredentials}})
   }
 })
 

@@ -29,7 +29,7 @@ function additionalNotices(): Plugin {
     name: 'cloudlake-notices',
     writeBundle({dir}) {
       const files = ['../LICENSE', 'src/components/ui/LICENSE.md', 'node_modules/tailwindcss/LICENSE',
-        'node_modules/tw-animate-css/LICENSE', '../public/ui/fonts/inter-OFL.txt', '../public/ui/fonts/jetbrains-mono-OFL.txt']
+        'node_modules/tw-animate-css/LICENSE', '../public/ui/fonts/inter-OFL.txt']
       for (const file of files) {
         const label = file === '../LICENSE' ? 'Cloudlake' : file === 'src/components/ui/LICENSE.md' ? 'shadcn/ui' : file
         appendFileSync(resolve(dir!, 'LICENSES.md'), `\n## ${label}\n\n${readFileSync(resolve(import.meta.dirname, file), 'utf8')}\n`)

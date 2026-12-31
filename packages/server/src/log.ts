@@ -210,10 +210,10 @@ function scrubbed(line: Line): Line {
 }
 
 export function kindOf(method: string, path: string): Kind {
-  if (/^\/(images|files)\//.test(path)) return 'file'
+  if (/^\/(images|files|assets)\//.test(path)) return 'file'
   if (/^\/auth\/(login|logout)$/.test(path) && method === 'POST') return 'signin'
   if (/^\/(data\/(listen|live)|socket|collaboration\/comments\/listen)(\/|$)|\/live\/events$/.test(path)) return 'live'
-  if (/^\/(data\/(mutate|actions)|assets)\//.test(path)) return 'change'
+  if (/^\/data\/(mutate|actions)\//.test(path)) return 'change'
   if (/^\/data\/|^\/projects\/[^/]+\/datasets\/[^/]+\/query$/.test(path)) return 'read'
   if (path.startsWith('/collaboration/')) return method === 'GET' || path.endsWith('/query') ? 'read' : 'change'
   return 'other'

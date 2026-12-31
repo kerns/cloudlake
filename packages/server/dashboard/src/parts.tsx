@@ -1,5 +1,5 @@
 import {type ComponentProps, Fragment, type ReactNode, useState, useSyncExternalStore} from 'react'
-import {CaretLeftIcon, CopyIcon, DotsThreeIcon} from '@phosphor-icons/react'
+import {CaretLeftIcon, CopyIcon, DotsThreeIcon, type Icon} from '@phosphor-icons/react'
 import type {LucideIcon} from 'lucide-react'
 import {cn} from 'cn'
 import {toast} from 'sonner'
@@ -9,13 +9,15 @@ import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger
 import {Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle} from '@/components/ui/empty'
 import {InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput} from '@/components/ui/input-group'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
+import {GROUND, WATER, blocksOf} from '../../src/mark'
+import {PROJECT} from './server'
 
 export async function copy(text: string, what: string) {
   try {
     await navigator.clipboard.writeText(text)
     toast.success(`${what} copied`)
   } catch {
-    toast.error('The browser blocked clipboard access. Select the text and copy it.')
+    toast.error('Your browser blocked access to the clipboard. Select the text and copy it yourself.')
   }
 }
 
@@ -31,6 +33,8 @@ export async function attempt(work: () => Promise<unknown>, said: string) {
 
 interface PageProps {
   title: string
+  /** Beside the title. */
+  sign?: ReactNode
   text?: ReactNode
   action?: ReactNode
   /** What it does, and the command. */
@@ -42,14 +46,17 @@ interface PageProps {
   children: ReactNode
 }
 
-export function Page({title, text, action, command, back, wide, children}: PageProps) {
+export function Page({title, sign, text, action, command, back, wide, children}: PageProps) {
   return (
     <div data-slot="page" data-wide={wide || undefined} className="mx-auto w-full flex-1">
       <header>
         {back && <p className="-mb-1 basis-full text-xs"><a href={back[0]} className="flex w-fit items-center gap-1.5 text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"><CaretLeftIcon aria-hidden data-turn />{back[1]}</a></p>}
-        <div className="flex min-w-0 flex-1 flex-col max-sm:basis-full gap-1">
-          <h1 tabIndex={-1} className="min-w-0 text-2xl font-semibold tracking-tight wrap-anywhere outline-none">{title}</h1>
-          {text && <p className="max-w-3xl text-sm text-pretty text-muted-foreground">{text}</p>}
+        <div className="flex min-w-0 flex-1 items-center gap-4 max-sm:basis-full">
+          {sign}
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <h1 tabIndex={-1} className="min-w-0 text-2xl font-semibold tracking-tight wrap-anywhere outline-none">{title}</h1>
+            {text && <div className="max-w-3xl text-sm text-pretty text-muted-foreground">{text}</div>}
+          </div>
         </div>
         {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
       </header>
@@ -112,8 +119,8 @@ export const CopyButton = ({text, what, label}: {text: string; what: string; lab
 /** What holds a list: how it is set off from the page is up to index.css. */
 export const Frame = ({children, className}: {children: ReactNode; className?: string}) => <div data-slot="frame" className={cn('min-w-0', className)}>{children}</div>
 
-export const None = ({title, text, action}: {title: string; text: string; action?: ReactNode}) => (
-  <Frame><Empty className="flex-none border-0"><EmptyHeader><EmptyTitle>{title}</EmptyTitle><EmptyDescription>{text}</EmptyDescription></EmptyHeader>{action && <EmptyContent>{action}</EmptyContent>}</Empty></Frame>
+export const None = ({icon, title, text, action}: {icon?: Icon; title: string; text: string; action?: ReactNode}) => (
+  <Frame><Empty className="flex-none border-0"><EmptyHeader>{icon && <Sign of={icon} />}<EmptyTitle>{title}</EmptyTitle><EmptyDescription>{text}</EmptyDescription></EmptyHeader>{action && <EmptyContent>{action}</EmptyContent>}</Empty></Frame>
 )
 
 export const Trouble = ({text, again}: {text: string; again: () => void}) => (
@@ -142,13 +149,13 @@ export const Facts = ({of}: {of: [string, ReactNode][]}) => (
 )
 
 /** An address, which may go on to the next line after a slash or a full stop. */
-export const Address = ({children, before}: {children: string; before?: string}) => <span className="font-mono wrap-break-word">{before && <span className="text-muted-foreground">{before}</span>}{children.split(/(?<=[/.])(?![/.])/).map((bit, n) => <Fragment key={n}>{bit}<wbr /></Fragment>)}</span>
+export const Address = ({children, before}: {children: string; before?: string}) => <span className="wrap-break-word">{before && <span className="text-muted-foreground">{before}</span>}{children.split(/(?<=[/.])(?![/.])/).map((bit, n) => <Fragment key={n}>{bit}<wbr /></Fragment>)}</span>
 
 /** What a program sent or asked, as it is. */
 export const Code = ({title, children}: {title: string; children?: string}) => (
   <div className="flex min-w-0 flex-col gap-1.5 text-xs">
     <p className="text-muted-foreground">{title}</p>
-    {children && <pre tabIndex={0} aria-label={title} className="max-h-72 overflow-auto bg-(--pane) p-(--near) font-mono wrap-anywhere whitespace-pre-wrap">{children}</pre>}
+    {children && <pre tabIndex={0} aria-label={title} className="max-h-72 overflow-auto bg-(--well) p-(--near) font-mono wrap-anywhere whitespace-pre-wrap">{children}</pre>}
   </div>
 )
 
@@ -160,7 +167,19 @@ export const Face = ({name}: {name: string}) => (
   </Avatar>
 )
 
-export const Mark = ({name}: {name: string}) => <span aria-hidden data-slot="mark" className="grid size-6 shrink-0 place-items-center bg-foreground text-xs font-semibold text-background">{[...name][0]?.toUpperCase()}</span>
+/** The sign of a Cloudlake, see src/mark.ts. */
+export const Mark = ({id = PROJECT, className = 'size-7'}: {id?: string; className?: string}) => (
+  <svg aria-hidden data-slot="mark" viewBox="0 0 7 7" className={cn('shrink-0', className)}>
+    <rect width="7" height="7" rx="1.5" fill={GROUND} />
+    {blocksOf(id).map(([x, y]) => <rect key={`${x} ${y}`} x={x + 1} y={y + 1} width="1.02" height="1.02" fill={WATER[y]} />)}
+  </svg>
+)
+
+/** What kind of thing this is. */
+export const Sign = ({of: Shape, tone}: {of: Icon; tone?: 'bad'}) => <span aria-hidden data-slot="sign" data-tone={tone}><Shape weight={tone ? 'regular' : 'duotone'} /></span>
+
+/** What a row is about, behind its sign. */
+export const Lead = ({of, tone, children}: {of: Icon; tone?: 'bad'; children: ReactNode}) => <span className="flex items-center gap-3"><Sign of={of} tone={tone} /><span className="min-w-0 flex-1 wrap-break-word">{children}</span></span>
 
 interface Action { title: string; icon: LucideIcon; run: () => void; gone?: boolean }
 

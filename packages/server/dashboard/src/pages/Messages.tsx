@@ -21,15 +21,15 @@ export function Messages({id}: {id: string}) {
   if (hooks.trouble && !hooks.rows) return <Page back={back} title="Webhook"><Trouble text={hooks.trouble} again={hooks.reload} /></Page>
   if (!hooks.rows) return (
     <Page back={back} title="Webhook" action={<Button variant="outline" disabled>Edit</Button>}>
-      <Facts of={['URL', 'Trigger'].map((name) => [name, <span key={name} className="font-mono"><Skeleton className="inline-block h-3 w-48 max-w-3/4 align-middle" />&nbsp;</span>])} />
+      <Facts of={['URL', 'Trigger'].map((name) => [name, <span key={name}><Skeleton className="inline-block h-3 w-48 max-w-3/4 align-middle" />&nbsp;</span>])} />
       <Section title="Deliveries"><Blank label="Deliveries" columns={COLUMNS} /></Section>
     </Page>
   )
-  if (!hook) return <Page back={back} title="Webhook not found" text="It has been deleted.">{null}</Page>
+  if (!hook) return <Page back={back} title="Webhook not found" text="Somebody has deleted this webhook.">{null}</Page>
   return (
     <Page back={back} title={hook.name}
       action={<><Button variant="outline" aria-disabled={opening || undefined} onClick={() => change(hook)}>{opening ? 'Loading…' : 'Edit'}</Button><More of={hook.name} actions={actions(hook)} /></>} command={['Deliveries', `npx cloudlake webhooks log ${/^[\w.-]+$/.test(hook.name) ? hook.name : hook.id} -c ${PROJECT}`]}>
-      <Facts of={[['URL', <Address key="url">{bare(hook.url)}</Address>], ['Trigger', <Rule key="rule" hook={hook} />], ['Status', hook.isDisabled && 'Disabled, nothing is sent.']]} />
+      <Facts of={[['URL', <Address key="url">{bare(hook.url)}</Address>], ['Trigger', <Rule key="rule" hook={hook} />], ['Status', hook.isDisabled && 'This webhook is disabled and sends nothing.']]} />
       <Sent hook={hook} />
     </Page>
   )
@@ -77,10 +77,10 @@ function Sent({hook}: {hook: Hook}) {
   return (
     <Section title="Deliveries" trouble={messages && trouble}>
       {!messages ? (trouble ? <Trouble text={trouble} again={() => setAgain(again + 1)} /> : <Blank label="Deliveries" columns={COLUMNS} />) : <>
-        {messages.length === 0 ? <None title="No deliveries" text={hook.isDisabled ? 'The webhook is disabled.' : 'Publish a matching document. Its delivery shows up here within seconds.'} />
+        {messages.length === 0 ? <None title="No deliveries" text={hook.isDisabled ? 'The webhook is disabled.' : 'Publish a document that matches. You see its delivery here within seconds.'} />
           : <Frame><DataTable rows={messages} label="Deliveries" columns={COLUMNS} id={({id}) => id}
             detail={{open, onOpen: setOpen, name: named, of: (one) => <div className="flex flex-col gap-(--pad) p-(--pad) pt-(--near)"><Tries hook={hook} message={one} /><Code title="Payload">{pretty(one.payload)}</Code></div>}} /></Frame>}
-        {messages.length === asked && (asked === ALL ? <p className="text-xs text-muted-foreground">Showing the latest {ALL}.</p>
+        {messages.length === asked && (asked === ALL ? <p className="text-xs text-muted-foreground">These are the latest {ALL} deliveries.</p>
           : <Button variant="outline" className="self-start" onClick={() => setMost(ALL)}>{most === asked ? 'Show more' : 'Loading…'}</Button>)}
       </>}
     </Section>
@@ -112,13 +112,13 @@ const COLUMNS = column.columns([
   column.accessor(titleOf, {id: 'document', header: 'Document', meta: {lead: true, second: '', third: 'lg:hidden'}, cell: ({row: {original: one}}) => {
     const title = titleOf(one) !== one.documentId
     return (
-      <><span className={title ? 'block wrap-break-word' : 'block font-mono wrap-break-word'}>{titleOf(one)}</span>
-        <span className="mt-0.5 block font-normal text-muted-foreground">{title && <span className="font-mono wrap-anywhere">{one.documentId}</span>}<span className="whitespace-nowrap not-first:ml-3 sm:hidden">{moment(one.createdAt)}</span></span>
+      <><span className="block wrap-break-word">{titleOf(one)}</span>
+        <span className="mt-0.5 block font-normal text-muted-foreground">{title && <span className="wrap-anywhere">{one.documentId}</span>}<span className="whitespace-nowrap not-first:ml-3 sm:hidden">{moment(one.createdAt)}</span></span>
         <span className="mt-0.5 block font-normal lg:hidden"><Went message={one} /></span></>
     )
   }}),
   column.accessor(({status}) => STATUS[status], {id: 'status', header: 'Status', meta: {bar: 'w-64', className: 'max-lg:hidden'}, cell: ({row}) => <Went message={row.original} />}),
-  column.accessor('dataset', {header: 'Dataset', meta: {className: 'max-xl:hidden font-mono text-muted-foreground'}}),
+  column.accessor('dataset', {header: 'Dataset', meta: {className: 'max-xl:hidden text-muted-foreground'}}),
   column.accessor('createdAt', {header: 'Sent', sortDescFirst: true, meta: {className: 'max-sm:hidden text-muted-foreground whitespace-nowrap'}, cell: ({getValue}) => moment(getValue())}),
   column.display({id: 'more', header: 'Details', meta: {end: true}}),
 ])
@@ -154,7 +154,7 @@ function Tries({hook, message}: {hook: Hook; message: Message}) {
   }, [hook.id, message.id, message.status, message.failureCount, again])
   if (trouble) return <Trouble text={trouble} again={() => setAgain(again + 1)} />
   if (!tries) return <Skeleton className="h-5 w-1/2" />
-  if (tries.length === 0) return <p className="text-xs text-muted-foreground">{message.status === 'canceled' ? 'Canceled before it was sent.' : 'No attempts yet.'}</p>
+  if (tries.length === 0) return <p className="text-xs text-muted-foreground">{message.status === 'canceled' ? 'This delivery was canceled before we sent it.' : 'No attempts yet.'}</p>
   return tries.map((one) => (
     <Code key={one.id} title={`${exactly(one.createdAt, true)}: ${one.resultCode === null ? REASON[one.failureReason ?? 'other'] ?? REASON.other : `HTTP ${one.resultCode}`} in ${lasted(one.duration)}`}>
       {one.resultBody ? pretty(one.resultBody) : undefined}

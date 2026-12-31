@@ -1,3 +1,4 @@
+import {UsersIcon} from '@phosphor-icons/react'
 import {KeyRound} from 'lucide-react'
 import {toast} from 'sonner'
 import {Button} from '@/components/ui/button'
@@ -11,7 +12,7 @@ export const roleOf = (role: Role) => `${/^[ae]/.test(role) ? 'an' : 'a'} ${ROLE
 
 const handOver = (person: string, code: string) => ({
   title: `Link for ${person}`, label: 'Link', value: invitationLink(code),
-  text: 'Send it to them. It works once, within 3 days, and lets them choose their password.',
+  text: 'Send this link to them. They use it to choose a password. It works once, and it expires after 3 days.',
 })
 
 export const addPerson = ({open, people}: Desk) => open({
@@ -38,7 +39,7 @@ export const addPerson = ({open, people}: Desk) => open({
 })
 
 export const changePassword = (open: Desk['open'], me: Me) => open({
-  title: 'Change password', text: 'Ends your other sessions.',
+  title: 'Change password', text: 'This signs you out everywhere else.',
   fields: [
     {id: 'current', label: 'Current password', type: 'password', autoComplete: 'current-password'},
     {id: 'password', label: 'New password', type: 'password', autoComplete: 'new-password', hint: 'At least 12 characters'},
@@ -67,7 +68,7 @@ const COLUMNS = column.columns([
 ])
 const Name = ({of: {id, name, email}}: {of: Person}) => (
   <span className="flex items-center gap-3">
-    <span className="contents max-sm:hidden"><Face name={name} /></span>
+    <Face name={name} />
     <span className="min-w-0 wrap-break-word">{name}{useDesk().me.id === id && <span className="font-normal text-muted-foreground"> (you)</span>}{' '}<span className="block truncate font-normal text-muted-foreground lg:hidden">{email}</span></span>
   </span>
 )
@@ -79,18 +80,18 @@ function usePerson(one: Person) {
     const save = async () => { await api(at, 'PATCH', {role}); people.set(one, {role}); await people.reload() }
     if (role !== 'administrator') return attempt(save, `${one.name} is now ${roleOf(role)}`)
     ask({
-      title: `Make ${one.name} an admin?`, text: 'Admins manage people, tokens, webhooks and datasets, and can remove you.', action: 'Make admin',
+      title: `Make ${one.name} an admin?`, text: 'Admins manage people, tokens, webhooks and datasets. They can also remove you.', action: 'Make admin',
       run: async () => { await save(); toast.success(`${one.name} is now an admin`) },
     })
   }
   const newOne = () => ask({
-    title: `Reset the password of ${one.name}?`, text: 'Their password stops working and all their sessions end. You get a link with which they choose a new one.', action: 'Reset password',
+    title: `Reset the password of ${one.name}?`, text: 'This ends their password and signs them out everywhere. You get a link to send them, so that they can choose a new password.', action: 'Reset password',
     run: async () => {
       hand(handOver(one.name, (await api<{invitation: string}>(`${at}/password`, 'PUT', {})).invitation))
     },
   })
   const remove = () => ask({
-    title: `Remove ${one.name}?`, text: 'All their sessions end now. Documents they edited are kept.', action: 'Remove person', gone: true,
+    title: `Remove ${one.name}?`, text: 'This signs them out everywhere, and they can no longer sign in. The documents they edited stay.', action: 'Remove person', gone: true,
     run: async () => { await api(at, 'DELETE'); void people.reload(); toast.success(`${one.name} removed`); focusHeading() },
   })
   return {you: one.id === me.id, setRole, newOne, remove, change: () => changePassword(open, me)}
@@ -109,9 +110,9 @@ export function People() {
   const {people} = desk
   useFresh(people)
   return (
-    <Page title="People" text="Accounts for the Studio and this dashboard. A role applies to every dataset." action={<Button onClick={() => addPerson(desk)}>Add person</Button>}
+    <Page title="People" text="These people can sign in to the Studio. Admins can also use this dashboard. A role applies to every dataset." action={<Button onClick={() => addPerson(desk)}>Add person</Button>}
       command={['Add', `npx cloudlake people add anna@example.com --role editor -c ${PROJECT}`]}>
-      <Listed list={people} label="People" columns={COLUMNS} id={({id}) => id} none={<None title="No people" text="Add an account for each editor." />} />
+      <Listed list={people} label="People" columns={COLUMNS} id={({id}) => id} none={<None icon={UsersIcon} title="No people" text="Add each person who edits content in the Studio." />} />
     </Page>
   )
 }

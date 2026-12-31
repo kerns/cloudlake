@@ -60,7 +60,7 @@ function Asked({question: {title, text, command, action, run, type, gone}, close
         <AlertDialogDescription>{text}</AlertDialogDescription>
       </AlertDialogHeader>
       {command && <Terminal label="Copy the command">{command}</Terminal>}
-      {type && <Field><FieldLabel htmlFor="typed"><span>Type <span className="font-mono">{type}</span> to confirm</span></FieldLabel><Input id="typed" value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} /></Field>}
+      {type && <Field><FieldLabel htmlFor="typed"><span>Type <strong className="font-semibold">{type}</strong> to confirm</span></FieldLabel><Input id="typed" value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} /></Field>}
       {trouble && <Problem error={trouble} />}
       <AlertDialogFooter>
         <AlertDialogCancel aria-disabled={busy || undefined}>Cancel</AlertDialogCancel>
@@ -102,7 +102,7 @@ interface FormField {
   placeholder?: string
   hint?: string
   autoComplete?: string
-  /** Code or an address: letters of one width, no corrections. */
+  /** Code or an address: no corrections; code in letters of one width. */
   code?: boolean
   /** Value, name, and what it means. */
   options?: [string, string, string?][]
@@ -200,7 +200,7 @@ function Entry({field: {id, label, kind, type, placeholder, hint, autoComplete =
   const said = <>{hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}{wrong && <FieldError id={`${id}-wrong`}>{wrong}</FieldError>}</>
   const common = {
     id, placeholder, autoComplete, value, 'aria-invalid': Boolean(wrong) || undefined, 'aria-describedby': about,
-    ...(code && {className: 'font-mono', autoCapitalize: 'none', spellCheck: false}),
+    ...(code && {...(kind === 'area' && {className: 'font-mono'}), autoCapitalize: 'none', spellCheck: false}),
   }
   if (kind === 'check') {
     return (

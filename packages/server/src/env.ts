@@ -20,6 +20,8 @@ export interface Env {
   PROJECT_ID: string
   /** Where datasets are kept, see region.ts. Never change it on a server with content. */
   REGION?: string
+  /** Written by the command line when it puts a server online. */
+  CLOUDLAKE_VERSION?: string
   /** Needed once, to create the first administrator. A Worker secret. */
   SETUP_CODE?: string
 }
