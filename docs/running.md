@@ -20,7 +20,7 @@ and `--yes` confirms. Exit code 2 means that the command was not complete, 3 tha
 ## Name and project ID
 
 The **name** is what people see in the dashboard, when they sign in, and in a new Studio. Change it with **Rename** in the dashboard; a Studio has it in `sanity.config.ts`.
-The **project ID** is made from the name at setup, unless you type your own. "Acme Website" becomes `acme-website-cloudlake`. It is the `projectId` in your code, the name of the Worker and the database, and the value for `-c`. You cannot change it later. The ending keeps it apart from your website's own Worker: deploying a Worker replaces the one that already has its name.
+The **project ID** is made from the name at setup, unless you type your own. "Acme Website" becomes `acme-website-cloudlake`. It is the `projectId` in your code, the name of the Worker and the database, and the value for `-c`. **You cannot change it later**, and it stays the same when you rename the Cloudlake. The ending keeps it apart from your website's own Worker: deploying a Worker replaces the one that already has its name.
 
 Most people create one Cloudlake per project and add datasets such as production and development, under **Datasets** in the dashboard.
 You can also run several websites from one Cloudlake, with a dataset for each. People, roles and API tokens then apply to all of them,

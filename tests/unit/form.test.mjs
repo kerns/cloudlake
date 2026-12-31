@@ -56,6 +56,16 @@ describe('the setup form', () => {
     expect(it.seen(80, 24)).toContain('Project ID')
   })
 
+  it('says what cannot be changed, and keeps the button in sight', () => {
+    const it = start()
+    for (const size of [[130, 50], [80, 24]]) {
+      const lines = it.seen(...size).split('\n')
+      for (const label of ['Project ID', 'Region']) expect(lines[lines.findIndex((one) => one.includes(label)) + 1]).toContain('You cannot change this later')
+      expect(lines.filter((one) => /^\W*Create\W*(│.*)?$/.test(one.replace(/\x1b\[[\d;]*m/g, '')))).toHaveLength(1)
+      expect(it.seen(...size).replace(/\s+/g, ' ')).toContain('You can change the name later, but not')
+    }
+  })
+
   it('does not suggest an address that another Cloudlake uses', () => {
     const it = start({title: 'Shoes', domain: 'example.com'}, zones, ['cms.example.com'])
     expect(it.values.host).toBe('shoes-cloudlake.example.com')

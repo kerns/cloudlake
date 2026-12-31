@@ -20,7 +20,7 @@ npx cloudlake create
 
 ![The setup form in a terminal, with the name, project ID, address, region, first admin and Studio](docs/images/setup.png)
 
-The command signs you in to Cloudflare and shows one form. Enter a name and press Ctrl+S, or change the other fields first: the project ID, the address, the region, and whether to create a Studio. **You cannot change the project ID or the region later.** It then creates one Worker, one D1 database, and one R2 bucket, and opens the dashboard. It does not change resources you already have.
+The command signs you in to Cloudflare and shows one form. Enter a name and press Ctrl+S, or change the other fields first: the project ID, the address, the region, and whether to create a Studio. **You can change the name later, but not the project ID or the region.** It then creates one Worker, one D1 database, and one R2 bucket, and opens the dashboard. It does not change resources you already have.
 
 Most people create one Cloudlake per project, with datasets such as production and development. It has its own editors, permissions, and API tokens. You can also run several websites from one Cloudlake, with a dataset for each. Every editor can then edit all of them.
 

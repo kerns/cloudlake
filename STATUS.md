@@ -10,7 +10,7 @@ Not published: nothing is on npm, the repository is private, and no Cloudlake of
 | --- | --- |
 | GROQ test suite, inside a Durable Object | 10,578 of 10,578 |
 | Random questions, with and without SQL narrowing | no difference in 20,000 per run |
-| Unit and API tests, local | 244 pass; 24 image tests need a deployed copy (DECISIONS 16) |
+| Unit and API tests, local | 245 pass; 24 image tests need a deployed copy (DECISIONS 16) |
 | Browser tests, local | 43 of 43 |
 | Unit, API and image tests against Cloudflare, 30 December | 203 pass, 14 skipped: they need a receiver on the same computer or a second address |
 | Browser tests against Cloudflare, 30 December | 31 pass, 1 skipped: it needs a second address for the Studio |

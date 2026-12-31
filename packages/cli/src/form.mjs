@@ -180,9 +180,14 @@ export function formOf({title, text, side = '', fields, own = {}, button}) {
     const head = [`${bold(title)}${' '.repeat(Math.max(2, all - width(title) - width(side)))}${ink.muted(side)}`, ...about.map((one) => ink.muted(one)), ink.line('─'.repeat(all)), '']
     if (reading) return ['', ...head.slice(0, 1), '', ink.accent(now.label), '', ...guideOf(now).flatMap((one, n) => [...(n && !command(one) ? [''] : []), ...wrap(one, all).map((text) => (command(one) ? ink.accent(text) : text))]), '', hint('any key', 'back')].slice(0, rows).map((one) => (one ? `  ${one}` : one))
     const foot = ['', (width(keys.join(' ')) > all ? keys.filter((one) => !one.includes('Ctrl S')) : keys).join(' ')]
-    let middle = beside ? Array.from({length: Math.max(body.length, panel.length)}, (_, n) => `${pad(body[n] ?? '', main + 3)}${panel[n] ?? ''}`) : [...body, ...under]
-    // What gives way when the window is low: the name of the product, the guide, then what is far from here.
+    // What gives way when the window is low: the name of the product, the guide, the space between groups, then what is far from here.
     const free = rows - head.length - foot.length - 1
+    // The groups move together before the button is out of sight.
+    if (body.length > free) {
+      focus -= body.slice(0, focus).filter((one) => !one).length
+      body.splice(0, body.length, ...body.filter(Boolean))
+    }
+    let middle = beside ? Array.from({length: Math.max(body.length, panel.length)}, (_, n) => `${pad(body[n] ?? '', main + 3)}${panel[n] ?? ''}`) : [...body, ...under]
     const mark = free - longest >= MARK.length + 1 && all >= 56 ? [...wordmark(), ''] : []
     if (middle.length > free) middle = beside ? middle.slice(0, Math.max(free, body.length)) : body
     if (middle.length > free) middle = middle.slice(Math.max(0, Math.min(focus - Math.floor(free / 2), middle.length - free))).slice(0, free)

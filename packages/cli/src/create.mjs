@@ -31,7 +31,8 @@ websites, with a dataset for each. Every editor can then edit all of them.
   npx cloudlake create
   npx cloudlake create --name "Acme Website" --region eu --domain cms.example.com --email me@example.com --yes
 
-  --name <name>       The title in the dashboard, on the sign-in page and in Studio. You can change it later.
+  --name <name>       The title in the dashboard, on the sign-in page and in Studio. You can change it later,
+                      but not the project ID.
   --id <id>           The project ID in your code. You cannot change it later. The default is
                       the name plus "-cloudlake". Use lowercase letters, digits and dashes.
   --region <region>   Where Cloudflare stores the content. You cannot change it later.
@@ -127,6 +128,7 @@ function unfinished(account) {
 
 const EMAIL = /^[^\s@]+@[^\s@]+$/
 const EXAMPLE = 'Acme Website'
+const FIXED = 'You cannot change this later'
 const automatic = {value: '', label: 'Automatic', hint: 'recommended, close to you'}
 
 /** The questions, as fields for form.mjs. `own`: what was given as options. */
@@ -142,15 +144,17 @@ export function questions({account, own = {}, wrong, workers, domains, used = []
       {
         id: 'title', label: 'Name', group: 1, hint: EXAMPLE, check: (text) => (!text ? `Enter a name, such as ${EXAMPLE}` : text.length > 100 ? 'Use at most 100 characters' : undefined),
         guide: () => [
-          'Most people create one Cloudlake per project and use the name of the project. You can change the name later.',
+          'You can change the name later, but not the project ID.',
+          'Most people create one Cloudlake per project and use the name of the project.',
           'A Cloudlake has its own editors, permissions and API tokens. Inside it, datasets keep content apart, such as production and development.',
           'You can also run several websites from one Cloudlake, with a dataset for each. Every editor can then edit all of them.',
         ],
       },
       {
         id: 'id', label: 'Project ID', group: 1, auto: ({title}) => idFrom(title, wrong), check: wrong, shape: (text) => text.toLowerCase().replace(/[\s_]/g, '-'),
+        below: () => FIXED,
         guide: () => [
-          'The projectId in your code and in Sanity Studio. You cannot change it later.',
+          'The projectId in your code and in Sanity Studio. You cannot change it later, even if you change the name.',
           'It follows the name until you type your own. Clear the field to follow the name again.',
           'The Worker and the database in your Cloudflare account get the same name. The ending -cloudlake keeps them apart from your website.',
         ],
@@ -186,7 +190,7 @@ export function questions({account, own = {}, wrong, workers, domains, used = []
         guide: () => ['The full address, including the domain. Cloudflare creates the DNS record and the certificate. That can take a few minutes.', 'Setup never replaces an address that is already in use.'],
       },
       {
-        id: 'region', label: 'Region', group: 2, auto: () => '',
+        id: 'region', label: 'Region', group: 2, auto: () => '', below: () => FIXED,
         options: () => [automatic, ...REGIONS.filter(({code}) => code).map(({code, title}) => ({value: code, label: title}))],
         guide: () => ['Where Cloudflare stores your documents, images and user accounts. You cannot change it later.', 'Automatic picks a region close to you.', 'If a law or contract says that content must stay in the EU or the United States, choose "Only in the EU" or "Only in the United States".'],
       },
