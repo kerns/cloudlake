@@ -1,25 +1,31 @@
-// A website of three pages, made on request from published content. Visitors
-// see what everyone may see; somebody who comes from the Studio sees drafts.
-import {toHTML} from '@portabletext/to-html'
+// A website made on request from published content. Visitors see what everyone
+// may see; somebody who comes from the Studio sees drafts. Pages are made of
+// sections (sections.js); notes and lakes have a look of their own, here.
 import {createClient} from '@sanity/client'
 import {stegaClean} from '@sanity/client/stega'
 import {createImageUrlBuilder} from '@sanity/image-url'
+import {address, date, escape, facts, noteUrl, picture, rich} from './parts.js'
 import {disable, enable, previewOf} from './preview.js'
+import {NOTE, SECTIONS, draw, lakes, stories} from './sections.js'
 
-const LIST = `*[_type == "post" && defined(slug.current)] | order(publishedAt desc)[0...20]{
-  _id, title, summary, publishedAt, mainImage, "slug": slug.current, "author": author->name
-}`
-const NOTE = `*[_type == "post" && slug.current == $slug][0]{
-  title, summary, publishedAt, mainImage, body, "author": author->{name, bio},
+const SITE = `"site": *[_id == "settings"][0]{title, tagline, menu, footer}`
+const PAGE = `{${SITE}, "page": *[_type == "page" && slug.current == $slug][0]{title, summary, ${SECTIONS}}}`
+const NOTES = `{${SITE}, "notes": *[_type == "post" && defined(slug.current)] | order(publishedAt desc)[0...100]{${NOTE}}}`
+const ONE_NOTE = `{${SITE}, "note": *[_type == "post" && slug.current == $slug][0]{
+  title, summary, publishedAt, mainImage, body, layout, "author": author->{name, bio}, "lake": lake->{name, "slug": slug.current},
   "older": *[_type == "post" && defined(slug.current) && publishedAt < ^.publishedAt] | order(publishedAt desc)[0]{title, "slug": slug.current}
-}`
-
-const escape = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
-const date = (text) => new Date(text).toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'})
+}}`
+const LAKES = `{${SITE}, "lakes": *[_type == "lake" && defined(slug.current)] | order(depth desc)[0...100]{name, summary, depth, area, photo, chart, "slug": slug.current}}`
+const ONE_LAKE = `{${SITE}, "lake": *[_type == "lake" && slug.current == $slug][0]{
+  name, summary, depth, area, elevation, surveyed, photo, chart, description,
+  "notes": *[_type == "post" && defined(slug.current) && lake._ref == ^._id] | order(publishedAt desc)[0...20]{${NOTE}}
+}}`
 
 export default {
   async fetch(request, env) {
-    const {pathname} = new URL(request.url)
+    const {pathname, search: asked, searchParams} = new URL(request.url)
+    // Each page has one address, without a slash at the end.
+    if (/[^/]\/+$/.test(pathname)) return new Response(null, {status: 308, headers: {location: pathname.replace(/^\/+/, '/').replace(/\/+$/, '') + asked}})
     const visitor = createClient({
       projectId: env.PROJECT_ID, dataset: env.DATASET, apiVersion: '2025-02-19', useCdn: false,
       // The server's whole address, so the project ID is not put in front of it.
@@ -34,19 +40,46 @@ export default {
       ? visitor.withConfig({token: env.API_READ_TOKEN, perspective: preview.perspective, stega: {enabled: true, studioUrl: preview.studio}})
       : visitor
     const images = createImageUrlBuilder({projectId: env.PROJECT_ID, dataset: env.DATASET, baseUrl: env.API_URL})
-    const page = pageFor(preview)
-    const slug = slugOf(pathname)
     // An open page asks again after a change, and must not get the answer from before it.
     const seen = request.headers.get('x-live-event')
     const ask = (query, params = {}) => client.fetch(query, params, /^\d+$/.test(seen ?? '') ? {lastLiveEventId: seen} : {})
+    const show = pageFor(preview, pathname)
     try {
-      if (pathname === '/') return page('Soundings', home(await ask(LIST), images))
-      const note = slug && (await ask(NOTE, {slug}))
-      if (note) return page(`${note.title} | Soundings`, article(note, images), note.summary)
-      return page('Not here | Soundings', missing(), undefined, 404)
+      const [, folder, slug] = /^\/(notes|lakes)\/([^/]+)$/.exec(pathname) ?? []
+      if (folder === 'notes') {
+        const {site, note} = await ask(ONE_NOTE, {slug: plain(slug)})
+        return note ? show(site, note.title, article(note, images), {description: note.summary}) : missing(show, site)
+      }
+      if (folder === 'lakes') {
+        const {site, lake} = await ask(ONE_LAKE, {slug: plain(slug)})
+        return lake ? show(site, lake.name, lakePage(lake, images), {description: lake.summary}) : missing(show, site)
+      }
+      if (pathname === '/notes') {
+        const {site, notes} = await ask(NOTES)
+        return show(site, 'Notes', `<section class="head"><h1>Notes</h1></section>${notes.length ? stories({notes, count: 100, layout: 'list'}, {images}) : NONE()}`)
+      }
+      if (pathname === '/lakes') {
+        const {site, lakes: all} = await ask(LAKES)
+        return show(site, 'Lakes', `<section class="head"><h1>Lakes</h1></section>${lakes({lakes: all}, {images}) || NONE('No lakes yet', 'a lake')}`)
+      }
+      if (pathname === '/search') {
+        const {site} = await ask(`{${SITE}}`)
+        return show(site, 'Search', search(env, searchParams.get('q') ?? ''))
+      }
+      const at = pathname === '/' ? 'home' : plain(/^\/([^/]+)$/.exec(pathname)?.[1])
+      const {site, page} = await ask(PAGE, {slug: at})
+      if (page && !(at === 'home' && pathname !== '/')) {
+        const body = draw(page.sections, images)
+        // Without an opening, the title is the headline.
+        return show(site, at === 'home' ? undefined : page.title, (body.includes('<h1') ? '' : `<section class="head"><h1>${escape(page.title)}</h1></section>`) + body, {description: page.summary})
+      }
+      if (pathname !== '/') return missing(show, site)
+      // No start page yet: the notes are one.
+      const {notes} = await ask(NOTES)
+      return show(site, undefined, notes.length ? `<section class="head"><h1>${escape(site?.title ?? 'Notes')}</h1></section>${stories({notes, count: 20, layout: 'lead'}, {images})}` : NONE('No notes yet', 'a post', 'h1'))
     } catch (error) {
       console.error(error)
-      return page('Soundings', '<section class="plain"><h1>The notes are out of reach</h1><p>The content server did not answer. Try again in a moment.</p></section>', undefined, 502)
+      return show(undefined, undefined, '<section class="plain"><h1>The notes are out of reach</h1><p>The content server did not answer. Try again in a moment.</p></section>', {status: 502})
     }
   },
 }
@@ -67,76 +100,66 @@ async function live(request, env, preview) {
   })
 }
 
-function slugOf(pathname) {
+function plain(slug = '') {
   try {
-    return decodeURIComponent(/^\/notes\/([^/]+)$/.exec(pathname)?.[1] ?? '')
+    return decodeURIComponent(slug)
   } catch {
     return '' // An address that is not one, such as /notes/%
   }
 }
 
-const day = (text) => (text ? `<time datetime="${escape(text)}">${date(text)}</time>` : '')
-
-/** A picture in several widths. The crop and hotspot set in the Studio decide what stays. */
-function picture(images, image, {ratio, sizes, eager = false}) {
-  if (!image?.asset) return ''
-  const at = (width) => {
-    const url = images.image(image).width(width).auto('format').quality(75)
-    return (ratio ? url.height(Math.round(width / ratio)).fit('crop') : url).url()
-  }
-  const [, w, h] = /-(\d+)x(\d+)-/.exec(image.asset._ref) ?? [undefined, 3, 2]
-  const height = Math.round(1200 / (ratio ?? w / h))
-  return `<img src="${escape(at(1200))}" srcset="${[480, 800, 1200, 1800].map((width) => `${escape(at(width))} ${width}w`).join(', ')}"
-    sizes="${sizes}" width="1200" height="${height}" alt="${escape(image.alt)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}>`
-}
-
-function home([latest, ...earlier], images) {
-  if (!latest) return '<section class="plain"><h1>No notes yet</h1><p>Publish a post in the Studio, and it shows here within ten seconds.</p></section>'
-  return `<section class="latest">
-  <div class="words">
-    <h1><a href="/notes/${escape(latest.slug)}">${escape(latest.title)}</a></h1>
-    <p class="standfirst">${escape(latest.summary)}</p>
-    <p class="by">${byline(latest)}</p>
-    <a class="button main" href="/notes/${escape(latest.slug)}">Read the note</a>
-  </div>
-  <a class="chart" href="/notes/${escape(latest.slug)}" tabindex="-1" aria-hidden="true">${picture(images, {...latest.mainImage, alt: ''}, {sizes: '(max-width: 48rem) 100vw, 40rem', eager: true})}</a>
-</section>
-${earlier.length ? `<section class="earlier"><h2>Earlier notes</h2><ol>${earlier.map((note) => `<li class="card">
-  ${picture(images, {...note.mainImage, alt: ''}, {ratio: 1.5, sizes: '(max-width: 40rem) 100vw, 21rem'})}
-  <h3><a href="/notes/${escape(note.slug)}">${escape(note.title)}</a></h3>
-  <p>${escape(note.summary)}</p>
-  ${day(note.publishedAt)}
-</li>`).join('')}</ol></section>` : ''}`
-}
-
-const byline = ({author, publishedAt}) => {
-  const name = author?.name ?? author
-  return `${name ? `${escape(name)}, ` : ''}${day(publishedAt)}`
-}
+const byline = ({author, publishedAt, lake}) => [author?.name && escape(author.name), lake?.slug && `<a href="/lakes/${escape(lake.slug)}">${escape(lake.name)}</a>`, date(publishedAt)].filter(Boolean).join('<span aria-hidden="true"> · </span>')
 
 function article(note, images) {
-  const body = toHTML(note.body ?? [], {
-    components: {types: {image: ({value}) => `<figure>${picture(images, value, {sizes: '(max-width: 48rem) 100vw, 42rem'})}</figure>`}},
-  })
-  return `<article>
-  <header><h1>${escape(note.title)}</h1><p class="standfirst">${escape(note.summary)}</p><p class="by">${byline(note)}</p></header>
-  ${note.mainImage?.asset ? `<figure class="wide">${picture(images, note.mainImage, {sizes: '(max-width: 60rem) 100vw, 56rem', eager: true})}${note.mainImage.alt ? `<figcaption aria-hidden="true">${escape(note.mainImage.alt)}</figcaption>` : ''}</figure>` : ''}
-  <div class="text">${body}${note.author?.bio ? `<p class="writer">${escape(note.author.bio)}</p>` : ''}</div>
+  const cover = stegaClean(note.layout) === 'cover'
+  const {mainImage} = note
+  const caption = mainImage?.caption
+  const main = mainImage?.asset ? `<figure class="${cover ? 'across' : 'wide'}">${picture(images, mainImage, {ratio: cover ? 2.2 : undefined, sizes: cover ? '100vw' : '(max-width: 60rem) 100vw, 56rem', eager: true})}${caption ? `<figcaption>${escape(caption)}</figcaption>` : ''}</figure>` : ''
+  const head = `<header><h1>${escape(note.title)}</h1>${note.summary ? `<p class="standfirst">${escape(note.summary)}</p>` : ''}<p class="by">${byline(note)}</p></header>`
+  return `<article>${cover ? main + head : head + main}
+  <div class="text">${rich(note.body, images)}${note.author?.bio ? `<p class="writer">${escape(note.author.bio)}</p>` : ''}</div>
 </article>
-<nav class="onward" aria-label="More notes"><div>${note.older ? `<span>Earlier</span> <a href="/notes/${escape(note.older.slug)}">${escape(note.older.title)}</a>` : '<a href="/">All notes</a>'}</div></nav>`
+<nav class="onward" aria-label="More notes"><div>${note.older ? `<span>Earlier</span> <a href="${noteUrl(note.older)}">${escape(note.older.title)}</a>` : '<a href="/notes">All notes</a>'}</div></nav>`
 }
 
-const missing = () => '<section class="plain"><h1>No bottom here</h1><p>There is no note at this address.</p><a class="button main" href="/">See all notes</a></section>'
+function lakePage(lake, images) {
+  const {name, summary, depth, area, elevation, surveyed, photo, chart, description, notes} = lake
+  return `<article class="one-lake">
+  <header><h1>${escape(name)}</h1>${summary ? `<p class="standfirst">${escape(summary)}</p>` : ''}</header>
+  <div class="measured">
+    ${chart?.asset ? `<figure>${picture(images, chart, {sizes: '(max-width: 48rem) 100vw, 44rem', eager: true})}</figure>` : ''}
+    ${facts([['Greatest depth', depth, 'm'], ['Area', area, 'ha'], ['Above the sea', elevation, 'm'], ['Last measured', surveyed, 'date']])}
+  </div>
+  ${description?.length ? `<div class="text">${rich(description, images)}</div>` : ''}
+  ${photo?.asset ? `<figure class="wide">${picture(images, photo, {sizes: '(max-width: 60rem) 100vw, 56rem'})}${photo.caption ? `<figcaption>${escape(photo.caption)}</figcaption>` : ''}</figure>` : ''}
+</article>
+${stories({heading: `Notes from ${name}`, notes, count: 20, layout: 'grid'}, {images})}`
+}
 
-const pageFor = (preview) => (title, body, description = 'Field notes and depth charts from small lakes', status = 200) =>
-  new Response(
+/** The browser asks the server itself here, see browser/search.js. That needs this site on its list of CORS origins. */
+const search = (env, asked) => `<section class="search">
+  <h1>Search</h1>
+  <form action="/search" role="search" data-api="${escape(env.API_URL)}" data-dataset="${escape(env.DATASET)}"><label for="q">Search in notes and lakes</label><div><input id="q" name="q" type="search" value="${escape(asked)}" autocomplete="off" maxlength="80"><button class="button main">Search</button></div></form>
+  <div id="found" role="status"></div>
+</section>`
+
+const NONE = (title = 'No notes yet', what = 'a post', h = 'h2') => `<section class="plain"><${h}>${title}</${h}><p>Publish ${what} in the Studio, and it shows here within ten seconds.</p></section>`
+const missing = (show, site) => show(site, 'Not here', '<section class="plain"><h1>No bottom here</h1><p>There is no page at this address.</p><a class="button main" href="/">Go to the start page</a></section>', {status: 404})
+
+const GLASS = '<svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 3.8 3.8"/></svg>'
+
+const pageFor = (preview, pathname) => (site, title, body, {description, status = 200} = {}) => {
+  const name = site?.title ?? 'Soundings'
+  const menu = (site?.menu ?? []).filter(({label, path}) => label && address(path))
+  const here = (path) => (pathname === path || pathname.startsWith(`${path}/`) ? ' aria-current="page"' : '')
+  return new Response(
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escape(stegaClean(title))}</title><meta name="description" content="${escape(stegaClean(description))}"><link rel="icon" href="data:,">
+<title>${escape(stegaClean(title ? `${title} | ${name}` : name))}</title><meta name="description" content="${escape(stegaClean(description ?? site?.tagline ?? ''))}"><link rel="icon" href="data:,">
 <link rel="license" href="/cloudlake-notices.txt"><link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/site.css">
-${preview ? '<link rel="stylesheet" href="/preview.css">\n' : ''}<script type="module" src="/${preview ? 'preview' : 'live'}.js"></script></head>
-<body><header class="mast"><div><a href="/">Soundings</a><p>Field notes and depth charts from small lakes</p></div></header>
+${preview ? '<link rel="stylesheet" href="/preview.css">\n' : ''}<script type="module" src="/${preview ? 'preview' : 'live'}.js"></script>${pathname === '/search' ? '<script type="module" src="/search.js"></script>' : ''}</head>
+<body><header class="mast"><div><a class="name" href="/">${escape(name)}</a><nav aria-label="Main">${menu.map(({label, path}) => `<a href="${address(path)}"${here(stegaClean(path))}>${escape(label)}</a>`).join('')}<a class="glass" href="/search" aria-label="Search"${here('/search')}>${GLASS}</a></nav></div></header>
 <main>${body}</main>
-<footer><div><p>Soundings is a sample website. Its lakes and writers are made up. The content comes from Cloudlake and is edited in Sanity Studio.</p></div></footer>
+<footer><div><p>${escape(site?.footer ?? '')}</p></div></footer>
 ${preview ? '<aside class="draft" aria-label="Preview" hidden><p>You are seeing drafts.</p><a class="button" href="/preview/disable">Show the published site</a></aside>' : ''}</body></html>`,
     {
       status,
@@ -149,3 +172,4 @@ ${preview ? '<aside class="draft" aria-label="Preview" hidden><p>You are seeing 
       },
     },
   )
+}

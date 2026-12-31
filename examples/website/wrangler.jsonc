@@ -5,7 +5,7 @@
   // Lets this Worker reach another one on the same workers.dev address.
   "compatibility_flags": ["global_fetch_strictly_public"],
   "workers_dev": true,
-  // The two scripts in browser/ become public/live.js and public/preview.js.
+  // The scripts in browser/ become files of the same name in public/.
   "build": {"command": "npm run build", "watch_dir": ["src", "browser"]},
   "assets": {"directory": "./public"},
   "vars": {

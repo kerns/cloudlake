@@ -5,7 +5,7 @@
   "description": "A small website that reads content with @sanity/client, with live updates and a preview for the Studio",
   "scripts": {
     "seed": "node seed.mjs",
-    "build": "node build.mjs",
+    "build": "node licences.mjs",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy"
   },
@@ -21,7 +21,6 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2",
-    "sharp": "0.35.5",
     "wrangler": "4.177.0"
   }
 }

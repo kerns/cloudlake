@@ -25,6 +25,7 @@ Each build produces `cloudlake-notices.txt`, with licences beyond the direct
 dependencies. Both include Vercel's @vercel/stega 1.1.0 (MPL-2.0).
 **Review the source requirements before distributing these builds.**
 The example website carries its own copy of [Inter's OFL](examples/website/public/fonts/inter-OFL.txt).
+Its photographs were generated with an AI model for this project, and its depth charts are drawn by [scripts/draw-charts.mjs](scripts/draw-charts.mjs).
 
 ## Specifications and tests
 
