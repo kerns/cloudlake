@@ -201,6 +201,9 @@ describe('other websites', () => {
 describe('services that do not exist here', () => {
   it('says so instead of pretending', async () => {
     expect((await call('/v1/intake/telemetry-status', {token: admin})).json).toEqual({status: 'denied'})
+    const saved = `/v1/projects/${project}/users/me/preferences/studio.vision-tool.saved-queries/items`
+    expect((await call(saved, {token: admin})).json).toEqual({data: [], nextCursor: null})
+    expect((await call(`${saved}/one`, {method: 'PUT', token: admin, body: {value: {}}})).status).toBe(404)
     expect((await call('/v1/schedules/x/production', {method: 'POST', token: admin, body: {}})).status).toBe(501)
     expect((await call('/v1/hooks/projects/x', {method: 'POST', token: admin, body: {}})).status).toBe(404)
     expect((await call(`/v1/graphql/${open.name}/default`, {method: 'POST', token: admin, body: {}})).status).toBe(501)

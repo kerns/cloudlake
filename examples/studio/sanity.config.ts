@@ -40,7 +40,7 @@ export default defineConfig({
   title: 'Demo',
   dataset,
   projectId: '',
-  ...cloudlake({url, tasks: process.env.NODE_ENV === 'production'}),
+  ...cloudlake({url, tasks: process.env.NODE_ENV === 'production' && process.env.SANITY_STUDIO_TASKS !== 'off'}),
   plugins: [
     structureTool(), ...(site ? [preview(site)] : []), media(), ai(),
     // Its AI buttons would need Sanity's own service.

@@ -9,7 +9,8 @@ export default defineConfig({
   timeout: 120_000,
   expect: {timeout: 20_000},
   workers: 1,
-  retries: 0,
+  // Only scripts/newest.mjs asks for a second try: nobody watches it.
+  retries: Number(process.env.RETRIES ?? 0),
   reporter: [['list'], ['json', {outputFile: 'test-results/browser.json'}]],
   globalSetup: './tests/browser/setup.mjs',
   use: {

@@ -12,7 +12,7 @@ export default defineCliConfig({
   vite: {
     // The plugins come from this checkout, outside this folder: they share the packages installed here.
     resolve: {dedupe: ['@sanity/client', '@sanity/icons', '@sanity/ui', 'react', 'sanity']},
-    plugins: [cloudlakeTasks(url)],
+    plugins: [process.env.SANITY_STUDIO_TASKS !== 'off' && cloudlakeTasks(url)],
     build: {license: {fileName: 'cloudlake-licenses.json'}},
   },
 })

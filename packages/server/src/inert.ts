@@ -14,6 +14,8 @@ const EMPTY: [RegExp, unknown][] = [
   [/^\/subscriptions\/project\/[^/]+$/, {featureTypes: {retention: {features: [{attributes: {maxRetentionDays: null}}]}}}],
   [/^\/geoip\/country$/, {}],
   [/^\/schedules\//, {schedules: []}],
+  // Vision looks here for queries its older versions saved for one person. It saves none here itself.
+  [/^(\/projects\/[^/]+)?\/users\/me\/preferences\/[^/]+\/items$/, {data: [], nextCursor: null}],
   [/^\/projects\/[^/]+\/datasets\/[^/]+\/embeddings-index\/settings$/, {enabled: false}],
 ]
 

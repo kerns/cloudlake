@@ -25,6 +25,7 @@ export const test = base.extend({
   person: async ({browser, viewport}, use) => {
     const contexts = []
     const strays = []
+    const answers = []
     await use(async (who, path, options, before) => {
       const context = await browser.newContext({viewport, ...options})
       contexts.push(context)
@@ -34,13 +35,19 @@ export const test = base.extend({
         strays.push(route.request().url())
         return route.abort()
       })
+      // A Studio that asks for something the server has never heard of.
+      context.on('response', (response) => {
+        if (response.status() === 404 && !elsewhere(response.url())) answers.push(response.text().catch(() => ''))
+      })
       if (before) await context.addInitScript(before)
       const page = await context.newPage()
       page.on('websocket', (socket) => elsewhere(socket.url()) && strays.push(socket.url()))
       await signIn(page, who, path)
       return page
     })
+    const unknown = (await Promise.all(answers)).flatMap((body) => /This server has no [A-Z]+ [^"]+/.exec(body)?.[0] ?? [])
     for (const context of contexts) await context.close()
+    expect([...new Set(unknown)], 'addresses the server does not have').toEqual([])
     expect([...new Set(strays)], 'requests to other servers').toEqual([])
   },
   /** Makes documents and removes them after the test. */

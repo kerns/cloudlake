@@ -23,7 +23,10 @@ const install = (folder) => need(installPackages(join(root, folder)).ok, `npm ci
 const answers = (url) => fetch(url).then(() => true, () => false)
 
 // The suite, and the films its larger queries ask about (a public file the suite names).
-const RELEASE = 'https://github.com/sanity-io/groq-test-suite/releases/download/v1.0.5/suite.ndjson'
+const SUITE = 'v1.0.5'
+// scripts/newest.mjs asks for a later one, whose hash nobody has written down yet.
+const wanted = process.env.GROQ_SUITE ?? SUITE
+const RELEASE = `https://github.com/sanity-io/groq-test-suite/releases/download/${wanted}/suite.ndjson`
 const MOVIES = 'https://groq-test-suite.storage.googleapis.com/datasets/movies/movies-8807c4bb9fa31a9a6c21a4f7e41662d6.ndjson'
 const SUITE_HASH = '895b105184c699e024f5242324f16c7cc24b90481f0779957970791501fbd46b'
 const MOVIES_HASH = '591609ad0e99b5664f2deacde593f3b9a2ca9d441c72e4a62cb807c8cd58057a'
@@ -37,13 +40,13 @@ async function download(name, url, hash) {
   await pipeline(Readable.fromWeb(response.body), createWriteStream(`${file}.part`))
   const digest = createHash('sha256')
   await pipeline(createReadStream(`${file}.part`), digest)
-  need(digest.digest('hex') === hash, `${name} is not the file this project was tested with`)
+  need(!hash || digest.digest('hex') === hash, `${name} is not the file this project was tested with`)
   renameSync(`${file}.part`, file)
   return file
 }
 
 async function groq() {
-  const suite = await download('suite.ndjson', RELEASE, SUITE_HASH)
+  const suite = await download(wanted === SUITE ? 'suite.ndjson' : `suite-${wanted}.ndjson`, RELEASE, wanted === SUITE && SUITE_HASH)
   const movies = await download('movies.ndjson', MOVIES, MOVIES_HASH)
   const state = mkdtempSync(join(tmpdir(), 'cloudlake-groq-'))
   const lab = spawn(bin('wrangler'), ['dev', '-c', 'tests/engine/wrangler.jsonc', '--port', '8791', '--inspector-port', '0', '--persist-to', state, '--show-interactive-dev-session=false', '--log-level', 'error'], {cwd: root, stdio: 'inherit'})

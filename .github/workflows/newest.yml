@@ -1,0 +1,26 @@
+name: Newest Sanity
+# Tries what Sanity published last. It changes nothing. When something no longer
+# works the run fails, and GitHub sends an email; otherwise nobody hears of it.
+on:
+  schedule: [{cron: '17 5 * * 1'}]
+  workflow_dispatch:
+    inputs:
+      tag: {description: 'Which Studio: latest, or next for the coming version', default: latest}
+permissions: {contents: read}
+jobs:
+  newest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: {node-version: 24, cache: npm, cache-dependency-path: '**/package-lock.json'}
+      - run: npm ci
+      - run: echo '127.0.0.1 cloudlake-demo.localhost studio.localhost example.localhost cms.localhost new-studio.localhost' | sudo tee -a /etc/hosts
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/newest.mjs --tag "$TAG"
+        env:
+          TAG: ${{ inputs.tag || 'latest' }}
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: {name: test-results, path: "test-results\n.dev-server.log"}

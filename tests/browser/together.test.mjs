@@ -52,6 +52,7 @@ test('two people discuss a field, and resolve it', async ({person, docs}) => {
 })
 
 test('a task given to someone shows up on their list', async ({person, docs}) => {
+  test.skip(process.env.SANITY_STUDIO_TASKS === 'off', 'This Studio was built without Tasks')
   const id = await docs.draft({title: 'Needs work'})
   const what = `Check the depths ${randomUUID().slice(0, 8)}`
   // A Studio that was open before the first task ever made in a dataset looks

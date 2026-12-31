@@ -21,6 +21,7 @@
     "studio:build": "node scripts/build-studio.mjs",
     "test:api": "NODE_EXTRA_CA_CERTS=.cloudlake/cert.pem vitest run",
     "test:browser": "NODE_EXTRA_CA_CERTS=.cloudlake/cert.pem playwright test",
+    "test:newest": "node scripts/newest.mjs",
     "test:deployed": "node scripts/test-deployed.mjs",
     "example": "node scripts/deploy-example.mjs",
     "licenses:check": "node scripts/check-licenses.mjs"
