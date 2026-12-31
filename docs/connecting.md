@@ -61,7 +61,7 @@ Everything else works, and tasks that exist are kept. `sanity dev` has no Tasks.
 
 ### Disconnect
 
-[Move the data](../README.md#move-content) and verify the destination first.
+[Move the data](moving.md) and verify the destination first.
 Restore the Sanity project ID and dataset in **both** config files, remove
 the plugin spread, Vite hook and their imports, then run
 `npm uninstall @cloudlake/studio`. Remove the local plugin archive when

@@ -1,5 +1,21 @@
 # Run a server
 
+## Everyday commands
+
+| To | Run |
+| --- | --- |
+| Open the dashboard, signed in | `npx cloudlake open` |
+| See how it is doing, and what to do next | `npx cloudlake status` |
+| Add somebody, or give them a new password | `npx cloudlake people add anna@example.com` |
+| See requests as they happen | `npx cloudlake log --follow` |
+| Use a domain of your own | `npx cloudlake domain cms.example.com` |
+| Save a dataset in a file | `npx cloudlake export` |
+
+`npx cloudlake --help` lists the rest. `npx cloudlake list` shows every Cloudlake in the account, and `-c <name>` says which one a command is about.
+
+**For scripts and agents:** nothing is asked without a terminal. What is missing is named in the error, `--json` answers in JSON,
+and `--yes` confirms. Exit code 2 means that the command was not complete, 3 that a person has to do something at Cloudflare first.
+
 ## Where the content is kept
 
 Chosen at setup (`--region`), and **it cannot be changed later**:
@@ -182,7 +198,7 @@ The `workers.dev` address goes on working, and so does code that uses it. A name
 ## Backup and restore
 
 Open **Datasets → Export** to choose a dataset. The browser download is raw
-NDJSON and omits binary files. For a [move to or from Sanity](../README.md#move-content)
+NDJSON and omits binary files. For a [move to or from Sanity](moving.md)
 use a full archive. Review warnings and compare asset counts. The Cloudlake
 CLI flags a mismatch and leaves the archive for inspection. Pause edits during
 a final export and keep all downloads outside version control.
