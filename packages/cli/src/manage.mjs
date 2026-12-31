@@ -8,11 +8,11 @@ import {cloudflare, wrangler} from './cloudflare.mjs'
 import {recordOf} from './create.mjs'
 import {VERSION, compare, deploy} from './deploy.mjs'
 import {answers, attach, detach, studioHost, zones} from './domains.mjs'
-import {call, connection, enter, introduce, lakes, linkFor, pick, pings, query, usable} from './lakes.mjs'
+import {call, connection, enter, introduce, lakes, linkFor, pick, pings, query, titlesOf, usable} from './lakes.mjs'
 import {REGIONS, jurisdiction} from './regions.mjs'
 import {Refused, answer, ask, bold, browse, choose, dim, done, during, green, interactive, mode, note, red, say, sure, table, yellow} from './ui.mjs'
 
-const shown = ({name, project, url, workersUrl, version, region, account, studio}) => ({name, project, url, workersUrl, dashboard: `${url}/admin`, studio: studio?.url ?? null, version: version ?? null, region: region || 'auto', account: account.name})
+const shown = ({title, name, project, url, workersUrl, version, region, account, studio}) => ({...(title && {title}), name, project, url, workersUrl, dashboard: `${url}/admin`, studio: studio?.url ?? null, version: version ?? null, region: region || 'auto', account: account.name})
 const some = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
 export const list = {
@@ -20,9 +20,10 @@ export const list = {
   async run() {
     const all = await lakes()
     if (!all.length) return answer([], 'No Cloudlake yet. Make one: npx cloudlake create')
+    const titles = await titlesOf(all)
     const accounts = new Set(all.map(({account}) => account.id)).size > 1
-    answer(all.map(shown), table(all.map((one) => [
-      bold(one.name), one.url, one.region || 'auto', one.version ? (compare(one.version, VERSION) < 0 ? yellow(`${one.version}, update to ${VERSION}`) : one.version) : yellow('no version, update'), ...(accounts ? [dim(one.account.name)] : []),
+    answer(all.map((one, n) => shown({...one, title: titles[n]})), table(all.map((one, n) => [
+      bold(titles[n]), one.name, one.url, one.region || 'auto', one.version ? (compare(one.version, VERSION) < 0 ? yellow(`${one.version}, update to ${VERSION}`) : one.version) : yellow('no version, update'), ...(accounts ? [dim(one.account.name)] : []),
     ])))
   },
 }
@@ -45,11 +46,12 @@ database at Cloudflare, so it also helps an admin who forgot the password.
       if (!lake.studio) throw new Refused(`${lake.name} has no Studio at Cloudflare. Publish one: npx cloudlake studio <folder> --deploy`)
       return answer({url: lake.studio.url, opened: await browse(lake.studio.url)}, lake.studio.url)
     }
+    const [title] = await titlesOf([lake])
     const {opened, who, url} = given.link ? {} : await enter(lake, {as: given.as})
     if (given.link || (!opened && interactive())) {
       const {who, link} = await linkFor(lake, given)
-      answer({link, as: who.email}, `Opens ${bold(lake.name)} as ${who.email}. Works once, within 15 minutes:\n\n  ${link}\n`)
-    } else answer({url, opened, as: who.email}, opened ? `${green('✓')} Opened ${bold(lake.name)} as ${who.email}\n  ${dim(`On another device: npx cloudlake open -c ${lake.name} --link`)}` : `No browser here. The dashboard is at ${url}`)
+      answer({link, as: who.email}, `Opens ${bold(title)} as ${who.email}. Works once, within 15 minutes:\n\n  ${link}\n`)
+    } else answer({url, opened, as: who.email}, opened ? `${green('✓')} Opened ${bold(title)} as ${who.email}\n  ${dim(`On another device: npx cloudlake open -c ${lake.name} --link`)}` : `No browser here. The dashboard is at ${url}`)
     await introduce(lake.account)
   },
 }
@@ -190,6 +192,7 @@ export const people = {
   npx cloudlake people add anna@example.com --role editor --name "Anna Holm"
   npx cloudlake people role anna@example.com admin
   npx cloudlake people reset anna@example.com                a link to choose a new password
+  npx cloudlake people reset                                 a new password for yourself
   npx cloudlake people remove anna@example.com
 
   Roles: admin, editor, viewer. "add" and "reset" print a link to send to that person.
@@ -211,10 +214,11 @@ export const people = {
       const {invitation} = await call(base, 'POST', {name, email, role})
       return answer({email, role: plain(role), link: link(invitation)}, `${green('✓')} ${name} is ${plain(role) === 'viewer' ? 'a' : 'an'} ${plain(role)}. Send them this link. It works once, within 3 days:\n\n  ${link(invitation)}\n`)
     }
-    if (!['role', 'reset', 'remove'].includes(action) || !who) throw new Refused(this.help, {code: 2})
+    if (!['role', 'reset', 'remove'].includes(action) || (!who && action !== 'reset')) throw new Refused(this.help, {code: 2})
     const all = await call(base)
-    const one = all.find(({email, id}) => email.toLowerCase() === who.toLowerCase() || id === who)
-    if (!one) throw new Refused(`Nobody here has the address ${who}. There is: ${all.map(({email}) => email).join(', ')}`)
+    const me = action === 'reset' && its ? (await call('/v1/users/me')).id : undefined
+    const one = all.find(({email, id}) => (who ? email.toLowerCase() === who.toLowerCase() || id === who : id === me))
+    if (!one) throw new Refused(`${who ? `Nobody here has the address ${who}` : 'Say whose: people reset <email>'}. There is: ${all.map(({email}) => email).join(', ')}`)
     if (action === 'role') {
       const role = roleOf(more)
       await call(`${base}/${one.id}`, 'PATCH', {role})
@@ -226,16 +230,20 @@ export const people = {
       return answer({email: one.email, removed: true}, `${green('✓')} Removed ${one.name}`)
     }
     // People have no link for themselves in the API, and this command may be acting as them.
-    const {lake} = await connection()
-    if (lake && (await call('/v1/users/me')).id === one.id) {
-      const none = () => query(lake, "UPDATE users SET password = '' WHERE id = ?", [one.id])
+    if (its && me === one.id) {
+      const none = () => query(its, "UPDATE users SET password = '' WHERE id = ?", [one.id])
       await none()
       // This ends their sessions and open connections.
       await call(`${base}/${one.id}/password`, 'PUT', {password: randomBytes(24).toString('hex')})
       await none()
+      if (!who) {
+        const {opened} = await enter(its, {as: one.email})
+        const link = opened ? undefined : (await linkFor(its, {as: one.email})).link
+        return answer({email: one.email, opened, ...(link && {link})}, opened ? `${green('✓')} Choose a new password for ${one.email} in the browser` : `Choose a new password for ${one.email} here. The link works once, within 15 minutes:\n\n  ${link}\n`)
+      }
       const code = randomBytes(32).toString('base64url')
       const {createHash} = await import('node:crypto')
-      await query(lake, 'INSERT INTO login_codes (hash, user_id, project_id, expires_at) VALUES (?, ?, ?, ?)', [createHash('sha256').update(code).digest('hex'), one.id, project, Date.now() + 3 * 86_400_000])
+      await query(its, 'INSERT INTO login_codes (hash, user_id, project_id, expires_at) VALUES (?, ?, ?, ?)', [createHash('sha256').update(code).digest('hex'), one.id, project, Date.now() + 3 * 86_400_000])
       return answer({email: one.email, link: link(code)}, `Send ${one.name} this link. It works once, within 3 days:\n\n  ${link(code)}\n`)
     }
     const {invitation} = await call(`${base}/${one.id}/password`, 'PUT', {})
@@ -301,14 +309,14 @@ files, and its Studio at Cloudflare. There is no way back. Export first: npx clo
     if (typed !== name) throw new Refused('Nothing was deleted.')
     const gone = /not (?:exist|found)|couldn't find|10007|10006/i
     const drop = (what, args) => during(`Deleting ${what}`, async () => {
-      const {ok, output} = wrangler(args, {account: account.id, allowFailure: true})
+      const {ok, output} = await wrangler(args, {account: account.id, allowFailure: true})
       if (!ok && !gone.test(output)) throw new Refused(`${what} could not be deleted:\n${output}\nRun this again.`)
       return `Deleted ${what}`
     })
     const inside = jurisdiction(region) ? ['--jurisdiction', region] : []
     // The server goes last: without it, nothing would find the rest.
     if (lake.studio) await drop('the Studio', ['delete', '--name', lake.studio.name, '--force'])
-    if (wrangler(['r2', 'bucket', 'info', bucket, ...inside], {account: account.id, allowFailure: true}).ok) await empty(lake)
+    if ((await wrangler(['r2', 'bucket', 'info', bucket, ...inside], {account: account.id, allowFailure: true})).ok) await empty(lake)
     await drop('the file storage', ['r2', 'bucket', 'delete', bucket, ...inside])
     // By its ID: Wrangler goes by the name, and takes that from a settings file when it finds one.
     await during('Deleting the database', async () => {
@@ -348,7 +356,7 @@ async function empty({name: lake, account, bucket, region, workersUrl}) {
       writeFileSync(join(dir, 'wrangler.json'), JSON.stringify({
         name, main: 'index.js', compatibility_date: '2026-12-01', workers_dev: true, vars: {KEY: key}, r2_buckets: [{binding: 'BUCKET', bucket_name: bucket, jurisdiction: jurisdiction(region)}],
       }))
-      wrangler(['deploy', '-c', join(dir, 'wrangler.json')], {account: account.id, cwd: dir})
+      await wrangler(['deploy', '-c', join(dir, 'wrangler.json')], {account: account.id, cwd: dir})
       const url = workersUrl.replace(`//${lake}.`, `//${name}.`)
       let count = 0
       for (let tries = 0, finished = false; !finished; ) {
@@ -360,7 +368,7 @@ async function empty({name: lake, account, bucket, region, workersUrl}) {
       return `Deleted ${some(count, 'image or file', 'images and files')}`
     })
   } finally {
-    wrangler(['delete', '--name', name, '--force'], {account: account.id, allowFailure: true})
+    await wrangler(['delete', '--name', name, '--force'], {account: account.id, allowFailure: true})
     rmSync(dir, {recursive: true, force: true})
   }
 }

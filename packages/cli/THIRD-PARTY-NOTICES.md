@@ -13,7 +13,7 @@ which has notices of its own.
 | --- | --- | --- |
 | [Sanity JavaScript client](https://github.com/sanity-io/client) | 8.18.0 | MIT |
 | [@sanity/export](https://www.npmjs.com/package/@sanity/export) and [@sanity/import](https://www.npmjs.com/package/@sanity/import) | 7.1.1 and 7.1.2 | MIT |
-| [Clack](https://github.com/bombshell-dev/clack) and [Wrangler](https://github.com/cloudflare/workers-sdk) | 1.9.1 and 4.177.0 | MIT and MIT OR Apache-2.0 respectively |
+| [fast-string-width](https://github.com/fabiospampinato/fast-string-width) and [Wrangler](https://github.com/cloudflare/workers-sdk) | 3.0.2 and 4.177.0 | MIT and MIT OR Apache-2.0 respectively |
 
 The starter installs the official Studio from npm into your own project:
 

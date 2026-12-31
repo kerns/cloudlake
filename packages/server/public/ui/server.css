@@ -35,6 +35,11 @@ p { margin: 0; color: var(--muted-foreground); text-wrap: pretty; }
 strong { color: var(--foreground); font-weight: 500; }
 a { color: var(--signal); text-underline-offset: 4px; }
 code { font: 400 var(--text) var(--font-mono); font-variant-ligatures: none; }
+summary { width: fit-content; color: var(--muted-foreground); cursor: pointer; list-style: none; text-decoration: underline; text-decoration-color: var(--input); text-underline-offset: 4px; }
+summary::-webkit-details-marker { display: none; }
+summary:hover, details[open] summary { color: var(--foreground); }
+details p { margin-top: 12px; }
+pre { margin: 8px 0 0; padding: 8px 12px; background: var(--pane); border-radius: var(--corner); font: 400 var(--text)/1.25rem var(--font-mono); font-variant-ligatures: none; white-space: pre-wrap; user-select: all; }
 .name { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; color: var(--foreground); font-weight: 500; }
 .name span { flex: none; display: grid; place-items: center; width: 24px; height: 24px; background: var(--foreground); color: var(--frame); border-radius: var(--corner); font-weight: 600; }
 label { display: grid; gap: 8px; font-weight: 500; }

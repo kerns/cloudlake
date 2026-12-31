@@ -19,12 +19,12 @@ try {
   // Ours has the project's ID in its settings; anything else stays as it is.
   const there = await cloudflare(`/accounts/${account}/workers/scripts/${name}/settings`).catch(() => undefined)
   if (there && !there.bindings?.some((one) => one.name === 'PROJECT_ID' && one.text === project)) throw new Error(`There is already another Worker called ${name}. Choose a different --name.`)
-  if (!installPackages(cwd).ok) throw new Error('npm ci failed in examples/website/')
+  if (!(await installPackages(cwd)).ok) throw new Error('npm ci failed in examples/website/')
   if (given.sample && spawnSync(process.execPath, ['seed.mjs'], {cwd, stdio: 'inherit', env: {...process.env, API_TOKEN: key, API_URL: url, PROJECT_ID: project}}).status !== 0) throw new Error('The sample content could not be added.')
-  wrangler(['deploy', '--name', name, '-c', 'wrangler.jsonc', '--var', `API_URL:${url}`, '--var', `PROJECT_ID:${project}`], {cwd, account})
+  await wrangler(['deploy', '--name', name, '-c', 'wrangler.jsonc', '--var', `API_URL:${url}`, '--var', `PROJECT_ID:${project}`], {cwd, account})
   if (!there) {
     const token = await call(`/v1/projects/${project}/tokens`, 'POST', {label: 'Example website, preview', roleName: 'viewer'})
-    wrangler(['secret', 'put', 'API_READ_TOKEN', '--name', name], {input: token.key, account, cwd})
+    await wrangler(['secret', 'put', 'API_READ_TOKEN', '--name', name], {input: token.key, account, cwd})
   }
   console.log(`The example website: https://${name}.${await subdomainOf(lake.account)}.workers.dev`)
 } finally {

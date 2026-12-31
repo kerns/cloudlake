@@ -242,3 +242,13 @@ Newest last. Each entry says what was chosen and why.
 82. **A purge leaves one line: that the document was deleted.** Without it the version of the dataset did not move, and visitors kept getting the old answer from the cache for up to an hour.
     Only the documents that a purging delete names lose their history, not the others in the same transaction.
 83. **A restore puts releases back last.** Nothing can be added to a scheduled release or changed in it, so `--replace` first stops the schedules that are there, and the file sets its own again.
+84. **Setup is one form on one screen, drawn by ourselves in Node.** The questions came one after another, so nobody could go back or change their mind. Now every answer has a default and stays
+    changeable until "Create": `form.mjs` knows fields and keys, `tui.mjs` colours and drawing, about 450 lines in place of `@clack/prompts`. Greys are mixed from the terminal's real background.
+    Rejected: Go with Bubble Tea. Wrangler and Sanity's import and export exist only for Node, so it would mean two programs and a build for every platform. Without a terminal nothing changed: options, no questions.
+85. **People name a Cloudlake; the project ID follows from it.** The name is asked first and shown in the dashboard, at sign-in and in the Studio. The ID is made from it until somebody types one, and gets a number when it
+    is taken. It stays the name of the Worker and of `-c`, and cannot change. The form also says that one Cloudlake can serve several websites, since people wondered.
+86. **`create` makes the Studio too, and AI starts with Workers AI.** Replaces the question in 77 for a first Studio, and the recommendation of Anthropic's model in 76: Workers AI needs no key and no other
+    company. `studio --new` still offers the plugins one by one. A larger model writes better; `ai setup` changes it at any time.
+87. **The dashboard tries again when a 404 is not in JSON.** Right after setup, some places at Cloudflare do not know the new address yet and answer with a page of their own. This server says in JSON what it does
+    not have, so the two can be told apart, and such a request never reached it. `create` waits for five good answers in a row besides.
+88. **An admin who forgot the password runs `npx cloudlake people reset`,** which the sign-in page now says. It said `open`, which signs in but leaves the old password.

@@ -39,11 +39,11 @@ export async function deploy(lake, {secrets, step = () => {}} = {}) {
     const file = join(dir, 'wrangler.json')
     writeFileSync(file, JSON.stringify(config(lake)))
     step('Database')
-    wrangler(['d1', 'migrations', 'apply', 'DB', '--remote', '-c', file], {account, cwd: dir})
+    await wrangler(['d1', 'migrations', 'apply', 'DB', '--remote', '-c', file], {account, cwd: dir})
     const more = secrets ? ['--secrets-file', join(dir, 'secrets.json')] : []
     if (secrets) writeFileSync(more[1], JSON.stringify(secrets), {mode: 0o600})
     step('Server')
-    wrangler(['deploy', '-c', file, ...more], {account, cwd: dir})
+    await wrangler(['deploy', '-c', file, ...more], {account, cwd: dir})
   } finally {
     rmSync(dir, {recursive: true, force: true})
   }
@@ -53,13 +53,13 @@ export async function deploy(lake, {secrets, step = () => {}} = {}) {
 export const STUDIO_OF = 'CLOUDLAKE_STUDIO_OF'
 
 /** A built Studio, as a Worker of its own that has nothing to do but give out files. */
-export function deployStudio({name, of, account}, directory) {
+export async function deployStudio({name, of, account}, directory) {
   const dir = mkdtempSync(join(tmpdir(), 'cloudlake-'))
   try {
     const file = join(dir, 'wrangler.json')
     writeFileSync(join(dir, 'index.js'), 'export default {fetch: () => new Response("Not found", {status: 404})}')
     writeFileSync(file, JSON.stringify({name, main: 'index.js', compatibility_date: '2026-12-01', workers_dev: true, vars: {[STUDIO_OF]: of}, assets: {directory, not_found_handling: 'single-page-application'}}))
-    wrangler(['deploy', '-c', file], {account: account.id, cwd: dir})
+    await wrangler(['deploy', '-c', file], {account: account.id, cwd: dir})
   } finally {
     rmSync(dir, {recursive: true, force: true})
   }

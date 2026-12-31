@@ -6,7 +6,7 @@ import {join} from 'node:path'
 import {wrangler} from './cloudflare.mjs'
 import {call, connection} from './lakes.mjs'
 import {checkout} from './places.mjs'
-import {Refused, answer, ask, bold, choose, dim, done, during, interactive, mode, note, pause, say, secret, sure, table} from './ui.mjs'
+import {Refused, answer, aside, ask, bold, choose, dim, done, during, interactive, mode, note, pause, say, secret, sure, table} from './ui.mjs'
 
 const PROVIDERS = {
   anthropic: {
@@ -21,12 +21,12 @@ const PROVIDERS = {
 }
 // The first of a provider is the one it gets when only the provider is given.
 const MODELS = [
-  ['anthropic', 'claude-sonnet-5-5', 'Claude Sonnet 5.5', 'recommended'],
+  ['cloudflare', '@cf/google/gemma-4-26b-a4b-it', 'Gemma 4', 'recommended: needs no key, and texts stay at Cloudflare'],
+  ['anthropic', 'claude-sonnet-5-5', 'Claude Sonnet 5.5', 'writes better; needs a key'],
   ['anthropic', 'claude-haiku-5-5', 'Claude Haiku 5.5', 'smaller and cheaper'],
   ['anthropic', 'claude-opus-5-5', 'Claude Opus 5.5', 'larger, for difficult texts'],
   ['openai', 'gpt-6-luna', 'GPT-6 Luna', 'small and cheap'],
   ['openai', 'gpt-6.2-sol', 'GPT-6.2 Sol', 'larger'],
-  ['cloudflare', '@cf/google/gemma-4-26b-a4b-it', 'Gemma 4', 'needs no key, and texts stay at Cloudflare'],
 ]
 const titled = (model) => MODELS.find(([, id]) => id === model)?.[2] ?? model
 const LIMIT = 500
@@ -72,7 +72,7 @@ export async function run({values: given, positionals: [action]}) {
     if (!now.provider && !now.key && !now.broken) return answer({provider: null}, 'AI is not set up.')
     if (!(await sure(`Switch AI off for ${lake.name}? The key is deleted. What editors took over stays.`))) throw new Refused('Nothing was changed.')
     await during('Deleting the key and the settings', async () => {
-      store(lake, {AI_SETTINGS: null, AI_KEY: null})
+      await store(lake, {AI_SETTINGS: null, AI_KEY: null})
       return 'AI is off, and the key is deleted. In the Studio, the menu says so until you remove the plugin.'
     })
     if (mode.json) answer({provider: null})
@@ -102,11 +102,11 @@ export async function setUp(lake, now, given = {}, again = false) {
   }
   const id = randomUUID()
   await during('Keeping it as a secret of the Worker', async () => {
-    store(lake, {AI_SETTINGS: JSON.stringify({...settings, id}), ...(key ? {AI_KEY: key} : !keys && now.key ? {AI_KEY: null} : {})})
-    return `${titled(model)} writes for ${bold(lake.name)}, at most ${settings.limit} times a day`
+    await store(lake, {AI_SETTINGS: JSON.stringify({...settings, id}), ...(key ? {AI_KEY: key} : !keys && now.key ? {AI_KEY: null} : {})})
+    return `${titled(model)} writes for ${bold(lake.title ?? lake.name)}, at most ${settings.limit} times a day`
   })
   await trial(id)
-  note(`What editors ask about goes to ${url ?? name}: the text of that document, and for an alternative text the picture. ${bill}.`)
+  aside(`When an editor asks for a proposal, the text of the document goes to ${url ?? name}; for an alternative text, the picture. ${bill}.`)
   return settings
 }
 

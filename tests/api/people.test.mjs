@@ -25,7 +25,7 @@ it('somebody new chooses a password with a link that works once', async () => {
   // Without a password there is no signing in, not even with an empty one.
   for (const nothing of ['', ' ', 'undefined']) await expect(signIn({email, password: nothing})).rejects.toMatchObject({status: 401})
   // Looking does not use it up.
-  for (let n = 0; n < 2; n++) expect((await whose(invitation)).json).toEqual({name, email, needsPassword: true})
+  for (let n = 0; n < 2; n++) expect((await whose(invitation)).json).toEqual({name, email, needsPassword: true, project: expect.any(String)})
   const theirs = await use(invitation)
   expect((await whose(invitation)).status).toBe(404)
   expect((await call(`/v1/auth/fetch?sid=${invitation}`)).status).not.toBe(200)

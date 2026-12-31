@@ -10,9 +10,10 @@ import {deployStudio} from '../../packages/cli/src/deploy.mjs'
 
 vi.mock('../../packages/cli/src/lakes.mjs', () => ({
   pick: async () => ({name: 'notes', url: 'https://notes.example.com'}),
+  nameOf: async () => "Anna's notes",
 }))
 vi.mock('../../packages/cli/src/ai.mjs', () => ({state: vi.fn(async () => ({provider: null})), setUp: vi.fn()}))
-vi.mock('../../packages/server/install.mjs', () => ({installPackages: vi.fn(() => ({ok: true}))}))
+vi.mock('../../packages/server/install.mjs', async (original) => ({...(await original()), installPackages: vi.fn(() => ({ok: true}))}))
 vi.mock('../../packages/cli/src/manage.mjs', () => ({allow: vi.fn()}))
 vi.mock('../../packages/cli/src/deploy.mjs', () => ({VERSION: '0.1.0', deployStudio: vi.fn()}))
 
@@ -36,6 +37,7 @@ it('creates an independent npm project without building or uploading it', async 
     expect(installPackages).toHaveBeenCalledWith(folder, {stdio: 'pipe'})
     expect(deployStudio).not.toHaveBeenCalled()
     expect(existsSync(join(folder, 'dist'))).toBe(false)
+    expect(readFileSync(join(folder, 'sanity.config.ts'), 'utf8')).toContain("title: 'Anna\\'s notes'")
     expect(log).toHaveBeenCalledWith(expect.stringContaining('https://notes.example.com/admin'))
   } finally {
     rmSync(folder, {recursive: true, force: true})

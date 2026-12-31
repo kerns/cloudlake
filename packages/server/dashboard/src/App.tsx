@@ -138,7 +138,7 @@ function Menu({page, signOut}: {page: string; signOut: () => void}) {
 }
 
 const Which = ({name, at}: {name: string; at: string}) => (
-  <><Mark name={name} /><span data-slot="which"><span className="truncate font-medium">{name}</span><span className="truncate font-mono text-[0.6875rem] text-muted-foreground">{at}</span></span></>
+  <><Mark name={name} /><span data-slot="which"><span className="truncate font-medium">{name}</span>{at !== name && <span className="truncate font-mono text-[0.6875rem] text-muted-foreground">{at}</span>}</span></>
 )
 
 const Lake = ({name, url, stay}: Other & {stay?: () => void}) => (

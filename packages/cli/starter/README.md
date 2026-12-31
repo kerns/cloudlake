@@ -17,7 +17,8 @@ Tasks out. To be without them, remove the hook and the tasks option in sanity.co
 If you chose them, `sanity.config.ts` also has a media browser (`sanity-plugin-media`),
 an AI menu for text fields (`@cloudlake/ai`) and Vision for GROQ queries
 (`@sanity/vision`). All are ordinary plugins: take the line and the import out to
-be without. `npx cloudlake ai` chooses the model.
+be without. AI starts with Cloudflare's Workers AI;
+`npx cloudlake ai setup` chooses another model.
 `options: {ai: false}` on a field keeps it out of AI.
 
 ## Move to Sanity

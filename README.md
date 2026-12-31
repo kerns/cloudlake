@@ -18,13 +18,17 @@ npm ci
 npx cloudlake create
 ```
 
-The command signs you in to Cloudflare and asks for a name, a storage location, and an optional domain. **You cannot change the storage location later.** It then creates one Worker, one D1 database, and one R2 bucket, and opens the dashboard. It does not change resources you already have.
+![The setup form in a terminal, with the name, project ID, address, region, first admin and Studio](docs/images/setup.png)
 
-Next, connect a Studio or a website:
+The command signs you in to Cloudflare and shows one form. Every field has a default, so you can create at once: the name (the project ID follows it), the address, the storage location, and whether to make a Studio too. **You cannot change the project ID and the storage location later.** It then creates one Worker, one D1 database, and one R2 bucket, and opens the dashboard. It does not change resources you already have.
+
+One Cloudlake can serve several websites, each with its own dataset. They share people, roles, and API tokens. Make a second Cloudlake when those must stay apart.
+
+Next, connect a website, or a Studio you already have:
 
 ```sh
-npx cloudlake studio --new         # creates a new Studio
-npx cloudlake connect ../my-site   # connects a project you already have
+npx cloudlake connect ../my-site
+npx cloudlake studio --new         # makes a Studio, if you left it out at first
 ```
 
 To bring content from Sanity, or to take it back, see [Move content](docs/moving.md).
@@ -61,9 +65,9 @@ The dashboard manages people, API tokens, datasets, CORS origins, and webhooks. 
 - GROQ, with all 10,578 cases of the public test suite passing
 - Webhooks, API tokens, and public or private datasets
 - Import and export in Sanity's dataset format
-- Optional AI for text fields, with your own model and key
+- AI for text fields, on Cloudflare's Workers AI or with your own Anthropic or OpenAI key
 
-**Not supported:** GraphQL, Functions, content variants, Media Library, Canvas, Sanity's Dashboard, Sanity's AI features, email, sign-in with Google, GitHub, or SAML, and custom roles. Each Cloudlake serves one project.
+**Not supported:** GraphQL, Functions, content variants, Media Library, Canvas, Sanity's Dashboard, Sanity's AI features, email, sign-in with Google, GitHub, or SAML, and custom roles. Each Cloudlake is one project, with as many datasets as you need.
 
 ## Documentation
 

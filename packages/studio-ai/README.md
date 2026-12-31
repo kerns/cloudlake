@@ -17,7 +17,7 @@ Nothing is published.
 
 ## Install
 
-A Studio made with `npx cloudlake studio --new` can have it from the start. In another one
+A Studio made with `npx cloudlake create` or `studio --new` has it from the start, with Cloudflare's Workers AI. In another one
 that is [connected to a Cloudlake](../../docs/connecting.md):
 
 ```ts

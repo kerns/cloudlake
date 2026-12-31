@@ -49,6 +49,8 @@ export async function setup(env: Env, request: Request, url: URL): Promise<Respo
   const project = url.hostname.endsWith('.workers.dev') ? url.hostname.split('.')[0]! : env.PROJECT_ID
   const now = new Date().toISOString()
   const user = shortId('u')
+  // What people call it; the command line asks for that.
+  const title = String(values.title ?? '').trim().slice(0, 100) || project
   const {DB} = env
   // One transaction, and the first statement only inserts when nobody exists:
   // of two people setting up at once, one fails as a whole.
@@ -58,7 +60,7 @@ export async function setup(env: Env, request: Request, url: URL): Promise<Respo
         `INSERT INTO users (id, email, name, password, created_at, updated_at)
          VALUES ((SELECT ?1 WHERE NOT EXISTS (SELECT 1 FROM users)), ?2, ?3, ?4, ?5, ?5)`,
       ).bind(user, email.trim(), name.trim(), password && (await hashPassword(password)), now),
-      DB.prepare('INSERT INTO projects (id, name, created_at, updated_at) VALUES (?1, ?1, ?2, ?2)').bind(project, now),
+      DB.prepare('INSERT INTO projects (id, name, created_at, updated_at) VALUES (?1, ?2, ?3, ?3)').bind(project, title, now),
       DB.prepare("INSERT INTO members (project_id, user_id, role, created_at) VALUES (?, ?, 'administrator', ?)").bind(
         project, user, now,
       ),

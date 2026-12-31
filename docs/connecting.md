@@ -9,7 +9,7 @@ coding agent. What follows is the same by hand. One setting decides: with the ad
 
 ## Connect your own Studio
 
-New projects created with `npx cloudlake studio --new` install the
+New projects created with `npx cloudlake create` or `studio --new` install the
 official Studio and the separate `@cloudlake/studio` plugin. The checkout
 packs the plugin locally. Keep the generated .tgz and lockfile together.
 With the private core tarball, pass `--plugin /path/to/cloudlake-studio-0.1.0.tgz`, and the same for `cloudlake-ai` if you want AI.

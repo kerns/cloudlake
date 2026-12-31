@@ -68,7 +68,7 @@ export function loginPage(project: string, fields: LoginFields, email = '', mess
 <label>Email<input name="email" type="email" autocomplete="username" required${email ? '' : ' autofocus'} value="${escape(email)}"></label>
 <label>Password<input name="password" type="password" autocomplete="current-password" required${email ? ' autofocus' : ''}></label>
 <button class="button">Sign in</button></form>
-<p>No password yet, or forgot it? Ask an admin for a link. Admins can run <code>npx cloudlake open</code>.</p>`,
+<details><summary>Forgot your password?</summary><p>Ask an admin for a new link. If you are the admin, run this in a terminal:</p><pre>npx cloudlake people reset</pre></details>`,
     {status, next: new URL(fields.origin).origin},
   )
 }

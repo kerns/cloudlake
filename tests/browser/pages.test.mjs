@@ -373,6 +373,28 @@ test('the plugin opens Manage project in the dashboard with the same session', a
   await expect(another.getByTestId('studio-navbar')).toHaveCount(0)
 })
 
+test('the sign-in page says what to do about a forgotten password', async ({page}) => {
+  await page.goto(`${api}/admin`)
+  await expect(page.getByText('npx cloudlake people reset')).toBeHidden()
+  await page.getByText('Forgot your password?').click()
+  await expect(page.getByText('npx cloudlake people reset')).toBeVisible()
+})
+
+test('the dashboard waits while Cloudflare does not know a new address everywhere', async ({page}) => {
+  await enter(page, await administrator())
+  await expect(heading(page, 'Overview')).toBeVisible()
+  let strange = 0
+  await page.route(/\/v1\//, (route) => (strange++ < 2 ? route.fulfill({status: 404, contentType: 'text/html', body: '<h1>There is nothing here yet</h1>'}) : route.fallback()))
+  await page.reload()
+  await expect(heading(page, 'Overview')).toBeVisible()
+  expect(strange).toBeGreaterThan(2)
+  // What the server itself does not have is said at once.
+  await page.unroute(/\/v1\//)
+  await page.route(/\/v1\//, (route) => route.fulfill({status: 404, contentType: 'application/json', body: '{"message": "No such project"}'}))
+  await page.reload()
+  await expect(page.getByText('No such project')).toBeVisible({timeout: 1400})
+})
+
 test('the plugin takes a blocked Studio to the dashboard for approval', async ({page, docs}) => {
   test.skip(deployed, 'needs a second address for the Studio')
   const origin = 'https://new-studio.localhost:8443'

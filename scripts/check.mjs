@@ -19,7 +19,7 @@ const run = (command, args, options = {}) =>
 const need = (ok, what) => {
   if (!ok) throw new Error(what)
 }
-const install = (folder) => need(installPackages(join(root, folder)).ok, `npm ci failed in ${folder}/`)
+const install = async (folder) => need((await installPackages(join(root, folder))).ok, `npm ci failed in ${folder}/`)
 const answers = (url) => fetch(url).then(() => true, () => false)
 
 // The suite, and the films its larger queries ask about (a public file the suite names).
@@ -65,8 +65,8 @@ async function groq() {
 
 let started = false
 async function server() {
-  install('examples/studio')
-  install('examples/website')
+  await install('examples/studio')
+  await install('examples/website')
   if (!existsSync(join(root, 'examples/studio/dist/index.html'))) need(run('node', ['scripts/build-studio.mjs']), 'The Studio did not build')
   // A refused certificate also means that somebody is listening.
   const busy = spawnSync('curl', ['-sk', '-o', '/dev/null', 'https://127.0.0.1:8443/']).status === 0

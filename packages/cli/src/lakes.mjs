@@ -7,7 +7,7 @@ import {createServer} from 'node:http'
 import {join} from 'node:path'
 import {chooseAccount, cloudflare, login, wantedAccount} from './cloudflare.mjs'
 import {STUDIO_OF} from './deploy.mjs'
-import {Refused, browse, choose, interactive, mode, note, pause} from './ui.mjs'
+import {Refused, browse, choose, interactive, mode, note, pause, waiting} from './ui.mjs'
 
 const binding = (all, type, name) => all.find((one) => one.type === type && (!name || one.name === name))
 
@@ -71,7 +71,8 @@ export const pick = (wanted = process.env.CLOUDLAKE) => (picked ??= choice(wante
 let picked
 
 async function choice(wanted) {
-  const all = await lakes()
+  await login()
+  const all = await waiting('Looking for your Cloudlakes', lakes)
   if (!all.length) throw new Refused('There is no Cloudlake in this Cloudflare account yet. Make one: npx cloudlake create')
   const names = all.map(({name, url, account}) => `  ${name}  ${url}  ${account.name}`).join('\n')
   const is = (address) => (one) => [one.url, one.workersUrl].includes(address)
@@ -86,7 +87,8 @@ async function choice(wanted) {
   if (here) throw new Refused(`This folder is connected to ${here}, which is not in the Cloudflare accounts of this login. Say which one you mean with -c <name>:\n${names}`, {code: 2, missing: '-c'})
   if (all.length === 1) return all[0]
   if (!interactive()) throw new Refused(`Which Cloudlake? Add -c <name>. There is:\n${names}`, {code: 2, missing: '-c'})
-  return choose('Which Cloudlake?', all.map((one) => [one, one.name, one.url]), {flag: '-c'})
+  const titles = await waiting('Looking for your Cloudlakes', () => titlesOf(all))
+  return choose('Which Cloudlake?', all.map((one, n) => [one, titles[n], one.url]), {flag: '-c'})
 }
 
 // --- Getting in. Whoever may write to a Cloudlake's database could also replace
@@ -98,10 +100,16 @@ const hash = (text) => createHash('sha256').update(text).digest('hex')
 export const admins = (lake) => query(lake, `SELECT users.id, users.name, users.email FROM users JOIN members ON members.user_id = users.id
   WHERE members.project_id = ? AND members.role = 'administrator' ORDER BY members.created_at`, [lake.project])
 
+/** What people call it. */
+export const nameOf = async (lake) => (await query(lake, 'SELECT name FROM projects WHERE id = ?', [lake.project]))[0]?.name
+
+/** The same for several; the ID of one that does not say. */
+export const titlesOf = (all) => Promise.all(all.map((lake) => nameOf(lake).catch(() => undefined).then((title) => title ?? lake.name)))
+
 /** The admin to act as: the one with this Cloudflare login's address, or the first. */
 async function admin(lake, as) {
   const all = await admins(lake)
-  if (!all.length) throw new Refused(`${lake.name} has no admin yet. Finish setting it up: npx cloudlake create --name ${lake.name}`)
+  if (!all.length) throw new Refused(`${lake.name} has no admin yet. Finish setting it up: npx cloudlake create --id ${lake.name}`)
   const same = (email) => all.find((one) => one.email.toLowerCase() === email?.toLowerCase())
   if (as && !same(as)) throw new Refused(`${as} is not an admin of ${lake.name}. Admins: ${all.map(({email}) => email).join(', ')}`)
   return same(as) ?? same((await login()).email) ?? all[0]

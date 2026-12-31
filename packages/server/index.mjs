@@ -9,5 +9,5 @@ export const VERSION = JSON.parse(readFileSync(join(folder, 'package.json'), 'ut
 
 /** In a checkout the dashboard is built when it is older than its source; the npm package brings it along. */
 export async function prepare() {
-  if (existsSync(join(folder, 'dashboard/src'))) (await import('./scripts/build-dashboard.mjs')).buildDashboard()
+  if (existsSync(join(folder, 'dashboard/src'))) await (await import('./scripts/build-dashboard.mjs')).buildDashboard()
 }

@@ -3,9 +3,9 @@
 Sets up and looks after Cloudlake, a content backend for Sanity Studio and `@sanity/client`, in your own Cloudflare account.
 
 ```sh
-npx cloudlake create     # a new one, step by step
+npx cloudlake create     # a new one, with a Studio
 npx cloudlake open       # its dashboard, signed in
-npx cloudlake studio     # a Studio, with a media browser and AI if you like
+npx cloudlake studio     # another Studio, or puts yours online
 npx cloudlake --help     # everything else
 ```
 

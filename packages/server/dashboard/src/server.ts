@@ -126,7 +126,7 @@ async function request(path: string, method = 'GET', body?: unknown, seconds = 6
   const session = sessionStorage.getItem(SESSION)
   // Without one the server would answer as it answers strangers.
   if (started && !session) throw new SignedOut(OVER)
-  const answer = await fetch(path, {
+  const send = () => fetch(path, {
     method,
     headers: {...(session && {authorization: `Bearer ${session}`}), ...(body !== undefined && {'content-type': 'application/json'})},
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -134,6 +134,13 @@ async function request(path: string, method = 'GET', body?: unknown, seconds = 6
   }).catch(() => {
     throw new Error('The server could not be reached. Check the connection and try again.')
   })
+  let answer = await send()
+  // For a minute, a new address is not known everywhere at Cloudflare, and gets a page that
+  // is not ours: this server says in JSON what it does not have. It never saw the request.
+  for (let n = 0; n < 30 && answer.status === 404 && !answer.headers.get('content-type')?.startsWith('application/json'); n++) {
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    answer = await send()
+  }
   if (answer.ok) return answer
   const json = await answer.json().catch(() => undefined)
   if (answer.status === 401) {
@@ -196,14 +203,14 @@ export async function arrive(): Promise<Me | Guest | undefined> {
       await use(code)
     } else {
       sessionStorage.removeItem(SESSION)
-      const who = await api<Omit<Guest, 'enter' | 'project'>>(`/v1/auth/code?sid=${part(code)}`).catch((error) => {
+      const who = await api<Omit<Guest, 'enter'>>(`/v1/auth/code?sid=${part(code)}`).catch((error) => {
         // Trying again then leads to the sign-in page.
         tidy()
         throw error
       })
       let used = false
       return {
-        ...who, project: PROJECT,
+        ...who,
         enter: async (password) => {
           if (!used) await use(code)
           used = true

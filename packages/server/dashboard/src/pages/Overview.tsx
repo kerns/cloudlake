@@ -24,12 +24,12 @@ export function Overview() {
   const trouble = lists.find((one) => one.trouble)?.trouble
 
   const rename = () => open({
-    title: 'Rename project', text: 'Shown here and on the sign-in page. The project ID stays the same.', fields: [{id: 'name', label: 'Name', start: name}], action: 'Save name',
+    title: 'Rename', text: 'Shown here and on the sign-in page. The project ID stays the same.', fields: [{id: 'name', label: 'Name', start: name}], action: 'Save name',
     send: async ({name: next = ''}) => {
       if (!next) return {field: 'name', text: 'Name is required.'}
       const {displayName} = await api<{displayName: string}>(base, 'PATCH', {displayName: next})
       setName(displayName)
-      toast.success('Project renamed')
+      toast.success('Renamed')
     },
   })
 
@@ -41,7 +41,7 @@ export function Overview() {
       action: <LinkButton size="sm" variant="outline" href={`#/webhooks/${id}`} aria-label={`Deliveries of ${hook}`}>View deliveries</LinkButton>,
     })),
     ...(people.rows && people.rows.length === 1 ? [{id: 'people', title: 'No editors yet', text: 'They sign in to the Studio with email and password', action: <Button size="sm" variant="outline" onClick={() => addPerson(desk)}>Add person</Button>}] : []),
-    ...(people.rows && admins === 1 ? [{id: 'admin', title: 'Only one admin', text: 'Forgot your password? Another admin can send you a link, or run npx cloudlake open', action: <LinkButton size="sm" variant="outline" href="#/people">Go to People</LinkButton>}] : []),
+    ...(people.rows && admins === 1 ? [{id: 'admin', title: 'Only one admin', text: 'A second one can let you in again when you lose your password', action: <LinkButton size="sm" variant="outline" href="#/people">Go to People</LinkButton>}] : []),
     ...(sites.rows && !website(sites.rows) ? [{id: 'site', title: 'No website origin', text: 'Only needed when your site queries from the browser', action: <Button size="sm" variant="outline" onClick={() => addOrigin(desk)}>Add origin</Button>}] : []),
   ]
   const dataset = datasets.rows?.find((one) => one.name === 'production')?.name ?? datasets.rows?.[0]?.name ?? 'production'

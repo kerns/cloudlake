@@ -6,6 +6,7 @@
 | --- | --- |
 | Open the dashboard, signed in | `npx cloudlake open` |
 | See how it is doing, and what to do next | `npx cloudlake status` |
+| Choose a new password for yourself | `npx cloudlake people reset` |
 | Add somebody, or give them a new password | `npx cloudlake people add anna@example.com` |
 | See requests as they happen | `npx cloudlake log --follow` |
 | Use a domain of your own | `npx cloudlake domain cms.example.com` |
@@ -15,6 +16,14 @@
 
 **For scripts and agents:** nothing is asked without a terminal. What is missing is named in the error, `--json` answers in JSON,
 and `--yes` confirms. Exit code 2 means that the command was not complete, 3 that a person has to do something at Cloudflare first.
+
+## Name and project ID
+
+The **name** is what people see in the dashboard, when they sign in, and in a new Studio. Change it with **Rename** in the dashboard; a Studio has it in `sanity.config.ts`.
+The **project ID** is made from it at setup, unless you type another. It is the `projectId` in your code, the name of the Worker and the database, and what `-c` takes. It cannot be changed.
+
+One Cloudlake can serve several websites: add a dataset for each under **Datasets** in the dashboard. People, roles and API tokens are for all of them,
+and `studio --deploy` puts one Studio online per Cloudlake; you can host others yourself.
 
 ## Where the content is kept
 
@@ -45,7 +54,7 @@ API tokens have the same roles. A token is shown once; only a hash of it
 is stored. Revoking a token or removing a person works at once; making a dataset private
 or removing a CORS origin takes up to ten seconds. New people get a link that
 works once, within three days, and choose their own password. A forgotten one is replaced the same way: by an administrator in the
-dashboard, or with `npx cloudlake people reset`. Whoever has access to the Cloudflare account can always get in with `npx cloudlake open`.
+dashboard, or with `npx cloudlake people reset`. Whoever has access to the Cloudflare account can always get in with `npx cloudlake open`, and choose a new password with `npx cloudlake people reset`.
 
 A **public** dataset lets anyone read what is published, never drafts. A
 **private** one needs a token. In both, **images and files are readable by anyone
@@ -94,11 +103,12 @@ else stays inside what the plan includes. Prices as of December 2026:
 
 ## AI
 
-Off until an administrator chooses a model. `npx cloudlake ai` asks for it, checks the key with the provider, keeps both as secrets of the Worker,
-and tries it once. Run it again to see what is used.
+A Studio made by `create` or `studio --new` in a terminal has AI with Cloudflare's Workers AI, which needs no key. `npx cloudlake ai setup` chooses another model:
+it checks the key with the provider, keeps both as secrets of the Worker, and tries it once.
 
 ```sh
-npx cloudlake ai                              # sets it up, later shows how much it is used
+npx cloudlake ai                              # shows the model and how much it is used; sets it up when there is none
+npx cloudlake ai setup                        # chooses another
 npx cloudlake ai --model claude-haiku-5-5     # another model, with the key that is there
 npx cloudlake ai --limit 1000                 # requests a day (UTC) for all editors together; 500 when left out
 npx cloudlake ai off                          # deletes the key
@@ -106,9 +116,9 @@ npx cloudlake ai off                          # deletes the key
 
 | | Key | Who bills |
 | --- | --- | --- |
-| Anthropic, `claude-sonnet-5-5` recommended | yours | Anthropic |
+| Cloudflare Workers AI, Gemma 4: the default | none | Cloudflare, after 10,000 free Neurons a day |
+| Anthropic, such as `claude-sonnet-5-5` | yours | Anthropic |
 | OpenAI, such as `gpt-6-luna` | yours | OpenAI |
-| Cloudflare Workers AI, such as Gemma 4 | none | Cloudflare, after 10,000 free Neurons a day |
 
 - The menu in the Studio is a plugin: [@cloudlake/ai](../packages/studio-ai/README.md). Without it editors see nothing of AI.
 - Only editors and administrators can use it. The server never writes to a dataset for it: it returns a proposal, and the Studio

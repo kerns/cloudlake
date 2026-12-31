@@ -19,11 +19,11 @@
     "THIRD-PARTY-NOTICES.md"
   ],
   "dependencies": {
-    "@clack/prompts": "^1.9.1",
     "@cloudlake/server": "0.1.0",
     "@sanity/client": "^8.18.0",
     "@sanity/export": "^7.1.1",
     "@sanity/import": "^7.1.2",
+    "fast-string-width": "^3.0.2",
     "wrangler": "4.177.0"
   }
 }

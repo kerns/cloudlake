@@ -142,7 +142,7 @@ export async function whoseCode(call: Call): Promise<Response> {
     .bind(await sha256(call.query.get('sid') ?? ''), call.project.id, Date.now())
     .first<{name: string; email: string; fresh: number}>()
   if (!found) throw boom(404, 'This link was used already, or is too old')
-  return Response.json({name: found.name, email: found.email, needsPassword: Boolean(found.fresh)}, {headers: PRIVATE})
+  return Response.json({name: found.name, email: found.email, needsPassword: Boolean(found.fresh), project: call.project.name}, {headers: PRIVATE})
 }
 
 /** Swaps a login code, once, for a session. */

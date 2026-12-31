@@ -125,7 +125,7 @@ export async function main(args) {
     const ours = error instanceof Refused || usage
     const message = usage ? `${error.message.split('. To specify')[0]}\nMore: npx cloudlake ${args.find((one) => !one.startsWith('-')) ?? ''} --help` : error.message
     if (mode.json) console.log(JSON.stringify({error: message, ...error.more}, null, 2))
-    else if (ours) console.error(`${red('✗')} ${message}`)
+    else if (ours) console.error(`${red('✗')} ${message}${mode.stopped ? `\n${mode.stopped}` : ''}`)
     else console.error(`${red('✗')} Something in Cloudlake went wrong: ${error.stack}`)
     if (!ours && mode.json) console.error(error.stack)
     process.exitCode = usage ? 2 : ours ? error.code : 1

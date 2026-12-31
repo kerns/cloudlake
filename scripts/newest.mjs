@@ -66,7 +66,7 @@ if (changes.length) {
       installed = run('npm', [...args, '--force'], {cwd}) && installed
     }
     // Nothing new for Studio itself, and a computer that never had it.
-    installed &&= installPackages(join(root, 'examples/studio')).ok
+    installed &&= (await installPackages(join(root, 'examples/studio'))).ok
     if (!installed) failed.push('the packages do not install')
     else {
       if (!run('node', ['scripts/build-studio.mjs'])) failed.push('the Studio does not build')
