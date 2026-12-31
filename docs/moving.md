@@ -6,9 +6,8 @@ control and protect them like the original data. They include drafts.
 
 ## Cloudlake to Sanity
 
-1. In **Datasets → Export**, select the source dataset. From your Cloudlake
-   checkout, save the archive. For example, with the correct project selected,
-   run `npx cloudlake export production ../content.tar.gz`.
+1. In **Datasets → Export**, select the source dataset. To save it as an archive, run
+   `npx cloudlake export production ../content.tar.gz -c <id>`.
 2. Sign in to the destination Sanity project and create an **empty, private**
    dataset called `migration`. From that project's directory, run the
    [official importer](https://www.sanity.io/docs/cli-reference/cli-datasets)
@@ -22,7 +21,7 @@ npx sanity@latest datasets import /path/to/content.tar.gz --dataset migration
 
 From the authorised source Sanity project, run a
 [standard export](https://www.sanity.io/docs/content-lake/exporting-data)
-with media and drafts. Then use the Cloudlake checkout for the second command.
+with media and drafts. The second command brings it to Cloudlake.
 
 ```sh
 npx sanity@latest datasets export production ../content.tar.gz

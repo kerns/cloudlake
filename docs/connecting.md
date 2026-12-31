@@ -12,9 +12,7 @@ coding agent. What follows is the same by hand. One setting decides: with the ad
 ## Connect your own Studio
 
 New projects created with `npx cloudlake create` or `studio --new` install the
-official Studio and the separate `@cloudlake/studio` plugin. The checkout
-packs the plugin locally. Keep the generated .tgz and lockfile together.
-With the private core tarball, pass `--plugin /path/to/cloudlake-studio-0.1.0.tgz`, and the same for `cloudlake-ai` if you want AI.
+official Studio and the separate `@cloudlake/studio` plugin from npm.
 
 It offers three more plugins. `--plugins media,vision` chooses them without a question, `--plugins none` leaves them out:
 
@@ -29,8 +27,7 @@ It offers three more plugins. `--plugins media,vision` chooses them without a qu
 For anything else, such as several languages, install the plugin you know from Sanity. One that needs Sanity's own servers will not work.
 
 For an existing Studio, `connect` leaves dependencies and source under your
-control. From the Cloudlake checkout run `npm pack ./packages/studio-plugin`. In your
-Studio install that archive with `npm install /path/to/cloudlake-studio-0.1.0.tgz`.
+control. In your Studio, run `npm install @cloudlake/studio`.
 Keep your existing project ID as the fallback.
 
 ```ts
@@ -66,8 +63,7 @@ Everything else works, and tasks that exist are kept. `sanity dev` has no Tasks.
 [Move the data](moving.md) and verify the destination first.
 Restore the Sanity project ID and dataset in **both** config files, remove
 the plugin spread, Vite hook and their imports, then run
-`npm uninstall @cloudlake/studio`. Remove the local plugin archive when
-unused. Clear the Cloudlake URL in local and deployed settings, restore the
+`npm uninstall @cloudlake/studio`. If the Studio folder has a `cloudlake-*.tgz` archive, remove it. Clear the Cloudlake URL in local and deployed settings, restore the
 website client and image settings, and rebuild. Verify permissions, CORS,
 webhooks and production reads before retiring the original. No uninstall
 step changes stored data.

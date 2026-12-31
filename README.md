@@ -13,19 +13,11 @@ Cloudlake is an independent project. It is not affiliated with or endorsed by Sa
 
 You need Node.js 22.19 or later, and a Cloudflare account with R2 enabled and the Workers Paid plan. The plan costs $5 a month, and [a small site stays close to that](docs/running.md#costs).
 
-The npm package isn't out yet, so install from source for now:
-
 ```sh
-git clone https://github.com/kerns/cloudlake.git
-cd cloudlake
-npm ci
-(cd packages/cli && npm link)
 npx cloudlake create
 ```
 
-`npm link` makes `npx cloudlake` work in every folder on your computer.
-
-`create` signs you in to Cloudflare and opens a form with a default for everything except the name:
+This signs you in to Cloudflare and opens a form with a default for everything except the name:
 
 ![The setup form in a terminal](docs/images/setup.png)
 
@@ -105,7 +97,7 @@ Found a bug? [Open an issue](https://github.com/kerns/cloudlake/issues). For a s
 
 [MIT](LICENSE).
 
-The query engine is adapted from [Liberty](packages/server/engine/vendor/README.md) by Tijmen Hammer and contributors. [Third-party notices](THIRD-PARTY-NOTICES.md) lists everything else that is included. Sanity Studio isn't part of this repository. The setup command installs it from npm under its own license.
+The query engine is adapted from [Liberty](packages/server/engine/vendor/README.md) by Tijmen Hammer and contributors. [Third-party notices](THIRD-PARTY-NOTICES.md) lists everything else that is included. Sanity Studio isn't part of this repository. `npx cloudlake create` installs it from npm under its own license.
 
 If you plan to distribute a Studio you've built with Cloudlake, read [Distributing Cloudlake](docs/licensing.md) first. A few licensing questions about Studio's dependencies are still open. If you're a Sanity customer, check [your agreement](https://www.sanity.io/legal/tos) before you move a project.
 

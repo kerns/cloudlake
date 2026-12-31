@@ -77,11 +77,13 @@ The four packages always have the same version, also in the command line's depen
 the server and in the starter's on the plugin. Before sharing a build, run the
 [licence and packaging checks](licensing.md); they check that too.
 
-Until the packages are on npm, an installed copy needs both archives at once:
+To publish a version, sign in with `npm login` and publish the command last, because it depends on the others:
 
 ```sh
-npm pack ./packages/server ./packages/cli
-npm install ./cloudlake-server-0.1.0.tgz ./cloudlake-0.1.0.tgz
+npm publish ./packages/server
+npm publish ./packages/studio-plugin
+npm publish ./packages/studio-ai
+npm publish ./packages/cli
 ```
 
 To rename the product, change `PRODUCT` in `packages/server/src/env.ts` and the names in
