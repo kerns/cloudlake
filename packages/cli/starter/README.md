@@ -10,9 +10,9 @@ npx cloudlake studio . --deploy  # optional hosting in your Cloudflare account
 
 The official Studio is installed from npm. Keep the local @cloudlake/studio
 archive and package-lock.json with this project. The plugin connects the
-client and opens Cloudlake project settings. Its optional Vite hook enables
-Tasks in production builds of Studio 7.1.0. Remove that hook and the tasks
-option in sanity.config.ts to run without the workaround.
+client and opens Cloudlake project settings. Its Vite hook makes Tasks work in
+production builds; if a new Studio does not fit it, the build says so and leaves
+Tasks out. To be without them, remove the hook and the tasks option in sanity.config.ts.
 
 If you chose them, `sanity.config.ts` also has a media browser (`sanity-plugin-media`),
 an AI menu for text fields (`@cloudlake/ai`) and Vision for GROQ queries

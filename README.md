@@ -222,7 +222,7 @@ from npm and the plugins into your own project. You choose where to host it.
 
 The plugin directs **Manage project**, **Invite members** and **Add CORS
 origin** clicks to your Cloudlake dashboard. The starter also enables a
-version-specific build hook for Tasks. You can omit both and use the
+build hook for Tasks. You can omit both and use the
 [configuration-only connector](packages/server/connect/cloudlake.mjs) and `/admin`.
 See [connecting a Studio](docs/connecting.md) for installation and removal.
 

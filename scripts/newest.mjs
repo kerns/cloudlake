@@ -69,19 +69,11 @@ if (changes.length) {
     installed &&= installPackages(join(root, 'examples/studio')).ok
     if (!installed) failed.push('the packages do not install')
     else {
-      let tasks = 'on'
-      if (!run('node', ['scripts/build-studio.mjs'])) {
-        // Our change to Studio's own code for Tasks stops the build when that code
-        // looks different. That must not hide what else works or does not.
-        tasks = 'off'
-        failed.push(run('node', ['scripts/build-studio.mjs'], {env: {SANITY_STUDIO_TASKS: tasks}})
-          ? 'the Studio builds only without Tasks (packages/studio-plugin/vite.js)'
-          : 'the Studio does not build')
-      }
+      if (!run('node', ['scripts/build-studio.mjs'])) failed.push('the Studio does not build')
       const results = join(root, 'test-results/browser.json')
       rmSync(results, {force: true})
       for (const check of ['types', 'unit', 'api', 'browser']) {
-        if (run('npm', ['test', '--', check], {env: {SANITY_STUDIO_TASKS: tasks, RETRIES: '1'}})) continue
+        if (run('npm', ['test', '--', check], {env: {RETRIES: '1'}})) continue
         failed.push(`npm test -- ${check}`)
         if (check === 'browser' && existsSync(results)) failed.push(...broken(JSON.parse(readFileSync(results, 'utf8'))).map((title) => `  ${title}`))
       }

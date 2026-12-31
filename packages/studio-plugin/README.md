@@ -26,9 +26,8 @@ ID across hosts. The CORS form requires admin approval.
 
 ## Optional Tasks support
 
-Tasks are off by default on Cloudlake. With `sanity@7.1.0`, add
-`tasks: process.env.NODE_ENV === 'production'` inside the cloudlake options
-and add this plugin to the existing Vite configuration in sanity.cli.ts.
+Tasks are off by default on Cloudlake. Add `tasks: true` to the cloudlake options
+and this plugin to the Vite configuration in sanity.cli.ts.
 
 ```ts
 import {cloudlakeTasks} from '@cloudlake/studio/vite'
@@ -36,10 +35,10 @@ import {cloudlakeTasks} from '@cloudlake/studio/vite'
 vite: {plugins: [cloudlakeTasks(process.env.SANITY_STUDIO_CLOUDLAKE_URL)]}
 ```
 
-The build hook corrects the repeated hostname prefix in Studio's task form
-for this origin only. It transforms a module during compilation. It stops
-the build if the expected match changes. Remove both options to disable the
-workaround. Development mode leaves Tasks off.
+While Studio is built, it corrects the repeated hostname prefix in Studio's task form,
+for this origin only. It needs `deployment: {autoUpdates: false}`. If a version of Studio
+has another task form, the build says so and leaves Tasks out; everything else works, and
+tasks that exist are kept. Development mode has no Tasks.
 
 ## Disconnect
 

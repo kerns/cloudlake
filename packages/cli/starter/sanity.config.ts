@@ -10,7 +10,7 @@ export default defineConfig({
   title: 'Content',
   dataset: 'production',
   projectId: '',
-  ...cloudlake({url, tasks: process.env.NODE_ENV === 'production'}),
+  ...cloudlake({url, tasks: true}),
   plugins: [structureTool()],
   schema: {types: schemaTypes},
 })

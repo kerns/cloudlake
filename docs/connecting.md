@@ -50,15 +50,14 @@ The **Add CORS origin** link prefills an approval form.
 
 ### Tasks
 
-The starter and demo use Studio 7.1.0 and enable an optional Vite hook on
-production builds. To opt in on this version, add
-`tasks: process.env.NODE_ENV === 'production'` inside the cloudlake options
-above. Import `{cloudlakeTasks}` from `@cloudlake/studio/vite` in
-`sanity.cli.ts` and add `cloudlakeTasks(process.env.SANITY_STUDIO_CLOUDLAKE_URL)`
-to `vite.plugins`. The hook corrects the repeated project prefix in the
-task form's compiled module for that origin only. It stops the build if it
-cannot identify exactly one matching expression. Remove both options to
-upgrade independently. Tasks stay off in development.
+The starter and the demo have them. In a Studio of your own, add `tasks: true` to
+the cloudlake options above, import `{cloudlakeTasks}` from `@cloudlake/studio/vite` in
+`sanity.cli.ts`, and add `cloudlakeTasks(process.env.SANITY_STUDIO_CLOUDLAKE_URL)`
+to `vite.plugins`. While Studio is built, this corrects the repeated project prefix in
+the task form, for that origin only. It needs `deployment: {autoUpdates: false}`.
+
+If a version of Studio has another task form, the build says so and leaves Tasks out.
+Everything else works, and tasks that exist are kept. `sanity dev` has no Tasks.
 
 ### Disconnect
 
@@ -97,7 +96,7 @@ Cloudlake uses [Studio workspace options](https://reference.sanity.io/sanity/ind
 to supply the authentication host and a client factory. The factory gives the
 image builder the full hostname. Studio 7.1.0 creates a separate workspace for
 the task form that does not inherit the factory. On a single host it prefixes
-the project ID twice. Leave Tasks off in that configuration. Comments still work.
+the project ID twice; see Tasks above. Comments are not affected.
 
 ### Install and host independently
 

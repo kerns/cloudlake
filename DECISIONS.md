@@ -100,8 +100,9 @@ Newest last. Each entry says what was chosen and why.
     each dataset would leave two lists to keep equal.
 34. **Keep the task workaround in the optional Studio plugin.** The form's
     client ignores the setting in decision 15. The production hook corrects
-    one host expression in Studio 7.1.0 during compilation. Without that hook
-    leave Tasks off for a single host.
+    one host expression while Studio is compiled. It finds the expression by what is
+    around it, not by file name, and when it is not there the Studio is built without
+    Tasks and says so. It used to stop the build, so a detail of Tasks could block an upgrade.
 35. **Search engines are told to stay away from the server and the Studio**, with a header on
     every answer. Only pictures and files of a public dataset may be indexed, because
     they are part of a website. For private content the dataset has to be private too; the header is a request, not a lock.
@@ -236,6 +237,5 @@ Newest last. Each entry says what was chosen and why.
     Not seen by it: sorting by a computed value and what happens after the documents were read. The plan says so.
 80. **`npx cloudlake query` for the terminal and for agents.** It prints JSON, reads what is published unless told otherwise, and has no way to write.
 81. **A weekly try of the newest versions, no upgrades by itself.** `scripts/newest.mjs` installs what Sanity published last, runs the tests there are, and puts everything back.
-    A failed run is the only message. Users stay on the versions they have, so a failure is never urgent. When the build hook for Tasks no longer fits, it builds without Tasks and goes on, or that one
-    failure would hide all others. Every browser test also fails when Studio asks for an address the server does not have; that found one at once (Vision's list of older personal queries).
+    A failed run is the only message. Users stay on the versions they have, so a failure is never urgent. Every browser test also fails when Studio asks for an address the server does not have; that found one at once (Vision's list of older personal queries).
     Rejected: a bot that opens a pull request per version. Studio alone had 77 releases in a year, and somebody would have to look at them.

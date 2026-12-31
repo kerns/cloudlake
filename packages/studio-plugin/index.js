@@ -38,6 +38,7 @@ export function cloudlake({url, links = true, tasks = false}) {
     projectId,
     apiHost: target.origin,
     unstable_clientFactory: (options) => createClient({...options, apiHost: origin, useProjectHostname: false, useCdn: false}),
-    tasks: {enabled: tasks},
+    // cloudlakeTasks() says whether they work in the version of Studio that is being built.
+    tasks: {enabled: tasks && typeof __CLOUDLAKE_TASKS__ !== 'undefined' && __CLOUDLAKE_TASKS__},
   }
 }

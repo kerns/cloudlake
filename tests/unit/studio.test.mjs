@@ -1,4 +1,4 @@
-import {existsSync, mkdtempSync, readFileSync, rmSync} from 'node:fs'
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {afterEach, expect, it, vi} from 'vitest'
@@ -93,7 +93,14 @@ it('keeps the normal Studio configuration when disconnected and scopes the optio
   expect(config).toMatchObject({projectId: 'news', apiHost: 'https://example.com', tasks: {enabled: false}})
   expect(config.unstable_clientFactory({dataset: 'demo', apiVersion: '2025-02-19', projectId: 'news'}).config()).toMatchObject({apiHost: url, useCdn: false, useProjectHostname: false})
   expect(listeners).toEqual({})
-  expect(cloudlake({url, tasks: true}).tasks.enabled).toBe(true)
+  // Only where the build found the task form and corrected it.
+  expect(cloudlake({url, tasks: true}).tasks.enabled).toBe(false)
+  for (const known of [true, false]) {
+    globalThis.__CLOUDLAKE_TASKS__ = known
+    expect(cloudlake({url, tasks: true}).tasks.enabled).toBe(known)
+    expect(cloudlake({url}).tasks.enabled).toBe(false)
+  }
+  delete globalThis.__CLOUDLAKE_TASKS__
   const target = new Element()
   for (const address of ['https://sanity.io/manage/project/other', 'https://sanity.io/docs', 'https://sanity.io/manage/project/news/usage', 'https://another.example/manage/project/news']) {
     target.link = new URL(address)
@@ -105,19 +112,47 @@ it('keeps the normal Studio configuration when disconnected and scopes the optio
   expect(target.link.href).toBe(url + '/admin#/people')
 })
 
-it('only corrects the Cloudlake task host and stops a build when Studio changes', async () => {
+it('corrects the address in the task form, whatever its file is called, and leaves Tasks out when Studio changed', async () => {
   const {cloudlakeTasks} = await import('../../packages/studio-plugin/vite.js')
   expect(cloudlakeTasks(undefined)).toBe(false)
-  const plugin = cloudlakeTasks('https://news.example.com')
-  const source = 'let apiHost = c.apiHost, name = `addon-dataset-${dataset}`'
-  const id = '/node_modules/sanity/lib/TasksSidebar.lazy-example.js'
-  plugin.error = (message) => { throw new Error(message) }
-  expect(plugin.transform(source, '/custom.js')).toBeNull()
-  expect(() => plugin.buildEnd()).toThrow('Unsupported Studio Tasks')
-  expect(plugin.transform(source, id).code).toContain('c.apiHost === "https://news.example.com" ? "https://example.com" : c.apiHost')
-  plugin.buildEnd()
-  plugin.transform(source, id)
-  expect(() => plugin.buildEnd()).toThrow('Unsupported Studio Tasks')
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'cloudlake-tasks-')))
+  const lib = join(root, 'node_modules/sanity/lib')
+  const warned = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const built = (files) => {
+    rmSync(join(root, 'node_modules'), {recursive: true, force: true})
+    mkdirSync(lib, {recursive: true})
+    writeFileSync(join(lib, '../package.json'), '{"name": "sanity"}')
+    for (const [name, code] of Object.entries(files)) writeFileSync(join(lib, name), code)
+    const plugin = cloudlakeTasks('https://news.example.com')
+    plugin.error = (message) => { throw new Error(message) }
+    const {define} = plugin.config({root})
+    plugin.buildStart()
+    return {plugin, on: define.__CLOUDLAKE_TASKS__}
+  }
+  const form = 'let apiHost = c.apiHost, name = `addon-dataset-${dataset}`'
+  try {
+    for (const name of ['TasksSidebar.lazy-1.js', 'Something-else.js']) {
+      const {plugin, on} = built({[name]: form, 'other.js': 'let apiHost = c.apiHost'})
+      expect(on).toBe('true')
+      expect(plugin.transform('let apiHost = c.apiHost', join(lib, 'other.js'))).toBeNull()
+      expect(() => plugin.buildEnd()).toThrow('autoUpdates')
+      expect(plugin.transform(form, join(lib, name)).code).toContain('c.apiHost === "https://news.example.com" ? "https://example.com" : c.apiHost')
+      plugin.buildEnd()
+    }
+    expect(warned).not.toHaveBeenCalled()
+    // Written differently, there twice, or not there at all: the Studio is built, without Tasks.
+    for (const files of [{'a.js': form.replace('apiHost = c.apiHost', '{apiHost} = c')}, {'a.js': `${form}; ${form}`}, {'a.js': form, 'b.js': form}, {}]) {
+      warned.mockClear()
+      const {plugin, on} = built(files)
+      expect(on).toBe('false')
+      expect(plugin.transform(form, join(lib, 'a.js'))).toBeNull()
+      plugin.buildEnd()
+      expect(warned.mock.calls[0][0]).toContain('built without Tasks')
+    }
+  } finally {
+    warned.mockRestore()
+    rmSync(root, {recursive: true, force: true})
+  }
 })
 
 it('waits for the script of a new Studio, not only for its page', async () => {
