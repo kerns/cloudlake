@@ -52,6 +52,9 @@ export async function deploy(lake, {secrets, step = () => {}} = {}) {
 /** What marks a Worker as the Studio of a Cloudlake: only those are ever replaced or deleted. */
 export const STUDIO_OF = 'CLOUDLAKE_STUDIO_OF'
 
+/** The same for the demo website. */
+export const WEBSITE_OF = 'CLOUDLAKE_WEBSITE_OF'
+
 /** A built Studio, as a Worker of its own that has nothing to do but give out files. */
 export async function deployStudio({name, of, account}, directory) {
   const dir = mkdtempSync(join(tmpdir(), 'cloudlake-'))

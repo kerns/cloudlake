@@ -10,6 +10,7 @@ const COMMANDS = {
   import: [() => import('./import.mjs'), 'Copy content from Sanity or from a file', 'Start'],
   connect: [() => import('./connect.mjs'), 'Connect an existing website or Studio', 'Start'],
   studio: [() => import('./studio.mjs'), 'Create a Sanity Studio, or publish it with --deploy', 'Start'],
+  demo: [() => import('./demo.mjs'), 'Add a demo website with sample content', 'Start'],
   list: [manage('list'), 'List your Cloudlakes', 'Use'],
   open: [manage('open'), 'Open the dashboard, signed in', 'Use'],
   status: [manage('status'), 'Show the state of a Cloudlake and what to do next', 'Use'],
@@ -26,7 +27,7 @@ const COMMANDS = {
 }
 // What people try first, coming from other tools.
 const ALSO = {
-  new: 'create', init: 'create', setup: 'create', ls: 'list', dashboard: 'open', login: 'open', logs: 'log', groq: 'query', explain: 'query', llm: 'ai', model: 'ai', tail: 'log', users: 'people', members: 'people', invite: 'people',
+  new: 'create', example: 'demo', sample: 'demo', website: 'demo', init: 'create', setup: 'create', ls: 'list', dashboard: 'open', login: 'open', logs: 'log', groq: 'query', explain: 'query', llm: 'ai', model: 'ai', tail: 'log', users: 'people', members: 'people', invite: 'people',
   tokens: 'keys', token: 'keys', key: 'keys', hooks: 'webhooks', webhook: 'webhooks', hook: 'webhooks', upgrade: 'update', deploy: 'studio', domains: 'domain', backup: 'export', rm: 'remove', delete: 'remove', move: 'import', restore: 'import',
 }
 const GLOBAL = {

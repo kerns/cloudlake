@@ -10,7 +10,7 @@ import {VERSION, deployStudio} from './deploy.mjs'
 import {answers, attach, studioHost} from './domains.mjs'
 import {nameOf, pick, subdomainOf} from './lakes.mjs'
 import {allow} from './manage.mjs'
-import {checkout, inCheckout, root} from './places.mjs'
+import {checkout, examples, inCheckout, root} from './places.mjs'
 import {ownPage} from './studio-page.mjs'
 import {Refused, answer, aside, bold, browse, dim, done, during, interactive, note, pause, say, several, sure} from './ui.mjs'
 
@@ -64,15 +64,15 @@ async function chosen(given, possible) {
 const configured = (folder) => existsSync(folder) && readdirSync(folder).some((name) => /^sanity\.config\.[cm]?[jt]sx?$/.test(name))
 
 /** Where a new Studio goes: beside the source code of Cloudlake, not in it. */
-export function folderFor(name, path) {
-  const folder = resolve(path ?? join(inCheckout() ? join(checkout, '..') : '.', `${name.replace(/-(?:studio|cloudlake)$/, '')}-studio`))
+export function folderFor(name, path, what = 'studio') {
+  const folder = resolve(path ?? join(inCheckout() ? join(checkout, '..') : '.', `${name.replace(/-(?:studio|cloudlake)$/, '')}-${what}`))
   const way = relative(process.cwd(), folder)
   return {folder, shown: way.startsWith('..') ? way : `./${way}`}
 }
 /** The same, or the next one with nothing in it. */
-export function freeFolder(name) {
+export function freeFolder(name, what) {
   for (let n = 1; ; n++) {
-    const place = folderFor(name, n === 1 ? undefined : `${folderFor(name).folder}-${n}`)
+    const place = folderFor(name, n === 1 ? undefined : `${folderFor(name, undefined, what).folder}-${n}`, what)
     if (!existsSync(place.folder) || !readdirSync(place.folder).length) return place
   }
 }
@@ -94,10 +94,16 @@ export async function make(lake, given = {}, path) {
   const plugins = given.all ? Object.keys(PLUGINS).filter((one) => one !== 'ai' || !missing('@cloudlake/ai')) : await chosen(given, !missing('@cloudlake/ai'))
   if (plugins.includes('ai') && missing('@cloudlake/ai')) throw new Refused('Add --plugin <file.tgz> for AI too. To create the archive, run npm pack in packages/studio-ai/.')
   cpSync(join(root, 'starter'), folder, {recursive: true})
+  // `site`: the demo website, whose Studio has a schema and a config of its own.
+  if (given.site) {
+    rmSync(join(folder, 'schema'), {recursive: true})
+    for (const name of ['schema', 'structure.ts', 'sanity.config.ts', '_headers']) cpSync(join(examples, 'studio', name), join(folder, name), {recursive: true})
+  }
   // npm leaves files called .gitignore out of a package.
   renameSync(join(folder, 'gitignore'), join(folder, '.gitignore'))
   const manifest = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'))
   manifest.name = basename(folder)
+  if (given.site) manifest.dependencies['@sanity/icons'] = JSON.parse(readFileSync(join(examples, 'studio/package.json'), 'utf8')).dependencies['@sanity/icons']
   for (const one of plugins) manifest.dependencies[PLUGINS[one].package] = PLUGINS[one].version
   for (const [name, source] of Object.entries(OURS)) {
     if (!manifest.dependencies[name]) continue
@@ -113,8 +119,9 @@ export async function make(lake, given = {}, path) {
   manifest.dependencies = Object.fromEntries(Object.entries(manifest.dependencies).sort(([a], [b]) => (a < b ? -1 : 1)))
   writeFileSync(join(folder, 'package.json'), JSON.stringify(manifest, null, 2) + '\n')
   const config = join(folder, 'sanity.config.ts')
-  writeFileSync(config, withPlugins(titled(readFileSync(config, 'utf8'), lake.title), plugins))
-  writeFileSync(join(folder, '.env'), `# The address of the Cloudlake. Not a secret.\nSANITY_STUDIO_CLOUDLAKE_URL=${lake.url}\n`)
+  const text = titled(readFileSync(config, 'utf8'), lake.title)
+  writeFileSync(config, given.site ? text : withPlugins(text, plugins))
+  writeFileSync(join(folder, '.env'), `# The address of the Cloudlake. Not a secret.\nSANITY_STUDIO_CLOUDLAKE_URL=${lake.url}\n${given.site ? `# The website in the Preview tool.\nSANITY_STUDIO_PREVIEW_URL=${given.site}\n` : ''}`)
   done(`Created the Studio in ${shown}${plugins.length ? ` with ${plugins.map((one) => PLUGINS[one].title).join(', ')}` : ''}`)
   await install(folder)
 
@@ -137,7 +144,7 @@ export async function make(lake, given = {}, path) {
   return {folder, plugins, modelMissing}
 }
 
-async function install(folder) {
+export async function install(folder) {
   const other = ['pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb'].find((name) => existsSync(join(folder, name)))
   if (other) throw new Refused(`${folder} has a ${other}. Install its packages with that package manager first.`)
   await during('Installing the Studio packages, which takes about a minute', async () => {

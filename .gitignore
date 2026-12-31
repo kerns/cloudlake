@@ -20,6 +20,8 @@ playwright-report
 /packages/server/public/ui/dashboard
 /examples/website/public/live.js
 /examples/website/public/preview.js
+/examples/website/public/search.js
 /examples/website/public/preview.css
 /examples/website/public/cloudlake-notices.txt
 /examples/studio/.sanity
+/packages/cli/examples

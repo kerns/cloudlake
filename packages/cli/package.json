@@ -11,10 +11,14 @@
   "bin": {
     "cloudlake": "bin/cloudlake.mjs"
   },
+  "scripts": {
+    "prepack": "node ../../scripts/pack-examples.mjs"
+  },
   "files": [
     "bin",
     "src",
     "starter",
+    "examples",
     "licenses",
     "THIRD-PARTY-NOTICES.md"
   ],

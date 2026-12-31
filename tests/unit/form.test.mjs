@@ -33,7 +33,7 @@ describe('a project ID from a name', () => {
 
 describe('the setup form', () => {
   it('can be sent as it is', () => {
-    expect(start().save()).toEqual({value: {title: 'Cloudlake', id: 'cloudlake', domain: '', host: '', region: '', person: 'Anna Holm', email: 'anna@example.com', studio: true}})
+    expect(start().save()).toEqual({value: {title: 'Cloudlake', id: 'cloudlake', domain: '', host: '', region: '', person: 'Anna Holm', email: 'anna@example.com', studio: true, demo: false}})
   })
 
   it('asks for a name and gives an example, not a default', () => {

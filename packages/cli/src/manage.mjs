@@ -12,7 +12,7 @@ import {call, connection, enter, introduce, lakes, linkFor, pick, pings, query, 
 import {REGIONS, jurisdiction} from './regions.mjs'
 import {Refused, answer, ask, bold, browse, choose, dim, done, during, green, interactive, mode, note, red, say, sure, table, yellow} from './ui.mjs'
 
-const shown = ({title, name, project, url, workersUrl, version, region, account, studio}) => ({...(title && {title}), name, project, url, workersUrl, dashboard: `${url}/admin`, studio: studio?.url ?? null, version: version ?? null, region: region || 'auto', account: account.name})
+const shown = ({title, name, project, url, workersUrl, version, region, account, studio, website}) => ({...(title && {title}), name, project, url, workersUrl, dashboard: `${url}/admin`, studio: studio?.url ?? null, website: website?.url ?? null, version: version ?? null, region: region || 'auto', account: account.name})
 const some = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
 export const list = {
@@ -83,6 +83,7 @@ export const status = {
       [dim('Address'), `${lake.url}  ${own ? green(`responds in ${ms} ms`) : up ? yellow('waiting for its certificate') : red('does not respond')}`],
       ...(lake.url === lake.workersUrl ? [] : [[dim('Also at'), lake.workersUrl]]),
       [dim('Studio'), lake.studio?.url ?? 'none at Cloudflare'],
+      ...(lake.website ? [[dim('Website'), lake.website.url]] : []),
       [dim('Version'), lake.version ?? 'unknown'],
       [dim('Region'), lake.region ? REGIONS.find(({code}) => code === lake.region)?.title ?? lake.region : 'Automatic'],
       [dim('Account'), lake.account.name],
@@ -173,12 +174,12 @@ creates the DNS record and the certificate. The workers.dev address keeps workin
   },
 }
 
-/** Lets a website or Studio in a browser sign people in here. */
-export async function allow(origin) {
+/** Lets a website or Studio read the API from a browser, and with credentials also sign people in here. */
+export async function allow(origin, allowCredentials = true) {
   const {project} = await connection()
   const path = `/v1/projects/${project}/cors`
-  if ((await call(path)).some((one) => one.origin === origin && one.allowCredentials)) return false
-  await call(path, 'POST', {origin, allowCredentials: true})
+  if ((await call(path)).some((one) => one.origin === origin && (one.allowCredentials || !allowCredentials))) return false
+  await call(path, 'POST', {origin, allowCredentials})
   return true
 }
 
@@ -292,8 +293,8 @@ export const keys = {
 }
 
 export const remove = {
-  help: `Deletes a Cloudlake with all its documents, history, people, images, files and its Studio
-at Cloudflare. You cannot undo this. To keep a copy, run "npx cloudlake export" first.
+  help: `Deletes a Cloudlake with all its documents, history, people, images, files, and its Studio
+and demo website at Cloudflare. You cannot undo this. To keep a copy, run "npx cloudlake export" first.
 
   npx cloudlake remove -c <id>                 Asks you to type the project ID
   npx cloudlake remove -c <id> --confirm <id>  Does not ask`,
@@ -304,7 +305,7 @@ at Cloudflare. You cannot undo this. To keep a copy, run "npx cloudlake export" 
     const {name, account, bucket, database, region} = lake
     const users = await query(lake, 'SELECT count(*) AS n FROM users').then(([{n}]) => n, () => undefined)
     say(`\nThis permanently deletes from ${account.name}:\n  ${table([
-      ['Server', `${name}  ${lake.url}`], ...(lake.studio ? [['Studio', lake.studio.name]] : []), ['Database', `people, tokens, settings${users ? `, ${some(users, 'person', 'people')}` : ''}`], ['Files', bucket],
+      ['Server', `${name}  ${lake.url}`], ...(lake.studio ? [['Studio', lake.studio.name]] : []), ...(lake.website ? [['Website', lake.website.name]] : []), ['Database', `people, tokens, settings${users ? `, ${some(users, 'person', 'people')}` : ''}`], ['Files', bucket],
     ]).replaceAll('\n', '\n  ')}\n`)
     const typed = given.confirm ?? (await ask(`Type ${name} to confirm`, {flag: '--confirm <id>'}))
     if (typed !== name) throw new Refused('Nothing was deleted.')
@@ -317,6 +318,7 @@ at Cloudflare. You cannot undo this. To keep a copy, run "npx cloudlake export" 
     const inside = jurisdiction(region) ? ['--jurisdiction', region] : []
     // The server goes last: without it, nothing would find the rest.
     if (lake.studio) await drop('the Studio', ['delete', '--name', lake.studio.name, '--force'])
+    if (lake.website) await drop('the website', ['delete', '--name', lake.website.name, '--force'])
     if ((await wrangler(['r2', 'bucket', 'info', bucket, ...inside], {account: account.id, allowFailure: true})).ok) await empty(lake)
     await drop('the file storage', ['r2', 'bucket', 'delete', bucket, ...inside])
     // By its ID: Wrangler goes by the name, and takes that from a settings file when it finds one.

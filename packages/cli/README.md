@@ -6,6 +6,7 @@ Creates and maintains a Cloudlake in your own Cloudflare account. A Cloudlake st
 npx cloudlake create     # creates a Cloudlake and a Studio
 npx cloudlake open       # opens the dashboard, signed in
 npx cloudlake studio     # creates another Studio, or publishes one
+npx cloudlake demo       # adds a demo website with content, Preview and search
 npx cloudlake --help     # lists all commands
 ```
 

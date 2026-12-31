@@ -7,6 +7,7 @@ import {randomBytes} from 'node:crypto'
 import {existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs'
 import {dirname, relative} from 'node:path'
 import {CloudflareError, chooseAccount, cloudflare, explained, home, login, wrangler} from './cloudflare.mjs'
+import {add as addDemo, next as demoSteps} from './demo.mjs'
 import {deploy} from './deploy.mjs'
 import {HOST, answers, attach, zoneOf, zones} from './domains.mjs'
 import {form} from './form.mjs'
@@ -20,7 +21,7 @@ import {Refused, answer, ask, bold, browse, choose, dim, done, during, interacti
 
 export const options = {
   name: {type: 'string'}, id: {type: 'string'}, region: {type: 'string'}, domain: {type: 'string'}, email: {type: 'string'}, admin: {type: 'string'},
-  subdomain: {type: 'string'}, 'no-open': {type: 'boolean'},
+  subdomain: {type: 'string'}, demo: {type: 'boolean'}, 'no-open': {type: 'boolean'},
 }
 export const help = `Creates a Cloudlake in your Cloudflare account and opens its dashboard.
 
@@ -41,6 +42,7 @@ websites, with a dataset for each. Every editor can then edit all of them.
   --email <address>   The email address of the first admin. The default is your Cloudflare login.
   --admin <name>      The name of the first admin.
   --subdomain <name>  The workers.dev name of your Cloudflare account, if it has none yet.
+  --demo              Add a demo website with sample content, and a Studio to edit it.
   --no-open           Do not open the browser.`
 
 const NAME = /^[a-z][a-z0-9-]{1,40}[a-z0-9]$/
@@ -208,13 +210,22 @@ export function questions({account, own = {}, wrong, workers, domains, used = []
           'To create a Studio later, run:', 'npx cloudlake studio --new',
         ],
       },
+      {
+        id: 'demo', label: 'Demo website', group: 4, when: ({studio}) => studio, auto: () => false, options: () => [{value: false, label: 'Skip'}, {value: true, label: 'Add it', hint: 'with sample content'}],
+        below: ({demo, studio, id}) => (demo && studio && !wrong(id) ? `https://${id}-website.${workers}` : undefined),
+        guide: () => [
+          'A small website about lakes, with sample notes, pages and images. Use it to try the Studio with a live preview, or as the start of your own website.',
+          'Setup creates the website in a new folder on this computer and publishes it to your Cloudflare account. The Studio gets the matching document types and a Preview tab.',
+          'To add it later, run:', 'npx cloudlake demo',
+        ],
+      },
     ],
     after: ({title, id, domain, host}) => [`${bold(title)}  ${dim(`${id}  ${domain ? `https://${host}` : `https://${at({id})}`}`)}`],
     button: {
       label: 'Create', does: 'create', group: 5,
       guide: (values) => [
         `Creates a Worker, a D1 database${ownDomain(values) ? ', a DNS record' : ''} and an R2 bucket in ${account.name}. It changes nothing that you already have there.`,
-        `This takes about ${values.studio ? 'two minutes' : 'one minute'}. Then you choose a password in the browser.`,
+        `This takes about ${values.studio ? (values.demo ? 'four minutes' : 'two minutes') : 'one minute'}. Then you choose a password in the browser.`,
       ],
     },
   }
@@ -272,10 +283,11 @@ export async function run({values: given}) {
   if (made.name) {
     if (given.region !== undefined && given.region !== made.region) throw new Refused(`${made.name} already uses the region ${made.region || 'auto'}, which cannot be changed. To continue, use --region ${made.region || 'auto'}. To start over, ${made.worker ? `run: npx cloudlake remove -c ${made.name}` : 'use another --id.'}`, {code: 2})
     note(`Continuing the setup of ${made.title ?? made.name}`)
-    want = {title: made.title ?? made.name, id: made.name, region: made.region, host: given.domain ?? made.hostname, person: made.person, email: given.email ?? made.email, studio: made.studio}
+    want = {title: made.title ?? made.name, id: made.name, region: made.region, host: given.domain ?? made.hostname, person: made.person, email: given.email ?? made.email, studio: made.studio, demo: made.demo}
   } else if (interactive() && !mode.yes) {
     // What was answered before nothing could be made is there again.
-    const own = {title: given.name ?? before.title, id: given.id ?? before.name, region: given.region ?? before.region, host: given.domain ?? (domains.some(({name, status}) => status === 'active' && before.hostname?.endsWith(`.${name}`)) ? before.hostname : undefined), person: given.admin ?? before.person, email: given.email ?? before.email, studio: before.studio}
+    const own = {title: given.name ?? before.title, id: given.id ?? before.name, region: given.region ?? before.region, host: given.domain ?? (domains.some(({name, status}) => status === 'active' && before.hostname?.endsWith(`.${name}`)) ? before.hostname : undefined), person: given.admin ?? before.person, email: given.email ?? before.email, studio: before.studio, demo: given.demo ?? before.demo}
+    if (own.demo) own.studio = true
     if (own.host) own.domain = zoneOf(own.host, domains).name
     want = await form(questions({
       account, wrong, domains, used: existing.flatMap((one) => one.domains), workers: `${subdomain}.workers.dev`, person: me, email: mine ?? '', folder: !here.studio,
@@ -283,8 +295,8 @@ export async function run({values: given}) {
     }))
     if (want === CANCELLED) throw new Refused('Nothing was created.', {code: 130})
     if (want.domain === '') want.host = ''
-  } else want = {title: given.name, id: named, region: given.region, host: given.domain, person: given.admin, email: given.email}
-  const {title, id: name, region, host: hostname = '', studio = false} = want
+  } else want = {title: given.name, id: named, region: given.region, host: given.domain, person: given.admin, email: given.email, demo: given.demo}
+  const {title, id: name, region, host: hostname = '', studio = false, demo = false} = want
   if (wrong(name)) throw new Refused(`${wrong(name)}\nFor a new Cloudlake, use another --name or --id.`, {code: 2})
   if (!REGIONS.some(({code}) => code === region)) throw new Refused(`Unknown region "${region}". Use one of ${REGIONS.map(({code}) => code || 'auto').join(', ')}`, {code: 2})
   if (hostname) zoneOf(hostname, domains)
@@ -293,7 +305,7 @@ export async function run({values: given}) {
   const workersUrl = `https://${name}.${subdomain}.workers.dev`
   const record = recordOf(account, name)
   made = record.made
-  record.add({name, title, region, hostname, email, person, studio})
+  record.add({name, title, region, hostname, email, person, studio, demo})
   mode.stopped = `To continue where it stopped, run: npx cloudlake create --id ${name}`
 
   // 3. Making it. What was made is written down at once.
@@ -375,29 +387,31 @@ export async function run({values: given}) {
     done('Opened the dashboard in your browser. Choose your password there')
     say(`  ${dim(`To open it on another device, run: npx cloudlake open -c ${name} --link`)}`)
   } else if (interactive() && !given['no-open']) say(`\nOpen the dashboard and choose a password. This link works once and expires in 15 minutes:\n\n  ${(await linkFor(lake)).link}\n`)
-  let folder
-  if (studio && interactive()) {
-    Object.assign(process.env, {CLOUDLAKE: name, CLOUDLAKE_ACCOUNT: account.id})
-    // The Cloudlake is there, whatever happens to the Studio.
-    folder = await make({name, title, url: lake.url, account}, {all: true}, freeFolder(name).folder).then((it) => it.folder, (error) => {
-      if (!(error instanceof Refused) || error.code === 130) throw error
-      note(`${error.message}\n  Your Cloudlake is ready. To try the Studio again, run: npx cloudlake studio --new -c ${name}`)
-    })
+  let folder, site, failed
+  // The Cloudlake is there, whatever happens to the rest.
+  const later = (what, command) => (error) => {
+    if (!(error instanceof Refused) || error.code === 130) throw error
+    failed = {error: error.message, retry: `npx cloudlake ${command} -c ${name}`}
+    note(`${error.message}\n  Your Cloudlake is ready. To try ${what} again, run: npx cloudlake ${command} -c ${name}`)
   }
-  const next = nextSteps(name, here, folder)
-  if (mode.json) return answer({name, title, project: name, url: lake.url, workersUrl, dashboard: `${lake.url}/admin`, account: account.name, region: region || 'auto', next: next.map(([command]) => command)})
+  if (demo || (studio && interactive())) Object.assign(process.env, {CLOUDLAKE: name, CLOUDLAKE_ACCOUNT: account.id})
+  if (demo) site = await addDemo(lake, {title}).catch(later('the demo website', 'demo'))
+  else if (studio && interactive()) folder = await make({name, title, url: lake.url, account}, {all: true}, freeFolder(name).folder).then((it) => it.folder, later('the Studio', 'studio --new'))
+  const next = nextSteps(name, here, folder, site)
+  if (mode.json) return answer({name, title, project: name, url: lake.url, workersUrl, dashboard: `${lake.url}/admin`, account: account.name, region: region || 'auto', ...(site && {website: site.url, folders: {website: site.folder, studio: site.studio}}), ...(failed && {failed}), next: next.map(([command]) => command)})
   if (!interactive() || given['no-open']) say(`\nTo open the dashboard, run: npx cloudlake open -c ${name}`)
   say(`\n${bold('Next')}\n${next.map(([command, why]) => `  ${command}\n    ${dim(why)}`).join('\n')}`)
 }
 
-function nextSteps(name, here, folder) {
+function nextSteps(name, here, folder, site) {
   const at = `-c ${name}`
   const way = folder && relative(process.cwd(), folder)
   return [
+    ...(site ? demoSteps(name, site) : []),
     ...(folder ? [[`cd ${way} && npm run dev`, 'Start the Studio on this computer, at http://localhost:3333'], [`npx cloudlake studio ${way} --deploy ${at}`, 'Publish the Studio to your Cloudflare account']] : []),
     ...(here.project ? [[`npx cloudlake import ${at} --site .`, `Copy the content of Sanity project ${here.project}, which this folder uses`]] : []),
     here.packages && here.uses ? [`npx cloudlake connect ${at}`, 'Get a prompt that tells your coding agent how to connect this website']
       : [`npx cloudlake connect ${at} <folder>`, 'Get a prompt that tells your coding agent how to connect a website or Studio'],
-    ...(here.studio || folder ? [] : [[`npx cloudlake studio --new ${at}`, 'Create a Sanity Studio in a new folder']]),
+    ...(here.studio || folder || site ? [] : [[`npx cloudlake studio --new ${at}`, 'Create a Sanity Studio in a new folder']]),
   ]
 }

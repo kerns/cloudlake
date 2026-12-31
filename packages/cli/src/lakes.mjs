@@ -6,19 +6,20 @@ import {existsSync, readFileSync} from 'node:fs'
 import {createServer} from 'node:http'
 import {join} from 'node:path'
 import {chooseAccount, cloudflare, login, wantedAccount} from './cloudflare.mjs'
-import {STUDIO_OF} from './deploy.mjs'
+import {STUDIO_OF, WEBSITE_OF} from './deploy.mjs'
 import {Refused, browse, choose, interactive, mode, note, pause, waiting} from './ui.mjs'
 
 const binding = (all, type, name) => all.find((one) => one.type === type && (!name || one.name === name))
 
 async function read(account, name, subdomain, scripts) {
   const settings = (worker) => cloudflare(`/accounts/${account.id}/workers/scripts/${worker}/settings`)
-  const studio = `${name}-studio`
-  const [{bindings = []}, domains, ours] = await Promise.all([
+  const [studio, website] = [`${name}-studio`, `${name}-website`]
+  // The name alone does not make it ours.
+  const isOurs = (worker, mark) => (scripts.has(worker) ? settings(worker).then((it) => binding(it.bindings ?? [], 'plain_text', mark)?.text === name) : false)
+  const [{bindings = []}, domains, ours, site] = await Promise.all([
     settings(name),
     cloudflare(`/accounts/${account.id}/workers/domains`).catch(() => []),
-    // The name alone does not make it ours.
-    scripts.has(studio) ? settings(studio).then((it) => binding(it.bindings ?? [], 'plain_text', STUDIO_OF)?.text === name) : false,
+    isOurs(studio, STUDIO_OF), isOurs(website, WEBSITE_OF),
   ])
   const [db, media, project] = [binding(bindings, 'd1', 'DB'), binding(bindings, 'r2_bucket', 'MEDIA'), binding(bindings, 'plain_text', 'PROJECT_ID')]
   if (!db || !media || !project) return
@@ -31,6 +32,7 @@ async function read(account, name, subdomain, scripts) {
     region: binding(bindings, 'plain_text', 'REGION')?.text ?? '', database: db.database_id ?? db.id, bucket: media.bucket_name, jurisdiction: media.jurisdiction,
     workersUrl: workers, domains: at, url: at[0] ? `https://${at[0]}` : workers,
     ...(ours && {studio: {name: studio, url: studioAt ? `https://${studioAt}` : subdomain && `https://${studio}.${subdomain}.workers.dev`}}),
+    ...(site && {website: {name: website, url: own(website)[0] ? `https://${own(website)[0]}` : subdomain && `https://${website}.${subdomain}.workers.dev`}}),
   }
 }
 

@@ -1,10 +1,10 @@
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs'
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {afterEach, expect, it, vi} from 'vitest'
 import {state} from '../../packages/cli/src/ai.mjs'
 import {connect} from '../../packages/server/connect/cloudlake.mjs'
-import {complete, run, withPlugins} from '../../packages/cli/src/studio.mjs'
+import {complete, make, previewed, run, withPlugins} from '../../packages/cli/src/studio.mjs'
 import {installPackages} from '../../packages/server/install.mjs'
 import {deployStudio} from '../../packages/cli/src/deploy.mjs'
 
@@ -70,6 +70,26 @@ it('puts the plugins in that were chosen, and nothing of the others', async () =
   expect(await made({plugins: 'none'}, 'openai')).toBe('structureTool()')
   await expect(made({plugins: 'media,i18n'})).rejects.toThrow('There is no plugin "i18n"')
   expect(() => withPlugins('plugins: []', ['ai'])).toThrow('The starter has changed')
+}, 60_000)
+
+it('makes the Studio of the demo website, with its document types and Preview', async () => {
+  vi.spyOn(console, 'log').mockImplementation(() => {})
+  const folder = join(mkdtempSync(join(tmpdir(), 'studio-test-')), 'demo')
+  try {
+    await make({name: 'notes', url: 'https://notes.example.com', title: "Anna's notes"}, {all: true, site: 'https://site.example.com'}, folder)
+    const config = readFileSync(join(folder, 'sanity.config.ts'), 'utf8')
+    expect(config).toContain("title: 'Anna\\'s notes'")
+    expect(existsSync(join(folder, 'schema/lake.ts'))).toBe(true)
+    expect(existsSync(join(folder, 'schema/index.ts'))).toBe(true)
+    expect(previewed(folder)).toBe('https://site.example.com')
+    // Everything the files ask for is in the list of packages.
+    const {dependencies} = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'))
+    const files = [config, readFileSync(join(folder, 'structure.ts'), 'utf8'), ...readdirSync(join(folder, 'schema')).map((name) => readFileSync(join(folder, 'schema', name), 'utf8'))]
+    const wanted = new Set(files.flatMap((text) => [...text.matchAll(/from '([^.'][^']*)'/g)].map(([, name]) => name.split('/').slice(0, name.startsWith('@') ? 2 : 1).join('/'))))
+    expect([...wanted].filter((name) => !dependencies[name])).toEqual([])
+  } finally {
+    rmSync(folder, {recursive: true, force: true})
+  }
 }, 60_000)
 
 it('only passes settings to the client and never takes ownership of Studio links', () => {
