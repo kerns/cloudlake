@@ -46,3 +46,12 @@ it('shows what is in the content as text, and links only to pages and websites',
   expect(rich([block('h1', 'One'), block('h2', '')])).toBe('<h2>One</h2>')
   expect(draw([{_type: 'hero', heading: 'Hello', linkText: 'Go', linkPath: 'javascript:alert(1)'}, {_type: 'textImage'}, {_type: 'unknown'}])).not.toMatch(/href|beside/)
 })
+
+it('lists a type that somebody adds to the Studio, without being told about it', async () => {
+  const {structure} = await import('../../examples/studio/structure.ts')
+  const types = ['settings', 'page', 'post', 'event', 'lake', 'author', 'category', 'media.tag']
+  const item = (id) => ({getId: () => id})
+  const chain = (own = {}) => new Proxy(own, {get: (at, name) => at[name] ?? ((value) => chain({...at, ...(name === 'id' && {getId: () => value}), ...(name === 'items' && {all: value})}))})
+  const S = {list: chain, listItem: chain, document: chain, divider: () => item('-'), documentTypeListItem: item, documentTypeListItems: () => types.map(item)}
+  expect(structure(S).all.map((one) => one.getId())).toEqual(['page', 'post', 'lake', 'event', '-', 'author', 'category', '-', 'settings'])
+})

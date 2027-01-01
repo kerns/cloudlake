@@ -1,6 +1,6 @@
 {
   "name": "@kerns/cloudlake-studio-connect",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Connects Sanity Studio to a Cloudlake, a self-hosted backend on Cloudflare",
   "type": "module",
   "license": "MIT",

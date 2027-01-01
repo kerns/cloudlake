@@ -10,7 +10,7 @@ Public on GitHub since 31 December 2026. The packages are on npm, and no Cloudla
 | --- | --- |
 | GROQ test suite, inside a Durable Object | 10,578 of 10,578 |
 | Random questions, with and without SQL narrowing | no difference in 20,000 per run |
-| Unit and API tests, local | 260 pass; 24 image tests need a deployed copy (DECISIONS 16) |
+| Unit and API tests, local | 269 pass; 24 image tests need a deployed copy (DECISIONS 16) |
 | Browser tests, local | 44 of 44 |
 | Unit, API and image tests against Cloudflare, 30 December | 203 pass, 14 skipped: they need a receiver on the same computer or a second address |
 | Browser tests against Cloudflare, 30 December | 31 pass, 1 skipped: it needs a second address for the Studio |
@@ -25,6 +25,7 @@ Public on GitHub since 31 December 2026. The packages are on npm, and no Cloudla
 | The menus after setup and in `npm run dev`, on Cloudflare, 1 January | items stay with a tick; back to the setup when the port is taken; stopping frees both ports |
 | The Studio online with the published website, 1 January | typing shown in Preview after 0.4 s, a visitor's open page changed 0.3 s after publishing |
 | Studio inside Next.js 16.5 at `/studio`, and the same one with `cloudlake deploy`, 1 January | signing in, writing and publishing work |
+| Plain http leads to https on the server, the Studio and the demo website, on Cloudflare, 1 January | pages, the API and the form that signs in; an edit was on the website after 0.2 to 2.1 s |
 | The packed packages in an empty folder | install, bundle, `create` and `remove` |
 | `packages/server` alone in a folder | installs and bundles |
 
