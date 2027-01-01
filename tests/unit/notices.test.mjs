@@ -53,3 +53,13 @@ it('does not silently replace a site owner’s licence file', () => {
   expect(readFileSync(file, 'utf8')).toBe('Keep this')
   expect(warn).toHaveBeenCalledOnce()
 })
+
+it('lets a Studio show pictures that were uploaded to another address of the same server', () => {
+  const dir = fixture()
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  ownPage(join(import.meta.dirname, '../../packages/cli/starter'), dir, 'https://cms.example.com', '', ['https://cms.example.com', 'https://lake.acme.workers.dev', undefined])
+  const policy = /Content-Security-Policy: (.+)/.exec(readFileSync(join(dir, '_headers'), 'utf8'))[1]
+  expect(policy).toContain("img-src 'self' blob: data: https://cms.example.com https://lake.acme.workers.dev;")
+  expect(policy).toContain('wss://cms.example.com;')
+  expect(policy).not.toContain('{')
+})

@@ -1,5 +1,5 @@
 // Starts the website and the Studio together: npm run dev
-// To see everything the two programs say: npm run dev -- --verbose
+// It shows what the two programs say when something is wrong. To see all of it: npm run dev -- --verbose
 import {spawn} from 'node:child_process'
 import {existsSync, readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
@@ -35,36 +35,40 @@ const stop = (code = 0) => {
 }
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => stop())
 
-/** Starts a program of a package, and gives the address it says it is at. */
-function start(folder, name, args, address, env = {}) {
+/**
+ * Starts a program of a package. With `address`, it is quiet until it says that
+ * it is ready, and this gives the address it says. What it says after that is shown.
+ */
+function start(folder, name, args, {address, env} = {}) {
   const at = places[folder]
   const manifest = createRequire(join(at, 'package.json')).resolve(`${name}/package.json`)
   const {bin} = JSON.parse(readFileSync(manifest, 'utf8'))
   const child = spawn(process.execPath, [join(dirname(manifest), typeof bin === 'string' ? bin : bin[name]), ...args], {cwd: at, env: {...process.env, ...env}, stdio: ['ignore', 'pipe', 'pipe']})
   running.push(child)
   let said = ''
-  let problem = false
+  let shown = !address
   return new Promise((resolve) => {
-    const hear = (chunk) => {
-      const text = stripVTControlCharacters(String(chunk))
-      said = (said + text).slice(-20_000)
-      if (verbose) process.stdout.write(chunk)
-      else {
-        // Only what went wrong, with the lines that belong to it.
-        for (const line of text.split('\n')) {
-          if (/✘|\berror\b/i.test(line)) problem = true
-          else if (!line.trim()) problem = false
-          if (problem) print(`${styleText('red', folder)}  ${line}`)
-        }
-      }
-      const found = address.exec(said)?.[1]
-      if (found) resolve(found.replace(/\/$/, ''))
+    const listen = (stream) => {
+      let rest = ''
+      stream.on('data', (chunk) => {
+        if (verbose) process.stdout.write(chunk)
+        const text = stripVTControlCharacters(String(chunk))
+        said = (said + text).slice(-20_000)
+        // Only whole lines, so that the menu does not end up in the middle of one.
+        const lines = (rest + text).split('\n')
+        rest = lines.pop()
+        if (shown && !verbose && lines.length) print(lines.join('\n'))
+        const found = address?.exec(said)?.[1]
+        if (!found) return
+        shown = true
+        resolve(found.replace(/\/$/, ''))
+      })
     }
-    child.stdout.on('data', hear)
-    child.stderr.on('data', hear)
+    listen(child.stdout)
+    listen(child.stderr)
     child.on('exit', (code) => {
       if (stopping) return
-      print(`\nThe ${folder} stopped${code ? `. This is the last it said:\n\n${said.trim().split('\n').slice(-25).join('\n')}` : '.'}`)
+      print(`\nThe ${folder} stopped${code && !shown ? `. This is the last it said:\n\n${said.trim().split('\n').slice(-25).join('\n')}` : '.'}`)
       stop(code || 1)
     })
   })
@@ -88,9 +92,15 @@ while (await used(port)) port++
 if (quiet) process.stdin.setRawMode(true).on('data', wait).resume()
 
 console.log(styleText('dim', `\n  Starting ${alone ? 'the Studio' : 'the website and the Studio'}…`))
-const website = alone ? undefined : await start('website', 'wrangler', ['dev', '--port', port, '--show-interactive-dev-session=false'], /Ready on (http:\/\/[^\s]+)/)
+const website = alone ? undefined : `http://localhost:${port}`
+if (website) {
+  // At this level it says nothing but mistakes, and those in full.
+  start('website', 'wrangler', ['dev', '--port', port, '--show-interactive-dev-session=false', ...(verbose ? [] : ['--log-level', 'warn'])], {env: verbose ? {} : {WRANGLER_HIDE_BANNER: 'true'}})
+  while (!stopping && !(await used(port))) await new Promise((resolve) => setTimeout(resolve, 200))
+  if (stopping) process.exit()
+}
 // The Preview in the Studio shows the website on this computer, so that changes in its code are there too.
-const studio = await start('studio', 'sanity', ['dev', '--port', STUDIO], /running at (http:\/\/[^\s]+)/, website && {SANITY_STUDIO_PREVIEW_URL: website})
+const studio = await start('studio', 'sanity', ['dev', '--port', STUDIO], {address: /running at (http:\/\/[^\s]+)/, env: website && {SANITY_STUDIO_PREVIEW_URL: website}})
 
 const settings = join(places.studio, '.env')
 const server = existsSync(settings) && /^SANITY_STUDIO_CLOUDLAKE_URL=(.+)$/m.exec(readFileSync(settings, 'utf8'))?.[1]

@@ -163,6 +163,8 @@ export default {
 
 async function answerTo(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url)
+  // A password or a key must not travel in the clear. Only Cloudflare sets this header, so not for a server on this computer.
+  if (url.protocol === 'http:' && request.headers.get('x-forwarded-proto') === 'http') return new Response(null, {status: 308, headers: {location: url.href.replace('http:', 'https:')}})
   const api = VERSION.exec(url.pathname)?.[1]
   const path = (api ? url.pathname.slice(api.length + 1) : url.pathname).replace(/(.)\/+$/, '$1')
   let project: string | undefined

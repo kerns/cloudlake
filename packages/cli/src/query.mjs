@@ -1,5 +1,6 @@
 // cloudlake query: a GROQ query from the terminal, for people and their agents.
 import {text} from 'node:stream/consumers'
+import {formatQueryParseError} from '@sanity/client'
 import {call, connection} from './lakes.mjs'
 import {Refused, mode, note} from './ui.mjs'
 
@@ -40,7 +41,10 @@ export async function run({values: given, positionals: [asked, ...rest]}) {
   await connection()
   const search = new URLSearchParams({perspective: given.perspective, returnQuery: 'false', tag: 'cloudlake.query', ...(given.explain && {explain: 'only'})})
   const start = performance.now()
-  const {result, explain} = await call(`/v2025-02-19/data/query/${encodeURIComponent(given.dataset)}?${search}`, 'POST', {query, params})
+  const {result, explain} = await call(`/v2025-02-19/data/query/${encodeURIComponent(given.dataset)}?${search}`, 'POST', {query, params}).catch((error) => {
+    const wrong = error.more?.details
+    throw wrong?.type === 'queryParseError' ? new Refused(formatQueryParseError({...wrong, query}), {details: wrong}) : error
+  })
   const ms = Math.round(performance.now() - start)
   if (given.explain) {
     if (!explain) throw new Refused('This Cloudlake is too old for --explain. To update it, run: npx cloudlake update')

@@ -164,6 +164,7 @@ main > article:has(> .across) > :is(header, .text, .measured) { width: calc(100%
 .onward { padding-block: var(--space-xl) var(--space-2xl); }
 .onward > div { max-width: var(--measure); margin-inline: auto; display: grid; justify-items: start; }
 .onward a { font-size: var(--text-card); font-weight: 600; padding-block: var(--space-2xs); }
+.plain pre { overflow-x: auto; }
 .plain { display: grid; gap: var(--space-md); align-content: start; padding-block: var(--space-2xl); }
 body > footer { border-top: var(--hair) solid var(--color-rule); }
 body > footer > div { padding-block: var(--space-lg) var(--space-xl); }

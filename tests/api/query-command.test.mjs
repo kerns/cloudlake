@@ -33,6 +33,8 @@ it('shows the plan, and why a query is wrong', () => {
   expect(run(['*[_type == "post"]', '--explain']).stdout).toContain('INDEX documents_type')
   const wrong = run(['*[_type == ]'])
   expect(wrong.status).toBe(1)
-  expect(wrong.stderr).toMatch(/expected|unexpected|unable/i)
+  // The client of Sanity draws the mark one place too early. The number is right.
+  expect(wrong.stderr).toMatch(/> 1 \| \*\[_type == \]\n +\| {11}\^ .*(expected|unexpected|unable)/i)
+  expect(JSON.parse(run(['*[_type == ]', '--json']).stdout)).toMatchObject({details: {type: 'queryParseError', start: 11}})
   expect(run([]).status).toBe(2)
 })

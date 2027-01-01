@@ -3,7 +3,7 @@ import {createReadStream, existsSync} from 'node:fs'
 import {createClient} from '@sanity/client'
 import {exportDataset} from '@sanity/export'
 import {sanityImport} from '@sanity/import'
-import {call, connection} from './lakes.mjs'
+import {call, connection, forFiles} from './lakes.mjs'
 import {inGit} from './places.mjs'
 import {Refused, answer, bold, during, note, sure} from './ui.mjs'
 
@@ -82,7 +82,9 @@ include history, people or settings. It has the same format as "sanity datasets 
 /** `cloudlake import <file> <dataset>`. */
 export async function load(file, dataset = 'production', {replace = false} = {}) {
   if (!existsSync(file)) throw new Refused(`The file ${file} does not exist`, {code: 2})
-  const {at: url, key: token, project: projectId} = await connection()
+  const to = await connection()
+  const {key: token, project: projectId} = to
+  const url = await forFiles(to)
   if (!(await call('/v1/datasets')).some(({name}) => name === dataset)) {
     if (!(await sure(`There is no dataset "${dataset}". Create it as a private dataset?`))) throw new Refused('Nothing was imported.')
     await call(`/v1/datasets/${dataset}`, 'PUT', {aclMode: 'private'})

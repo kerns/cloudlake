@@ -53,7 +53,9 @@ export const WEBSITE_OF = 'CLOUDLAKE_WEBSITE_OF'
 // writes the ; and = of an address such as /structure/post;abc in another way, and Studio shows nothing.
 const PAGES = `export default {
   fetch(request, env) {
-    const page = request.headers.get('sec-fetch-mode') === 'navigate' || request.headers.get('accept')?.includes('text/html')
+    const url = new URL(request.url)
+    if (url.protocol === 'http:') return new Response(null, {status: 308, headers: {location: url.href.replace('http:', 'https:')}})
+    const page = url.pathname === '/' || request.headers.get('sec-fetch-mode') === 'navigate' || request.headers.get('accept')?.includes('text/html')
     return page ? env.ASSETS.fetch(new Request(new URL('/', request.url), request)) : new Response('Not found', {status: 404})
   },
 }
@@ -65,7 +67,9 @@ export async function deployStudio({name, of, account}, directory) {
   try {
     const file = join(dir, 'wrangler.json')
     writeFileSync(join(dir, 'index.js'), PAGES)
-    writeFileSync(file, JSON.stringify({name, main: 'index.js', compatibility_date: '2026-12-01', workers_dev: true, vars: {[STUDIO_OF]: of}, assets: {directory, binding: 'ASSETS'}}))
+    // The Worker also gives out the start page, or http would not lead to https there.
+    const assets = {directory, binding: 'ASSETS', run_worker_first: ['/']}
+    writeFileSync(file, JSON.stringify({name, main: 'index.js', compatibility_date: '2026-12-01', workers_dev: true, vars: {[STUDIO_OF]: of}, assets}))
     await wrangler(['deploy', '-c', file], {account: account.id, cwd: dir})
   } finally {
     rmSync(dir, {recursive: true, force: true})

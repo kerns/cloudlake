@@ -247,7 +247,7 @@ export async function publish(lake, folder) {
       })
       if (status !== 0) throw new Refused(`Could not build the Studio:\n${output.slice(-3000)}`)
       if (!connected(out, new URL(lake.url).hostname)) throw new Refused(`This Studio still uses Sanity. To connect it, run: npx cloudlake connect -c ${lake.name} ${relative(process.cwd(), folder) || '.'}`)
-      ownPage(folder, out, lake.url, previewed(folder))
+      ownPage(folder, out, lake.url, previewed(folder), [...(lake.domains ?? []).map((one) => `https://${one}`), lake.workersUrl])
       return 'Built the Studio'
     })
     await during('Uploading the Studio', async () => {

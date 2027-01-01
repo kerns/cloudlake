@@ -239,6 +239,9 @@ export function connection() {
   })())
 }
 
+/** Where to send pictures and files: they keep this address for good, so its own one when that works. */
+export const forFiles = async ({at, lake}) => (lake ? usable(lake) : at)
+
 /** One call to the Cloudlake's API: its JSON. */
 export async function call(path, method = 'GET', body) {
   const to = await connection()
@@ -251,6 +254,6 @@ export async function call(path, method = 'GET', body) {
     answer = await ask()
   }
   const json = await answer.json().catch(() => ({}))
-  if (!answer.ok) throw new Refused(json.message ?? json.error?.description ?? `${at} returned status ${answer.status}`, {status: answer.status})
+  if (!answer.ok) throw new Refused(json.message ?? json.error?.description ?? `${at} returned status ${answer.status}`, {status: answer.status, ...(json.error?.type && {details: json.error})})
   return json
 }

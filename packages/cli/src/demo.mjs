@@ -9,7 +9,7 @@ import {installPackages} from '@kerns/cloudlake-server/install'
 import {cloudflare, wrangler} from './cloudflare.mjs'
 import {WEBSITE_OF} from './deploy.mjs'
 import {answers, attach, inspect, websiteHost, zones} from './domains.mjs'
-import {call, connection, nameOf, pick, subdomainOf} from './lakes.mjs'
+import {call, connection, forFiles, nameOf, pick, subdomainOf} from './lakes.mjs'
 import {allow} from './manage.mjs'
 import {examples} from './places.mjs'
 import {freeName, makeProject, placeOf, shown} from './project.mjs'
@@ -92,7 +92,8 @@ export async function add(lake, {title = lake.name, path = lake.name.replace(/-c
     }
   }
   let url = host ? `https://${host}` : workersUrl
-  const {at, key, project} = await connection()
+  const to = await connection()
+  const {key, project} = to
 
   const datasets = await call('/v1/datasets')
   if (datasets.find((one) => one.name === DATASET)?.aclMode === 'private') throw new Refused(`The dataset ${DATASET} is private, so visitors of the website could not read it. Make it public in the dashboard first.`)
@@ -116,7 +117,7 @@ export async function add(lake, {title = lake.name, path = lake.name.replace(/-c
 
   await during('Adding the sample content', async (step) => {
     const {seed} = await import(pathToFileURL(join(examples, 'website/seed.mjs')))
-    const client = createClient({projectId: project, dataset: DATASET, token: key, apiHost: at, useProjectHostname: false, useCdn: false, apiVersion: '2025-02-19'})
+    const client = createClient({projectId: project, dataset: DATASET, token: key, apiHost: await forFiles(to), useProjectHostname: false, useCdn: false, apiVersion: '2025-02-19'})
     // Documents that are there stay as they are: somebody may have worked on them.
     const made = await seed(client, {said: (what) => step(`Adding the sample content: ${what}`), keep: true}).catch((error) => {
       throw new Refused(`The sample content could not be added: ${error.message}`)

@@ -5,7 +5,7 @@ import {existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, st
 import {join, resolve} from 'node:path'
 import {home} from './cloudflare.mjs'
 import {backup, clientFor, load} from './dataset.mjs'
-import {call, connection} from './lakes.mjs'
+import {call, connection, forFiles} from './lakes.mjs'
 import {apply, plan, prove, readDataset, readExport} from './move/copy.mjs'
 import {readProject} from './move/project.mjs'
 import {survey} from './move/survey.mjs'
@@ -102,9 +102,10 @@ with Sanity. Then run this command again.`, {old: site.old})
   if (given.check) return finish({checked: true, found: counts})
 
   // 3. This server.
-  const {url, at, project: own, key} = await connection()
+  const our = await connection()
+  const {url, project: own, key} = our
   const to = given.to ?? dataset
-  const cloudlake = {url: at, token: key, dataset: to, projectId: own}
+  const cloudlake = {url: await forFiles(our), token: key, dataset: to, projectId: own}
   const wanted = given.private || found.private ? 'private' : 'public'
   const existing = (await call('/v1/datasets')).find(({name}) => name === to)
   say(`\n${bold(`${url}, dataset ${to}`)}`)

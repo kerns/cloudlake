@@ -23,6 +23,12 @@ npm run deploy:website   # only the website
 npm run deploy:studio    # only the Studio
 ```
 
+A mistake in a query is shown in the terminal, with its place. To try a query without the website:
+
+```sh
+npx cloudlake query '*[_type == "post"][0...5]{title}' -c PROJECT
+```
+
 You can rename or move this folder.
 
 ## Git

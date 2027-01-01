@@ -23,7 +23,9 @@ const ONE_LAKE = `{${SITE}, "lake": *[_type == "lake" && slug.current == $slug][
 
 export default {
   async fetch(request, env) {
-    const {pathname, search: asked, searchParams} = new URL(request.url)
+    const {pathname, search: asked, searchParams, hostname, protocol, href} = new URL(request.url)
+    // Only Cloudflare sets this header, so not on your own computer.
+    if (protocol === 'http:' && request.headers.get('x-forwarded-proto') === 'http') return new Response(null, {status: 308, headers: {location: href.replace('http:', 'https:')}})
     // Each page has one address, without a slash at the end.
     if (/[^/]\/+$/.test(pathname)) return new Response(null, {status: 308, headers: {location: pathname.replace(/^\/+/, '/').replace(/\/+$/, '') + asked}})
     const visitor = createClient({
@@ -78,8 +80,10 @@ export default {
       const {notes} = await ask(NOTES)
       return show(site, undefined, notes.length ? `<section class="head"><h1>${escape(site?.title ?? 'Notes')}</h1></section>${stories({notes, count: 20, layout: 'lead'}, {images})}` : NONE('No notes yet', 'a post', 'h1'))
     } catch (error) {
-      console.error(error)
-      return show(undefined, undefined, '<section class="plain"><h1>The notes are out of reach</h1><p>The content server did not answer. Try again in a moment.</p></section>', {status: 502})
+      // What the content server says is enough to find a mistake in a query. Other mistakes are in this code.
+      console.error(error.statusCode ? error.message : error)
+      const here = hostname === 'localhost' || hostname === '127.0.0.1'
+      return show(undefined, undefined, `<section class="plain"><h1>This page could not be made</h1>${here ? `<pre>${escape(error.message)}</pre>` : '<p>Try again in a moment.</p>'}</section>`, {status: 502})
     }
   },
 }
