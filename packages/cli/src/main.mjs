@@ -1,7 +1,7 @@
 // Finds the command, reads its options, and says what went wrong in one way.
 import {parseArgs} from 'node:util'
 import {VERSION} from './version.mjs'
-import {Refused, bold, choose, dim, interactive, mode, red} from './ui.mjs'
+import {Refused, bold, choose, dim, failing, interactive, mode} from './ui.mjs'
 
 // [load, line, group]. Loaded when needed: most of them bring packages along.
 const manage = (name) => () => import('./manage.mjs').then((all) => all[name])
@@ -127,8 +127,8 @@ export async function main(args) {
     const ours = error instanceof Refused || usage
     const message = usage ? `${error.message.split('. To specify')[0]}\nFor help, run: npx cloudlake ${args.find((one) => !one.startsWith('-')) ?? ''} --help` : error.message
     if (mode.json) console.log(JSON.stringify({error: message, ...error.more}, null, 2))
-    else if (ours) console.error(`${red('✗')} ${message}${mode.stopped ? `\n${mode.stopped}` : ''}`)
-    else console.error(`${red('✗')} Cloudlake failed unexpectedly: ${error.stack}`)
+    else if (ours) failing(`${message}${mode.stopped ? `\n${mode.stopped}` : ''}`, {asked: error.code === 130})
+    else failing(`Cloudlake failed unexpectedly: ${error.stack}`)
     if (!ours && mode.json) console.error(error.stack)
     process.exitCode = usage ? 2 : ours ? error.code : 1
   } finally {

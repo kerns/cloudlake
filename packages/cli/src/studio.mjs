@@ -11,6 +11,7 @@ import {answers, attach, studioHost} from './domains.mjs'
 import {nameOf, pick, subdomainOf} from './lakes.mjs'
 import {allow} from './manage.mjs'
 import {checkout, examples, inCheckout, root} from './places.mjs'
+import {shown as way} from './project.mjs'
 import {ownPage} from './studio-page.mjs'
 import {Refused, answer, aside, bold, browse, dim, done, during, interactive, note, pause, say, several, sure} from './ui.mjs'
 
@@ -66,19 +67,14 @@ const configured = (folder) => existsSync(folder) && readdirSync(folder).some((n
 /** Where a new Studio goes: beside the source code of Cloudlake, not in it. */
 export function folderFor(name, path, what = 'studio') {
   const folder = resolve(path ?? join(inCheckout() ? join(checkout, '..') : '.', `${name.replace(/-(?:studio|cloudlake)$/, '')}-${what}`))
-  const way = relative(process.cwd(), folder)
-  return {folder, shown: way.startsWith('..') ? way : `./${way}`}
-}
-/** The same, or the next one with nothing in it. */
-export function freeFolder(name, what) {
-  for (let n = 1; ; n++) {
-    const place = folderFor(name, n === 1 ? undefined : `${folderFor(name, undefined, what).folder}-${n}`, what)
-    if (!existsSync(place.folder) || !readdirSync(place.folder).length) return place
-  }
+  return {folder, shown: way(folder)}
 }
 const unreleased = () => !checkout && JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).private
 
-/** Makes a new Studio with its packages and, when somebody is there, a model for AI. */
+/**
+ * Makes a new Studio with its packages and, when somebody is there, a model for AI.
+ * `files`: only its files. Whoever made the project around it does the rest.
+ */
 export async function make(lake, given = {}, path) {
   const {folder, shown} = folderFor(lake.name, path)
   if (existsSync(folder) && readdirSync(folder).length) throw new Refused(`The folder ${shown} already exists and is not empty.`)
@@ -122,6 +118,7 @@ export async function make(lake, given = {}, path) {
   const text = titled(readFileSync(config, 'utf8'), lake.title)
   writeFileSync(config, given.site ? text : withPlugins(text, plugins))
   writeFileSync(join(folder, '.env'), `# The address of the Cloudlake. Not a secret.\nSANITY_STUDIO_CLOUDLAKE_URL=${lake.url}\n${given.site ? `# The website in the Preview tool.\nSANITY_STUDIO_PREVIEW_URL=${given.site}\n` : ''}`)
+  if (given.files) return {folder, plugins}
   done(`Created the Studio in ${shown}${plugins.length ? ` with ${plugins.map((one) => PLUGINS[one].title).join(', ')}` : ''}`)
   await install(folder)
 
@@ -132,16 +129,29 @@ export async function make(lake, given = {}, path) {
     modelMissing = !now?.provider
     // The one that needs nothing from anybody. `cloudlake ai setup` has the others.
     if (now && modelMissing && interactive() && lake.account) {
-      await setUp(lake, now, {provider: 'cloudflare'}).then(() => (modelMissing = false), (error) => {
-        // The Studio is made; the model can come later.
-        if (!(error instanceof Refused) || error.code === 130) throw error
-        note(error.message)
-        modelMissing = !error.more.kept
-      })
+      modelMissing = !(await turnOn(lake))
       if (!modelMissing) aside(`To use another model, run: npx cloudlake ai setup -c ${lake.name}`)
     }
   }
   return {folder, plugins, modelMissing}
+}
+
+/** AI with the model that needs nothing from anybody. `cloudlake ai setup` has the others. */
+export async function turnOn(lake) {
+  const now = await state().catch(() => undefined)
+  if (!now || now.provider) return Boolean(now?.provider)
+  try {
+    await during('Turning on AI suggestions', async () => {
+      await setUp(lake, now, {provider: 'cloudflare'})
+      return 'Turned on AI suggestions with Cloudflare Workers AI'
+    })
+    return true
+  } catch (error) {
+    // The Studio is made; the model can come later.
+    if (!(error instanceof Refused) || error.code === 130) throw error
+    note(error.message)
+    return Boolean(error.more.kept)
+  }
 }
 
 export async function install(folder) {

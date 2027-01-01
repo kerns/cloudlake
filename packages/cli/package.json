@@ -40,11 +40,13 @@
     "bin",
     "src",
     "starter",
+    "project",
     "examples",
     "licenses",
     "THIRD-PARTY-NOTICES.md"
   ],
   "dependencies": {
+    "@clack/prompts": "^1.9.1",
     "@kerns/cloudlake-server": "0.1.0",
     "@sanity/client": "^8.18.0",
     "@sanity/export": "^7.1.1",
