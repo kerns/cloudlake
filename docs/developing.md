@@ -68,8 +68,7 @@ It does not see: changes at Sanity that come without a package, results no test 
 | `examples/` | The demo Studio and website, with lockfiles of their own. `cloudlake demo` copies them; `npm pack` puts them in the command line's package (`scripts/pack-examples.mjs`). |
 | `tests/` | `unit`, `api` and `browser` as named, `engine` is the engine by itself: the GROQ suite, random questions and benchmarks |
 | `scripts/` | The local server, the tests, and the depth charts of the demo website (`draw-charts.mjs`) |
-| [DECISIONS.md](../DECISIONS.md) | What was chosen, and why |
-| [STATUS.md](../STATUS.md) | What works, what is next, known problems |
+| [known-problems.md](known-problems.md) | What was tested, and known problems |
 
 ## Changing what is stored
 

@@ -70,4 +70,4 @@ assert.equal(cli.json.dependencies[server.name], cli.version)
 assert.equal(JSON.parse(read('packages/cli/starter/package.json')).dependencies[plugin.name], cli.version)
 
 console.log('Notice checks passed for', inventory.length, 'Studio entries;', server.paths.length, 'files in', server.name + ',', cli.paths.length, 'in', cli.name + ',', plugin.paths.length, 'in', plugin.name + ',', ai.paths.length, 'in', ai.name + '.')
-console.log('Open review: Stega source availability, ExifReader relinking, attribution and service terms. See docs/licensing.md.')
+console.log('Before you distribute a build, read about Stega and ExifReader in docs/licensing.md.')

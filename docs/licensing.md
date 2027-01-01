@@ -1,8 +1,7 @@
 # Distributing Cloudlake
 
-Reviewed 30 December 2026. This is a working checklist for anyone who distributes
-Cloudlake or a Studio built with it. The checks below document the build and list open
-questions. They do not certify legal compliance.
+This is a checklist for anyone who distributes Cloudlake or a Studio built with it. It
+describes the build and two dependencies that need extra care. It is not legal advice.
 
 ## What to keep
 
@@ -72,7 +71,7 @@ npm test -- types unit
   matching public source archive and stable link before public distribution.
   The npm packages by themselves are not a complete source checkout.
 
-## Open release checks
+## Two dependencies that need care
 
 1. **ExifReader.** The [exif-component package](https://www.npmjs.com/package/exif-component/v/1.0.1)
    declares MIT, but its parser expressly carries LGPL v3 or later. Treat the
@@ -96,15 +95,5 @@ npm test -- types unit
    replacement with verifiable source and re-test preview. A link to that
    archive alone is insufficient. See [MPL §§3.1–3.3](https://www.mozilla.org/en-US/MPL/2.0/)
    and [Mozilla's JavaScript guidance](https://www.mozilla.org/en-US/MPL/2.0/FAQ/#minified-js).
-3. **Hosted services and names.** Check actual agreements, account authority,
-   migration history and public wording with counsel. Review the
-   [general](https://www.sanity.io/legal/tos) and [Growth](https://www.sanity.io/legal/tos-growth)
-   terms, especially §§1.3, 1.5, 2.1 and 9.4. Check [Cloudflare's trademark guidelines](https://www.cloudflare.com/trademark/)
-   and clear the project name. Free distribution does not waive contract terms.
-4. **Rights and release contents.** Verify contributor rights and the source of
-   all examples. Inspect the intended Git history and package for secrets,
-   identifiers and client material. Do not publish service credentials, export
-   archives, proprietary fixtures or test logs. Keep the maintainer review
-   separate from the public package.
 
 For contributions, see [CONTRIBUTING.md](../CONTRIBUTING.md).

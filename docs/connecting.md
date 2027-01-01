@@ -35,7 +35,7 @@ same as `sanity deploy` for a Studio at Sanity. Editors sign in there from any b
 
 The Studio online stays as you published it. Neither a new version of Studio nor an update of Cloudlake changes it. To move to a new version, update
 `sanity` and its plugins in the folder, try it with `npm run dev`, and deploy again. Content does not depend on the version. Before a new major version,
-check that [Cloudlake was tested with it](../STATUS.md).
+check that [Cloudlake was tested with it](known-problems.md).
 
 ### Inside a Next.js website
 

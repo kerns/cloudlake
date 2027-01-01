@@ -5,7 +5,7 @@ Cloudlake is a self-hosted backend for [Sanity Studio](https://github.com/sanity
 ![Sanity Studio running on Cloudlake: a website in the Preview pane, with the fields of the page next to it](docs/images/studio.png)
 
 > [!NOTE]
-> Cloudlake is a pre-release, first published on 31 December 2026. Try it on a test project before you trust it with a real one, and [export](docs/moving.md) your content regularly. There are no automatic backups yet.
+> This is the first release. Try it on a test project before you trust it with a real one, and [export](docs/moving.md) your content regularly. There are no automatic backups yet.
 
 Cloudlake is an independent project. It is not affiliated with or endorsed by Sanity or Cloudflare.
 
@@ -42,7 +42,7 @@ Open **Preview** in the Studio, click a headline, and type. The page changes as 
 npx cloudlake deploy
 ```
 
-This puts the Studio in the current folder online in your Cloudflare account, like `sanity deploy` does at Sanity. A Studio can also be [part of a Next.js website](docs/connecting.md#where-the-studio-lives).
+This puts the Studio in the current folder online in your Cloudflare account, so editors can sign in from any browser. A Studio can also be [part of a Next.js website](docs/connecting.md#where-the-studio-lives).
 
 ### Connect your own project
 
@@ -66,7 +66,7 @@ This adds a small connector file to your project and writes a prompt you can giv
 ## What doesn't
 
 - GraphQL, Functions, and content variants
-- Media Library, Canvas, and Sanity's own Dashboard and AI features
+- Sanity's hosted apps and AI, such as Media Library, Canvas, and AI Assist
 - Sign-in with Google, GitHub, or SAML
 - Custom roles
 - Email. You send invitation links to new editors yourself.
@@ -91,7 +91,7 @@ Each dataset is a SQLite database inside a Durable Object. The object handles on
 
 Queries on published content in a public dataset are cached until the next publish. A page that uses the Live Content API updates as soon as you publish. Other pages see the change within ten seconds.
 
-One Cloudlake is one Sanity project. It can have as many datasets as you like, such as `production` and `development`, and they share the same editors and tokens.
+One Cloudlake is one project. It can have as many datasets as you like, such as `production` and `development`, and they share the same editors and tokens.
 
 You manage people, tokens, datasets, CORS origins, and webhooks in a dashboard at `/admin`. It also has a live log, which helps when a query is slow or a browser gets blocked by CORS:
 
@@ -103,7 +103,7 @@ You manage people, tokens, datasets, CORS origins, and webhooks in a dashboard a
 - [Export and import](docs/moving.md): back up your content, restore it, or bring your own data
 - [Run a server](docs/running.md): commands, roles, costs, updates, and limits
 - [Work on Cloudlake](docs/developing.md): run it locally and test your changes
-- [Status](STATUS.md): what has been tested, and known problems
+- [Tests and known problems](docs/known-problems.md)
 - [Contributing](CONTRIBUTING.md)
 
 Found a bug? [Open an issue](https://github.com/kerns/cloudlake/issues). For a security problem, please [report it privately](https://github.com/kerns/cloudlake/security/advisories/new).
@@ -114,6 +114,6 @@ Found a bug? [Open an issue](https://github.com/kerns/cloudlake/issues). For a s
 
 The query engine is adapted from [Liberty](packages/server/engine/vendor/README.md) by Tijmen Hammer and contributors. [Third-party notices](THIRD-PARTY-NOTICES.md) lists everything else that is included. Sanity Studio isn't part of this repository. `npx cloudlake create` installs it from npm under its own license.
 
-If you plan to distribute a Studio you've built with Cloudlake, read [Distributing Cloudlake](docs/licensing.md) first. A few licensing questions about Studio's dependencies are still open. If you're a Sanity customer, check [your agreement](https://www.sanity.io/legal/tos) before you move a project.
+If you plan to distribute a Studio you've built with Cloudlake, read [Distributing Cloudlake](docs/licensing.md) first. Two of Studio's dependencies need extra care.
 
 Sanity and Cloudflare are trademarks of their respective owners.

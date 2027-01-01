@@ -1,5 +1,5 @@
 // cloudlake import: copies the content of a project at Sanity, which is only read, or of an export file.
-// What people read here names no other service (DECISIONS 106); docs/moving.md says what it works with.
+// What people read here speaks of data and of the project to copy, and names no service.
 import {execFileSync} from 'node:child_process'
 import {existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
