@@ -153,7 +153,7 @@ describe.skipIf(deployed)('AI', () => {
       const {json: {key, id}} = await call(`/v1/projects/${project}/tokens`, {method: 'POST', token: dataset.token, body: {label: 'ai test', roleName: 'editor'}})
       for (const method of ['GET', 'PUT', 'DELETE']) expect((await call(path, {method, token: key, ...(method === 'PUT' && {body: good})})).status).toBe(403)
       await call(`/v1/projects/${project}/tokens/${id}`, {method: 'DELETE', token: dataset.token})
-      expect((await admin('DELETE')).json).toMatchObject({provider: null, key: false, broken: false})
+      expect((await admin('DELETE')).json).toMatchObject({provider: null, key: false, broken: false, off: true})
       const off = await ask({task: 'suggest'})
       expect([off.status, off.json.message]).toEqual([501, expect.stringContaining('turned off')])
       expect((await admin('PUT', {...good, key: undefined})).status).toBe(400)

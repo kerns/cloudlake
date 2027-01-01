@@ -104,6 +104,17 @@ else stays inside what the plan includes. Prices as of December 2026:
 - Cloudflare can stop at a
   [spending limit](https://developers.cloudflare.com/workers/platform/spend-management/) you set.
 
+## Updates
+
+```sh
+npx cloudlake@latest update -c <name>     # puts the version of this command online
+npx cloudlake@latest update --check       # says what it would do
+```
+
+Content, people, settings and addresses stay. Your Studio and website are not touched; they are your own code. An update cannot be taken back: a server that is older
+than its datasets refuses them, so do not choose an earlier version in the Cloudflare dashboard. To be safe, [export](moving.md) what you cannot lose first. If a command says that the server is newer, run it again
+with `npx cloudlake@latest`.
+
 ## AI
 
 A Studio made by `create` or `studio --new` in a terminal has AI with Cloudflare's Workers AI, which needs no key. Under **AI** in the dashboard an administrator

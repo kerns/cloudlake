@@ -71,6 +71,21 @@ const REASON = {http: 'The other side did not accept it', timeout: `No answer wi
 
 const WAITING = "status IN ('queued', 'sending', 'transientFailure')"
 
+/** Its tables. Released, so they stay as they are: see STEPS in dataset.ts. */
+export function outboxTables(sql: SqlStorage) {
+  sql.exec(`CREATE TABLE IF NOT EXISTS hook_messages (
+    n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, hook TEXT NOT NULL, project TEXT NOT NULL, dataset TEXT NOT NULL,
+    document TEXT NOT NULL, operation TEXT NOT NULL, txid TEXT NOT NULL, tx_time TEXT NOT NULL, payload TEXT NOT NULL,
+    status TEXT NOT NULL, failures INTEGER NOT NULL DEFAULT 0, code INTEGER, created INTEGER NOT NULL, due INTEGER NOT NULL)`)
+  sql.exec(`CREATE INDEX IF NOT EXISTS hook_messages_waiting ON hook_messages(hook, due) WHERE ${WAITING}`)
+  sql.exec('CREATE INDEX IF NOT EXISTS hook_messages_hook ON hook_messages(hook, n)')
+  sql.exec(`CREATE TABLE IF NOT EXISTS hook_attempts (
+    n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, message TEXT NOT NULL, hook TEXT NOT NULL,
+    started INTEGER NOT NULL, took INTEGER NOT NULL, code INTEGER, body TEXT, reason TEXT)`)
+  sql.exec('CREATE INDEX IF NOT EXISTS hook_attempts_hook ON hook_attempts(hook, n)')
+  sql.exec('CREATE INDEX IF NOT EXISTS hook_attempts_message ON hook_attempts(message)')
+}
+
 export class Outbox {
   #sql: SqlStorage
   #handingOut = false
@@ -89,17 +104,6 @@ export class Outbox {
     private readonly wakeBy: (time: number) => Promise<void>,
   ) {
     this.#sql = ctx.storage.sql
-    this.#sql.exec(`CREATE TABLE IF NOT EXISTS hook_messages (
-      n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, hook TEXT NOT NULL, project TEXT NOT NULL, dataset TEXT NOT NULL,
-      document TEXT NOT NULL, operation TEXT NOT NULL, txid TEXT NOT NULL, tx_time TEXT NOT NULL, payload TEXT NOT NULL,
-      status TEXT NOT NULL, failures INTEGER NOT NULL DEFAULT 0, code INTEGER, created INTEGER NOT NULL, due INTEGER NOT NULL)`)
-    this.#sql.exec(`CREATE INDEX IF NOT EXISTS hook_messages_waiting ON hook_messages(hook, due) WHERE ${WAITING}`)
-    this.#sql.exec('CREATE INDEX IF NOT EXISTS hook_messages_hook ON hook_messages(hook, n)')
-    this.#sql.exec(`CREATE TABLE IF NOT EXISTS hook_attempts (
-      n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, message TEXT NOT NULL, hook TEXT NOT NULL,
-      started INTEGER NOT NULL, took INTEGER NOT NULL, code INTEGER, body TEXT, reason TEXT)`)
-    this.#sql.exec('CREATE INDEX IF NOT EXISTS hook_attempts_hook ON hook_attempts(hook, n)')
-    this.#sql.exec('CREATE INDEX IF NOT EXISTS hook_attempts_message ON hook_attempts(message)')
   }
 
   /** Writes down what the last commit has to tell. Inside its transaction. */

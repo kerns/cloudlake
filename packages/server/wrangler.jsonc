@@ -15,6 +15,7 @@
   // Heavy queries may need more than the default 30 seconds.
   "limits": {"cpu_ms": 60000},
   "durable_objects": {"bindings": [{"name": "DATASET", "class_name": "Dataset"}, {"name": "LOG", "class_name": "Log"}]},
+  // Released, so never change an entry: Cloudflare would refuse the next update. Add one.
   "migrations": [{"tag": "v1", "new_sqlite_classes": ["Dataset", "Log"]}],
   "d1_databases": [
     {"binding": "DB", "database_name": "cloudlake-demo", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations"}

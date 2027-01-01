@@ -8,6 +8,7 @@ import {join} from 'node:path'
 import {chooseAccount, cloudflare, login, wantedAccount} from './cloudflare.mjs'
 import {STUDIO_OF, WEBSITE_OF} from './deploy.mjs'
 import {Refused, browse, choose, interactive, mode, note, pause, waiting} from './ui.mjs'
+import {VERSION, compare} from './version.mjs'
 
 const binding = (all, type, name) => all.find((one) => one.type === type && (!name || one.name === name))
 
@@ -235,6 +236,8 @@ export function connection() {
     }
     if (url && token) return {url, at: url, project: process.env.CLOUDLAKE_PROJECT ?? new URL(url).hostname.split('.')[0], key: token}
     const lake = await pick(process.env.CLOUDLAKE ?? url)
+    // npx keeps an old copy of this command for as long as nobody asks for the latest.
+    if (compare(lake.version, VERSION) > 0) throw new Refused(`${lake.name} has version ${lake.version}, and this command is ${VERSION}. Run it again with: npx cloudlake@latest`)
     return {url: lake.url, at: lake.workersUrl ?? lake.url, project: lake.project, key: token || (await key(lake)), lake}
   })())
 }

@@ -57,7 +57,7 @@ It does not see: changes at Sanity that come without a package, results no test 
 | `engine/` | Queries, edits and diffs, in Rust, compiled to `src/engine/engine.wasm`. Rebuild with `npm run engine:build` (needs Docker). |
 | `dashboard/` | The dashboard at `/admin`: React, Tailwind and shadcn/ui. `npm run dashboard:build` puts it in `public/ui/dashboard`; the local server picks it up. `components/ui` is the kit as it came, changes to it are in `index.css`. |
 | `public/` | Style and fonts of the sign-in page, and the built dashboard |
-| `migrations/` | The D1 database, in one file. Once people have content that has to survive an update, leave it as it is and add a file for each change. |
+| `migrations/` | The D1 database. See [Changing what is stored](#changing-what-is-stored). |
 | `connect/` | What goes into somebody's website or Studio, and the prompt for their coding agent |
 
 | Elsewhere | |
@@ -70,6 +70,20 @@ It does not see: changes at Sanity that come without a package, results no test 
 | `scripts/` | The local server, the tests, and the depth charts of the demo website (`draw-charts.mjs`) |
 | [DECISIONS.md](../DECISIONS.md) | What was chosen, and why |
 | [STATUS.md](../STATUS.md) | What works, what is next, known problems |
+
+## Changing what is stored
+
+People have content in released versions, so what was released stays as it is, and a change is added after it. A unit test holds the files of D1 to that.
+
+- **D1** (people, tokens, settings): a new file in `packages/server/migrations/`. Wrangler runs each once, before the new server is online. For a minute the
+  old server works with the changed database, and so do older copies of the command line, so only add tables and columns, with a default. Never rebuild
+  `projects` or `users`: dropping the old table deletes everything that refers to it.
+- **Datasets** (documents, history, webhook messages): a new step at the end of `STEPS` in `src/dataset.ts`. A dataset takes the steps it has not had when it wakes up, all or
+  none. An older server answers 503 for it from then on, and its scheduled releases and webhooks wait.
+- **The log** holds a week, so a new version can drop its table and make another.
+- **Durable Object classes**: a new entry in `migrations` in `wrangler.jsonc`.
+
+With the first step that changes a dataset, add a test that starts the previous version from npm, fills it and continues with the new one.
 
 ## Versions
 

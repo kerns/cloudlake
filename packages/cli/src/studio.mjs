@@ -138,7 +138,8 @@ export async function make(lake, given = {}, path) {
 /** AI with the model that needs nothing from anybody. `cloudlake ai setup` has the others. */
 export async function turnOn(lake) {
   const now = await state().catch(() => undefined)
-  if (!now || now.provider) return Boolean(now?.provider)
+  // What an admin turned off stays off.
+  if (!now || now.off || now.provider) return Boolean(now?.provider)
   try {
     await during('Turning on AI suggestions', async () => {
       await setUp(now, {provider: 'cloudflare'})

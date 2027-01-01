@@ -68,7 +68,7 @@ export const status = {
     const up = own || (await pings(lake.workersUrl))
     const {project} = await connection()
     const base = `/v1/projects/${project}`
-    const [people, all, day, ai] = up ? await Promise.all([call(`${base}/members`), call('/v1/datasets'), call(`${base}/log/summary`), call(`${base}/ai`)]) : []
+    const [people, all, day, ai] = up ? await Promise.all([call(`${base}/members`), call('/v1/datasets'), call(`${base}/log/summary`), call(`${base}/ai`).catch(() => undefined)]) : []
     // Comments of the Studio have one of their own, which nobody has to look after.
     const datasets = all?.filter(({name}) => !all.some((one) => name === `${one.name}-comments`))
     const count = (key) => day?.hours.reduce((all, one) => all + one[key], 0) ?? 0
@@ -120,10 +120,9 @@ secrets and addresses stay the same. It does not update your Studio.
       }
       if (given.check) say(way < 0 ? `${bold(lake.name)}  ${from} to ${VERSION}` : `${bold(lake.name)}  already has ${VERSION}`)
       else {
-        const before = new Date().toISOString()
         await during(`Updating ${lake.name}`, async (step) => {
           await deploy(lake, {step: (what) => step(`Updating ${lake.name}: ${what.toLowerCase()}`)})
-          if (!(await answers(`${lake.workersUrl}/v1/ping`, 2))) throw new Refused(`${lake.workersUrl} does not respond after the update. To go back, open ${lake.name} in the Cloudflare dashboard and choose the previous version under Deployments. To restore people and settings to ${before}, use "npx wrangler d1 time-travel".`)
+          if (!(await answers(`${lake.workersUrl}/v1/ping`, 2))) throw new Refused(`${lake.workersUrl} does not respond after the update. Run this command again. If that does not help, the errors are in the Cloudflare dashboard, under ${lake.name}, Observability. Do not go back to the previous version there: it cannot read what this one changed.`)
           return `${bold(lake.name)}  ${way < 0 ? `updated from ${from} to ${VERSION}` : `uploaded ${VERSION} again`}`
         })
       }

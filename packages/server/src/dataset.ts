@@ -11,9 +11,10 @@ import {type HookRule, rulesFor} from './hooks'
 import * as history from './history'
 import {type LiveRequest, type LiveSeat, live, syncTags} from './live'
 import {type Line, record} from './log'
-import {Outbox} from './outbox'
+import {Outbox, outboxTables} from './outbox'
 import {HEARTBEAT_MS, type PresenceSeat, presence} from './presence'
 import {dueReleases, nextRelease} from './releases'
+import {type Step, takeSteps} from './steps'
 
 const encoder = new TextEncoder()
 const JSON_HEADERS = {'content-type': 'application/json; charset=utf-8'}
@@ -79,19 +80,35 @@ export function sse(event: string, data: string, id?: string): string {
   return `event: ${event}\n${id === undefined ? '' : `id: ${id}\n`}data: ${data}\n\n`
 }
 
+/**
+ * What makes the storage of a dataset. A step that was released never changes,
+ * nor do the tables it makes (engine/src/schema.rs for the first): people have
+ * content in them. A change is a new step at the end. The first finds its tables
+ * there already in a dataset from 0.1.4, which did not count yet.
+ */
+const STEPS: Step[] = [
+  (sql) => {
+    withEngine(sql, (engine) => engine.migrate())
+    sql.exec('CREATE TABLE IF NOT EXISTS self (one INTEGER PRIMARY KEY CHECK (one = 1), project TEXT NOT NULL, dataset TEXT NOT NULL)')
+    outboxTables(sql)
+  },
+]
+const LATER_MS = 3600_000
+
 export class Dataset extends DurableObject<Env> {
   #sql: SqlStorage
   /** The newest transaction that changed something anonymous readers can see. */
   #published: number | undefined
   #outbox: Outbox
+  /** False when a newer Cloudlake changed the storage: then this one keeps its hands off. */
+  #usable: boolean
   /** Whether it has written down which dataset it is, for work nobody asked for. */
   #named = false
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
     this.#sql = ctx.storage.sql
-    withEngine(this.#sql, (engine) => engine.migrate())
-    this.#sql.exec('CREATE TABLE IF NOT EXISTS self (one INTEGER PRIMARY KEY CHECK (one = 1), project TEXT NOT NULL, dataset TEXT NOT NULL)')
+    this.#usable = takeSteps(ctx.storage, STEPS)
     this.#outbox = new Outbox(ctx, env, (time) => this.#wakeBy(time))
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'))
   }
@@ -99,6 +116,7 @@ export class Dataset extends DurableObject<Env> {
   async fetch(request: Request): Promise<Response> {
     const path = new URL(request.url).pathname
     try {
+      if (!this.#usable) throw boom(503, 'A newer version of Cloudlake changed this dataset, and this server is older. An administrator can update it: npx cloudlake@latest update')
       if (request.headers.get('upgrade') === 'websocket') return this.#openSocket(path, request)
       const body = await request.json()
       return await this.#answer(path, body)
@@ -415,6 +433,7 @@ export class Dataset extends DurableObject<Env> {
   }
 
   async webSocketMessage(socket: WebSocket, message: string | ArrayBuffer) {
+    if (!this.#usable) return socket.close(1012, 'Server is older than the dataset')
     if (typeof message !== 'string') return socket.close(1003, 'Text only')
     const seat = socket.deserializeAttachment() as Seat | null
     if (seat?.kind === 'presence') {
@@ -449,6 +468,8 @@ export class Dataset extends DurableObject<Env> {
   }
 
   async alarm() {
+    // Scheduled releases and webhooks wait for the update. An alarm that fails is given up after a few times.
+    if (!this.#usable) return this.ctx.storage.setAlarm(Date.now() + LATER_MS)
     if (dueReleases(this.#sql, Date.now()).length > 0) {
       // Should this fail, the alarm comes back by itself.
       const {where, hooks} = await this.#self()

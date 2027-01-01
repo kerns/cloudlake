@@ -52,11 +52,11 @@ function settingsIn(text: string): Settings {
   throw boom(500, BROKEN)
 }
 
-/** What was chosen in the dashboard or with `cloudlake ai`; before that, AI_SETTINGS and AI_KEY, which a local server starts with. */
-async function chosenFor(env: Env, project: string): Promise<Chosen | undefined> {
+/** What was chosen in the dashboard or with `cloudlake ai`; before that, AI_SETTINGS and AI_KEY, which a local server starts with. Null: turned off. */
+async function chosenFor(env: Env, project: string): Promise<Chosen | null | undefined> {
   const row = await env.DB.prepare('SELECT settings, key FROM ai_settings WHERE project_id = ?').bind(project).first<{settings: string | null; key: string | null}>()
   if (!row) return env.AI_SETTINGS ? {...settingsIn(env.AI_SETTINGS), key: env.AI_KEY} : undefined
-  if (!row.settings) return undefined
+  if (!row.settings) return null
   const settings = settingsIn(row.settings)
   return {...settings, key: row.key ? await unlock(env, project, settings, row.key) : undefined}
 }
@@ -346,7 +346,7 @@ export async function write(call: Call): Promise<Response> {
 /** What is set up, whether there is a key (never which), and how much it was used. */
 async function shown(call: Call) {
   const {env, project} = call
-  let chosen: Chosen | undefined
+  let chosen: Chosen | null | undefined
   let broken = false
   try {
     chosen = await chosenFor(env, project.id)
@@ -356,7 +356,7 @@ async function shown(call: Call) {
   }
   const {results} = await env.DB.prepare(`SELECT day, requests, input_tokens AS inputTokens, output_tokens AS outputTokens FROM ai_usage WHERE project_id = ? AND day > date('now', '-30 days') ORDER BY day DESC`).bind(project.id).all()
   return {
-    provider: chosen?.provider ?? null, model: chosen?.model ?? null, url: chosen?.url ?? null, limit: chosen ? (chosen.limit ?? DAILY) : null, key: Boolean(chosen?.key), broken, days: results,
+    provider: chosen?.provider ?? null, model: chosen?.model ?? null, url: chosen?.url ?? null, limit: chosen ? (chosen.limit ?? DAILY) : null, key: Boolean(chosen?.key), off: chosen === null, broken, days: results,
   }
 }
 
