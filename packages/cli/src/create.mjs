@@ -125,7 +125,7 @@ export async function run({values: given}) {
   const me = spawnSync('git', ['config', '--get', 'user.name'], {encoding: 'utf8'}).stdout?.trim() ?? ''
 
   // 1. The account, and what only its owner can switch on.
-  opening('Your own backend for Sanity Studio, in your Cloudflare account')
+  opening('Your Sanity Studio backend. On Cloudflare.')
   const {email: mine} = await login()
   const account = await chooseAccount()
   let subdomain, buckets, existing, databases, workers, domains
