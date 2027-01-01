@@ -7,7 +7,7 @@
     "build": "sanity build"
   },
   "dependencies": {
-    "@cloudlake/studio": "0.1.0",
+    "@kerns/cloudlake-studio-connect": "0.1.0",
     "@sanity/client": "^8.18.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

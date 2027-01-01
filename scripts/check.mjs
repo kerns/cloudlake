@@ -10,7 +10,7 @@ import {join} from 'node:path'
 import {Readable} from 'node:stream'
 import {pipeline} from 'node:stream/promises'
 import {fileURLToPath} from 'node:url'
-import {installPackages} from '@cloudlake/server/install'
+import {installPackages} from '@kerns/cloudlake-server/install'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const bin = (name) => join(root, 'node_modules/.bin', name)

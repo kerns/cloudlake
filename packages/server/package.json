@@ -1,5 +1,5 @@
 {
-  "name": "@cloudlake/server",
+  "name": "@kerns/cloudlake-server",
   "version": "0.1.0",
   "description": "The server of Cloudlake, a self-hosted backend for Sanity Studio on Cloudflare Workers",
   "license": "MIT",

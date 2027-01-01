@@ -122,7 +122,7 @@ npx cloudlake ai off                          # turns AI off and deletes the key
 | Anthropic, such as `claude-sonnet-5-5` | yours | Anthropic |
 | OpenAI, such as `gpt-6-luna` | yours | OpenAI |
 
-- The menu in the Studio is a plugin: [@cloudlake/ai](../packages/studio-ai/README.md). Without it editors see nothing of AI.
+- The menu in the Studio is a plugin: [@kerns/cloudlake-studio-ai](../packages/studio-ai/README.md). Without it editors see nothing of AI.
 - Only editors and administrators can use it. The server never writes to a dataset for it: it returns a proposal, and the Studio
   saves what the editor accepts, with that person's rights.
 - **The text of the document goes to the provider**, and the picture for an alternative text, each time an editor asks. Leave a field out

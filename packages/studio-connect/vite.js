@@ -38,7 +38,7 @@ export function cloudlakeTasks(url) {
     },
     buildStart() {
       corrected = false
-      if (!form) console.warn('\nCloudlake: this version of Studio is built without Tasks, because its task form is not the one @cloudlake/studio knows. Everything else works. Tasks that exist are kept; look for a newer @cloudlake/studio.\n')
+      if (!form) console.warn('\nCloudlake: this version of Studio is built without Tasks, because its task form is not the one @kerns/cloudlake-studio-connect knows. Everything else works. Tasks that exist are kept; look for a newer @kerns/cloudlake-studio-connect.\n')
     },
     transform(code, id) {
       if (!form || id.replace(/\?.*$/, '').replaceAll('\\', '/') !== form.replaceAll('\\', '/')) return null

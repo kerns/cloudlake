@@ -1,6 +1,6 @@
 // Cloudflare: signing in, and its API. Wrangler does the uploading and keeps the
 // login; everything that only looks something up goes to the API directly.
-import {run} from '@cloudlake/server/install'
+import {run} from '@kerns/cloudlake-server/install'
 import {createRequire} from 'node:module'
 import {homedir} from 'node:os'
 import {dirname, join} from 'node:path'

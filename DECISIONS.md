@@ -203,7 +203,7 @@ Newest last. Each entry says what was chosen and why.
     Without a terminal the address alone is printed, unless `--link` asks for it: output of programs ends up in logs.
 70. **A new Studio is ready when its script answers, five times in a row.** Cloudflare gave out the page for up to a minute before the script, and the browser that the command opened stayed empty.
 71. **One repository, split along what is shipped.** `packages/server` is everything that runs at Cloudflare, `packages/cli` sets it up and looks after it,
-    `packages/studio-plugin` goes into somebody's Studio. The command line depends on exactly its own version of the server and the server knows nothing of
+    `packages/studio-connect` goes into somebody's Studio. The command line depends on exactly its own version of the server and the server knows nothing of
     the command line, so `npx cloudlake@x` always puts server x online. The three carry one version; `npm run licenses:check` holds them to it.
     Making and removing things at Cloudflare is the command line's work: a server cannot make itself.
     The dashboard, the engine's source and the connector are inside the server, not packages: they are never shipped alone, their notices belong
@@ -213,7 +213,7 @@ Newest last. Each entry says what was chosen and why.
     instead of 218). The examples have their own lockfiles, as a website of one's own would. They still take the plugin and the notices from this checkout.
 73. **A fork of Sanity Studio, should there ever be one, is a repository of its own** beside this one: it has to follow another project's history and
     build. Whatever works in the plugin stays in the plugin (decision 65).
-74. **AI is a plugin of our own, `@cloudlake/ai`, with one endpoint of our own.** Sanity's AI Assist talks to a hosted service and a schema store that are
+74. **AI is a plugin of our own, `@kerns/cloudlake-studio-ai`, with one endpoint of our own.** Sanity's AI Assist talks to a hosted service and a schema store that are
     not public, so answering it would mean copying an interface that can change any day. Ours asks for what editors use most: proposals, alternative
     texts, drafts and edits. It does not fill whole documents, make pictures or keep saved instructions.
     Rejected: intercepting the requests of Sanity's plugin. It costs several times as much, and breaks silently.

@@ -47,10 +47,10 @@ It does not see: changes at Sanity that come without a package, results no test 
 
 | Package | |
 | --- | --- |
-| `packages/server` | `@cloudlake/server`: everything that runs at Cloudflare. It does not use the command line. |
+| `packages/server` | `@kerns/cloudlake-server`: everything that runs at Cloudflare. It does not use the command line. |
 | `packages/cli` | `cloudlake`: sets a server up at Cloudflare and looks after it. Depends on exactly its own version of the server. |
-| `packages/studio-plugin` | `@cloudlake/studio`: goes into somebody's Studio. Depends on neither. `npm pack ./packages/studio-plugin` makes an archive. |
-| `packages/studio-ai` | `@cloudlake/ai`: the AI menu for a Studio. `text.js` has no interface and its own unit tests. |
+| `packages/studio-connect` | `@kerns/cloudlake-studio-connect`: goes into somebody's Studio. Depends on neither. `npm pack ./packages/studio-connect` makes an archive. |
+| `packages/studio-ai` | `@kerns/cloudlake-studio-ai`: the AI menu for a Studio. `text.js` has no interface and its own unit tests. |
 
 | In the server | |
 | --- | --- |
@@ -81,7 +81,7 @@ To publish a version, sign in with `npm login` and publish the command last, bec
 
 ```sh
 npm publish ./packages/server
-npm publish ./packages/studio-plugin
+npm publish ./packages/studio-connect
 npm publish ./packages/studio-ai
 npm publish ./packages/cli
 ```

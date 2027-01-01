@@ -29,8 +29,8 @@ it('creates an independent npm project without building or uploading it', async 
     await run({values: {new: true, plugin: []}, positionals: [folder]})
     const pkg = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'))
     expect(pkg.dependencies.sanity).toMatch(/^\^?\d/)
-    expect(pkg.dependencies['@cloudlake/studio']).toMatch(/^file:cloudlake-studio-.*\.tgz$/)
-    expect(existsSync(join(folder, pkg.dependencies['@cloudlake/studio'].slice(5)))).toBe(true)
+    expect(pkg.dependencies['@kerns/cloudlake-studio-connect']).toMatch(/^file:kerns-cloudlake-studio-connect-.*\.tgz$/)
+    expect(existsSync(join(folder, pkg.dependencies['@kerns/cloudlake-studio-connect'].slice(5)))).toBe(true)
     expect(existsSync(join(folder, 'cloudlake.mjs'))).toBe(false)
     expect(pkg.scripts).toEqual({dev: 'sanity dev', build: 'sanity build'})
     expect(pkg.overrides).toBeUndefined()
@@ -53,10 +53,10 @@ it('puts the plugins in that were chosen, and nothing of the others', async () =
       await run({values: {new: true, plugin: [], ...values}, positionals: [folder]})
       const {dependencies} = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'))
       const config = readFileSync(join(folder, 'sanity.config.ts'), 'utf8')
-      expect(Boolean(dependencies['@cloudlake/ai'])).toBe(config.includes("import {ai} from '@cloudlake/ai'"))
+      expect(Boolean(dependencies['@kerns/cloudlake-studio-ai'])).toBe(config.includes("import {ai} from '@kerns/cloudlake-studio-ai'"))
       expect(Boolean(dependencies['sanity-plugin-media'])).toBe(config.includes("import {media} from 'sanity-plugin-media'"))
       expect(dependencies['@sanity/vision']).toBe(config.includes("import {visionTool} from '@sanity/vision'") ? dependencies.sanity : undefined)
-      if (dependencies['@cloudlake/ai']) expect(existsSync(join(folder, dependencies['@cloudlake/ai'].slice(5)))).toBe(true)
+      if (dependencies['@kerns/cloudlake-studio-ai']) expect(existsSync(join(folder, dependencies['@kerns/cloudlake-studio-ai'].slice(5)))).toBe(true)
       return /plugins: \[(.*)\]/.exec(config)[1]
     } finally {
       rmSync(folder, {recursive: true, force: true})
@@ -105,7 +105,7 @@ it('only passes settings to the client and never takes ownership of Studio links
 })
 
 it('keeps the normal Studio configuration when disconnected and scopes the optional links', async () => {
-  const {cloudlake} = await import('../../packages/studio-plugin/index.js')
+  const {cloudlake} = await import('../../packages/studio-connect/index.js')
   const listeners = {}
   vi.stubGlobal('document', {addEventListener: (type, listen) => { listeners[type] = listen }})
   vi.stubGlobal('Element', class { closest() { return this.link } })
@@ -135,7 +135,7 @@ it('keeps the normal Studio configuration when disconnected and scopes the optio
 })
 
 it('corrects the address in the task form, whatever its file is called, and leaves Tasks out when Studio changed', async () => {
-  const {cloudlakeTasks} = await import('../../packages/studio-plugin/vite.js')
+  const {cloudlakeTasks} = await import('../../packages/studio-connect/vite.js')
   expect(cloudlakeTasks(undefined)).toBe(false)
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'cloudlake-tasks-')))
   const lib = join(root, 'node_modules/sanity/lib')

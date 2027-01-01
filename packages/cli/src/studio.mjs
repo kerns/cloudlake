@@ -3,7 +3,7 @@ import {cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, 
 import {tmpdir} from 'node:os'
 import {basename, join, relative, resolve} from 'node:path'
 import {parseEnv} from 'node:util'
-import {installPackages, run as program} from '@cloudlake/server/install'
+import {installPackages, run as program} from '@kerns/cloudlake-server/install'
 import {setUp, state} from './ai.mjs'
 import {cloudflare} from './cloudflare.mjs'
 import {VERSION, deployStudio} from './deploy.mjs'
@@ -24,12 +24,12 @@ export const help = `Creates a Sanity Studio on this computer, checks one, or pu
 
   --plugins <names>  Plugins for a new Studio. Use "none" for no plugins.
                        media   A library of all images and files (sanity-plugin-media)
-                       ai      Suggests titles, alternative texts, drafts and edits (@cloudlake/ai)
+                       ai      Suggests titles, alternative texts, drafts and edits (@kerns/cloudlake-studio-ai)
                        vision  Runs GROQ queries and shows the results (@sanity/vision)
                      In a terminal, the default is all three. AI then uses Cloudflare Workers AI
                      until you choose another model with "npx cloudlake ai setup".
                      Without a terminal, the default is media and vision, plus ai if a model is set.
-  --plugin <file>    An npm archive of @cloudlake/studio or @cloudlake/ai. You can use it twice.
+  --plugin <file>    An npm archive of @kerns/cloudlake-studio-connect or @kerns/cloudlake-studio-ai. You can use it twice.
   --no-open          Do not open the browser.
 
   To connect a Studio you already have, run: npx cloudlake connect <folder>
@@ -39,12 +39,12 @@ export const help = `Creates a Sanity Studio on this computer, checks one, or pu
 // sanity.config.ts, and out again without anything left behind.
 const PLUGINS = {
   media: {title: 'Media browser', hint: 'A library of all images and files, with tags and search', package: 'sanity-plugin-media', version: '^7.1.3'},
-  ai: {title: 'AI', hint: 'Suggests titles, alternative texts, drafts and edits. Needs no API key', package: '@cloudlake/ai', version: VERSION},
+  ai: {title: 'AI', hint: 'Suggests titles, alternative texts, drafts and edits. Needs no API key', package: '@kerns/cloudlake-studio-ai', version: VERSION},
   // Its own AI buttons need Sanity's service.
   vision: {title: 'Vision', hint: 'Runs GROQ queries and shows the results', package: '@sanity/vision', version: '7.1.0', name: 'visionTool', options: '{ai: false}'},
 }
 // From a checkout, a new Studio gets these as a file, so that it has the code as it is here.
-const OURS = {'@cloudlake/studio': 'studio-plugin', '@cloudlake/ai': 'studio-ai'}
+const OURS = {'@kerns/cloudlake-studio-connect': 'studio-connect', '@kerns/cloudlake-studio-ai': 'studio-ai'}
 const file = (name) => name.slice(1).replace('/', '-')
 
 /** Which plugins a new Studio gets. `possible`: whether AI can be had here at all. */
@@ -90,9 +90,9 @@ export async function make(lake, given = {}, path) {
     return [name, resolve(path)]
   }))
   const missing = (name) => unreleased() && !archives[name]
-  if (missing('@cloudlake/studio')) throw new Refused('This private build needs --plugin <file.tgz>. To create the archive, run npm pack in packages/studio-plugin/.')
-  const plugins = given.all ? Object.keys(PLUGINS).filter((one) => one !== 'ai' || !missing('@cloudlake/ai')) : await chosen(given, !missing('@cloudlake/ai'))
-  if (plugins.includes('ai') && missing('@cloudlake/ai')) throw new Refused('Add --plugin <file.tgz> for AI too. To create the archive, run npm pack in packages/studio-ai/.')
+  if (missing('@kerns/cloudlake-studio-connect')) throw new Refused('This private build needs --plugin <file.tgz>. To create the archive, run npm pack in packages/studio-connect/.')
+  const plugins = given.all ? Object.keys(PLUGINS).filter((one) => one !== 'ai' || !missing('@kerns/cloudlake-studio-ai')) : await chosen(given, !missing('@kerns/cloudlake-studio-ai'))
+  if (plugins.includes('ai') && missing('@kerns/cloudlake-studio-ai')) throw new Refused('Add --plugin <file.tgz> for AI too. To create the archive, run npm pack in packages/studio-ai/.')
   cpSync(join(root, 'starter'), folder, {recursive: true})
   // `site`: the demo website, whose Studio has a schema and a config of its own.
   if (given.site) {

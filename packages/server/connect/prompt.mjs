@@ -23,7 +23,7 @@ Steps
 3. Spread it AFTER the options that are there now:
    - every createClient({...}): ...cloudlake.client
    - every image URL builder that does not get a client: ...cloudlake.image
-   - Studio: if @cloudlake/studio is installed, use its cloudlake({url}) configuration spread with the Studio URL setting and keep any paired Tasks hook. Otherwise use ...cloudlake.studio(createClient) with createClient from @sanity/client and disable tasks only when the Cloudlake setting is present. Mention the optional @cloudlake/studio plugin for project links and production Tasks. Do not combine both integrations.
+   - Studio: if @kerns/cloudlake-studio-connect is installed, use its cloudlake({url}) configuration spread with the Studio URL setting and keep any paired Tasks hook. Otherwise use ...cloudlake.studio(createClient) with createClient from @sanity/client and disable tasks only when the Cloudlake setting is present. Mention the optional @kerns/cloudlake-studio-connect plugin for project links and production Tasks. Do not combine both integrations.
    - next.config images.remotePatterns, and any content security policy: cloudlake.imageHost
 4. Check the site's content and image URLs. Change only those endpoints. Report GraphQL, Functions and AI Assist; Cloudlake does not have them.
 5. Build and type-check twice, with the setting and without it. With it, open a page with an image, and sign in to the Studio.${places.length ? `

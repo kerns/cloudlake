@@ -1,4 +1,4 @@
-# @cloudlake/ai
+# @kerns/cloudlake-studio-ai
 
 A Sanity Studio plugin that adds an AI menu to text fields. It works with Studios connected to a [Cloudlake](https://github.com/kerns/cloudlake), and uses the model you choose there.
 
@@ -16,12 +16,12 @@ The editor sees each suggestion before it is used. An accepted suggestion goes i
 A Studio created with `npx cloudlake create` already has this plugin. To add it to another Studio, [connect that Studio to a Cloudlake](https://github.com/kerns/cloudlake/blob/main/docs/connecting.md), then install the package:
 
 ```sh
-npm install @cloudlake/ai
+npm install @kerns/cloudlake-studio-ai
 ```
 
 ```ts
 // sanity.config.ts
-import {ai} from '@cloudlake/ai'
+import {ai} from '@kerns/cloudlake-studio-ai'
 
 plugins: [structureTool(), ai()]
 ```
@@ -50,7 +50,7 @@ Nothing is sent until an editor uses the menu. Then the text of that document go
 
 ## Remove
 
-Remove `ai()` and its import, then run `npm uninstall @cloudlake/ai`. The plugin doesn't change your schema or content. `npx cloudlake ai off` deletes the API key from the server.
+Remove `ai()` and its import, then run `npm uninstall @kerns/cloudlake-studio-ai`. The plugin doesn't change your schema or content. `npx cloudlake ai off` deletes the API key from the server.
 
 The plugin uses `document.unstable_fieldActions`, an unstable Studio API that can change in any release. It is tested with `sanity` 7.1.0.
 

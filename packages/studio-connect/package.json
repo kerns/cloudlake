@@ -1,20 +1,20 @@
 {
-  "name": "@cloudlake/studio",
+  "name": "@kerns/cloudlake-studio-connect",
   "version": "0.1.0",
   "description": "Connects Sanity Studio to a Cloudlake, a self-hosted backend on Cloudflare",
   "type": "module",
   "license": "MIT",
   "author": "David Kerns",
-  "homepage": "https://github.com/kerns/cloudlake/tree/main/packages/studio-plugin#readme",
+  "homepage": "https://github.com/kerns/cloudlake/tree/main/packages/studio-connect#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/kerns/cloudlake.git",
-    "directory": "packages/studio-plugin"
+    "directory": "packages/studio-connect"
   },
   "bugs": "https://github.com/kerns/cloudlake/issues",
   "keywords": [
     "sanity",
-    "sanity-plugin",
+    "sanity-studio",
     "cloudlake",
     "self-hosted"
   ],

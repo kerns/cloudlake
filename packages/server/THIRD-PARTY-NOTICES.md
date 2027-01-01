@@ -1,4 +1,4 @@
-# Third-party notices: @cloudlake/server
+# Third-party notices: @kerns/cloudlake-server
 
 Cloudlake's original work is [MIT-licensed](LICENSE). The following work belongs
 to its authors and retains its own terms. Keep this file and the licence texts

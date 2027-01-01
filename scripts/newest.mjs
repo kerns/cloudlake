@@ -8,7 +8,7 @@ import {appendFileSync, existsSync, readFileSync, rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {parseArgs} from 'node:util'
-import {installPackages} from '@cloudlake/server/install'
+import {installPackages} from '@kerns/cloudlake-server/install'
 
 const {keep, tag} = parseArgs({options: {keep: {type: 'boolean', default: false}, tag: {type: 'string', default: 'latest'}}}).values
 const root = fileURLToPath(new URL('..', import.meta.url))

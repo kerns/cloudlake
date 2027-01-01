@@ -45,7 +45,7 @@
     "THIRD-PARTY-NOTICES.md"
   ],
   "dependencies": {
-    "@cloudlake/server": "0.1.0",
+    "@kerns/cloudlake-server": "0.1.0",
     "@sanity/client": "^8.18.0",
     "@sanity/export": "^7.1.1",
     "@sanity/import": "^7.1.2",

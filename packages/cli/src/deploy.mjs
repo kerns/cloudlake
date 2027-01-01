@@ -2,7 +2,7 @@
 import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {VERSION, folder as server, prepare} from '@cloudlake/server'
+import {VERSION, folder as server, prepare} from '@kerns/cloudlake-server'
 import {wrangler} from './cloudflare.mjs'
 import {jurisdiction} from './regions.mjs'
 

@@ -1,6 +1,6 @@
 // cloudlake ai: which language model writes for the editors, with whose key. The
 // key goes from the person to Cloudflare, as a secret of the Worker, and is
-// never shown again. The menu itself is the Studio plugin @cloudlake/ai.
+// never shown again. The menu itself is the Studio plugin @kerns/cloudlake-studio-ai.
 import {randomUUID} from 'node:crypto'
 import {join} from 'node:path'
 import {wrangler} from './cloudflare.mjs'
@@ -34,7 +34,7 @@ const LIMIT = 500
 export const options = {provider: {type: 'string'}, model: {type: 'string'}, limit: {type: 'string'}, url: {type: 'string'}}
 export const help = `Chooses the AI model that suggests titles, summaries, alternative texts, drafts and edits
 to editors. The editor decides what to use. The AI menu in the Studio is the plugin
-@cloudlake/ai.
+@kerns/cloudlake-studio-ai.
 
   npx cloudlake ai                            Show the model and its use, or set one up
   npx cloudlake ai setup                      Choose another model
@@ -195,6 +195,6 @@ function show(now, lake) {
 }
 
 /** For a Studio that does not have the plugin yet. */
-const toStudio = () => `  npm install ${checkout ? `--install-links ${join(checkout, 'packages/studio-ai')}` : '@cloudlake/ai'}
-    ${dim("In sanity.config.ts, add: import {ai} from '@cloudlake/ai' and plugins: [ai()]")}
+const toStudio = () => `  npm install ${checkout ? `--install-links ${join(checkout, 'packages/studio-ai')}` : '@kerns/cloudlake-studio-ai'}
+    ${dim("In sanity.config.ts, add: import {ai} from '@kerns/cloudlake-studio-ai' and plugins: [ai()]")}
     ${dim('Studios that Cloudlake creates can already have this plugin.')}`

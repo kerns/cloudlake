@@ -1,5 +1,5 @@
-import {ai} from '@cloudlake/ai'
-import {cloudlake} from '@cloudlake/studio'
+import {ai} from '@kerns/cloudlake-studio-ai'
+import {cloudlake} from '@kerns/cloudlake-studio-connect'
 import {visionTool} from '@sanity/vision'
 import {defineConfig} from 'sanity'
 import {media} from 'sanity-plugin-media'

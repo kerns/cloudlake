@@ -13,10 +13,10 @@ You can also run `npm run build` and host the files in `dist/` anywhere else.
 
 `sanity.config.ts` lists the plugins you chose when you created the Studio:
 
-- `@cloudlake/studio` connects the Studio to your Cloudlake. It has to stay.
+- `@kerns/cloudlake-studio-connect` connects the Studio to your Cloudlake. It has to stay.
 - `sanity-plugin-media` adds a library of all images and files.
 - `@sanity/vision` runs GROQ queries.
-- `@cloudlake/ai` adds AI suggestions to text fields. Run `npx cloudlake ai setup` to change the model. To leave out a field, give it `options: {ai: false}`.
+- `@kerns/cloudlake-studio-ai` adds AI suggestions to text fields. Run `npx cloudlake ai setup` to change the model. To leave out a field, give it `options: {ai: false}`.
 
 To remove one of the last three, delete its line and its import, then uninstall the package.
 
@@ -30,8 +30,8 @@ Tasks work in a built Studio, but not with `npm run dev`. The Vite plugin in `sa
 
 1. In the Cloudlake dashboard, open **Datasets**, then **Export**. Follow the instructions to export with images and files.
 2. Import the archive into an empty, private dataset in your Sanity project with the [Sanity CLI](https://www.sanity.io/docs/cli-reference/cli-datasets). Check the drafts, references, and images.
-3. Put your Sanity project ID and dataset in `sanity.config.ts` and `sanity.cli.ts`. Remove the Cloudlake plugins, the Vite plugin, and their imports.
-4. Delete `SANITY_STUDIO_CLOUDLAKE_URL` from `.env`, and run `npm uninstall @cloudlake/studio @cloudlake/ai`.
+3. Put your Sanity project ID and dataset in `sanity.config.ts` and `sanity.cli.ts`. Remove the Cloudlake packages, the Vite plugin, and their imports.
+4. Delete `SANITY_STUDIO_CLOUDLAKE_URL` from `.env`, and run `npm uninstall @kerns/cloudlake-studio-connect @kerns/cloudlake-studio-ai`.
 
 Your schema stays the same.
 

@@ -1,4 +1,4 @@
-# @cloudlake/server
+# @kerns/cloudlake-server
 
 This is the server that [Cloudlake](https://github.com/kerns/cloudlake) runs on your Cloudflare account. You don't need to install it yourself. The [`cloudlake`](https://www.npmjs.com/package/cloudlake) command includes it:
 

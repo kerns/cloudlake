@@ -9,11 +9,11 @@ questions. They do not certify legal compliance.
 | Distribution | Keep with it |
 | --- | --- |
 | Source checkout | Root [MIT licence](../LICENSE), [credits](../THIRD-PARTY-NOTICES.md), original file headers, vendor notices, modifications, lockfiles, scripts and fonts' OFL files |
-| `@cloudlake/server` tarball and the Worker | Its notices, engine notices and author list, dashboard licences and font licences. The WebAssembly is built from the source checkout. |
+| `@kerns/cloudlake-server` tarball and the Worker | Its notices, engine notices and author list, dashboard licences and font licences. The WebAssembly is built from the source checkout. |
 | `cloudlake` tarball | Its notices, starter licence and notice supplements |
 | Dashboard | `/ui/dashboard/LICENSES.md` and both OFL files in `/ui/fonts/` |
-| @cloudlake/studio | Plugin README, MIT licence and original source. Studio and its client are peer dependencies installed separately. |
-| @cloudlake/ai | Plugin README, MIT licence and original source. It installs `@sanity/ui` and `@sanity/icons` (MIT) from npm. |
+| @kerns/cloudlake-studio-connect | Plugin README, MIT licence and original source. Studio and its client are peer dependencies installed separately. |
+| @kerns/cloudlake-studio-ai | Plugin README, MIT licence and original source. It installs `@sanity/ui` and `@sanity/icons` (MIT) from npm. |
 | Studio built through Cloudlake | `cloudlake-notices.txt`, the Vite inventory, required source and rebuild materials. An HTTP Link header points to the text file. |
 | Example website | `/cloudlake-notices.txt`, `/fonts/inter-OFL.txt` and applicable component source |
 | Connector or starter copied into another repository | Keep the connector header and starter LICENSE. Include the notice again with a minified bundle if the bundler strips it. |

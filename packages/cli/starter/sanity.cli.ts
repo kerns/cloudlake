@@ -1,5 +1,5 @@
 import {defineCliConfig} from 'sanity/cli'
-import {cloudlakeTasks} from '@cloudlake/studio/vite'
+import {cloudlakeTasks} from '@kerns/cloudlake-studio-connect/vite'
 
 const url = process.env.SANITY_STUDIO_CLOUDLAKE_URL
 

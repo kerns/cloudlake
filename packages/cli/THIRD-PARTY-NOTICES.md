@@ -6,7 +6,7 @@ for the parts you distribute.
 
 npm installs these beside the command line, each with its own licence. This package
 includes the starter configuration for a Studio and licence supplements. It does not
-contain a prebuilt Studio or a dataset. The server comes from `@cloudlake/server`,
+contain a prebuilt Studio or a dataset. The server comes from `@kerns/cloudlake-server`,
 which has notices of its own.
 
 | Work and authors | Versions used for review | Terms |

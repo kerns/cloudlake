@@ -12,13 +12,13 @@ coding agent. What follows is the same by hand. One setting decides: with the ad
 ## Connect your own Studio
 
 New projects created with `npx cloudlake create` or `studio --new` install the
-official Studio and the separate `@cloudlake/studio` plugin from npm.
+official Studio and the separate `@kerns/cloudlake-studio-connect` package from npm.
 
-It offers three more plugins. `--plugins media,vision` chooses them without a question, `--plugins none` leaves them out:
+It offers three plugins. `--plugins media,vision` chooses them without a question, `--plugins none` leaves them out:
 
 - **Media browser**, [sanity-plugin-media](https://www.npmjs.com/package/sanity-plugin-media): all images and files in one place, with tags and search. Without it,
   images are uploaded and picked in the field where they are used.
-- **AI**, [@cloudlake/ai](../packages/studio-ai/README.md): proposals for titles, alternative texts, drafts and edits. It needs a [model](running.md#ai).
+- **AI**, [@kerns/cloudlake-studio-ai](../packages/studio-ai/README.md): proposals for titles, alternative texts, drafts and edits. It needs a [model](running.md#ai).
 - **Vision**, [@sanity/vision](https://www.npmjs.com/package/@sanity/vision): runs GROQ queries as the person signed in and shows the results, with drafts or as published.
   It checks a query against your schema, and tries mutations without saving them. Queries in the [log](running.md#the-log) open in it. **Explain → Show the query plan** shows [how a query runs](running.md#queries-from-the-terminal-and-why-one-is-slow).
   Its AI buttons are off, because they need Sanity's service.
@@ -27,11 +27,11 @@ It offers three more plugins. `--plugins media,vision` chooses them without a qu
 For anything else, such as several languages, install the plugin you know from Sanity. One that needs Sanity's own servers will not work.
 
 For an existing Studio, `connect` leaves dependencies and source under your
-control. In your Studio, run `npm install @cloudlake/studio`.
+control. In your Studio, run `npm install @kerns/cloudlake-studio-connect`.
 Keep your existing project ID as the fallback.
 
 ```ts
-import {cloudlake} from '@cloudlake/studio'
+import {cloudlake} from '@kerns/cloudlake-studio-connect'
 import {defineConfig} from 'sanity'
 
 export default defineConfig({
@@ -42,7 +42,7 @@ export default defineConfig({
 })
 ```
 
-Use your Cloudlake HTTPS origin. The plugin connects the client and directs
+Use your Cloudlake HTTPS origin. The package connects the client and directs
 project management clicks to the corresponding dashboard. Pass `links: false`
 to leave links alone. Do this for workspaces sharing an ID on different hosts.
 The **Add CORS origin** link prefills an approval form.
@@ -50,7 +50,7 @@ The **Add CORS origin** link prefills an approval form.
 ### Tasks
 
 The starter and the demo have them. In a Studio of your own, add `tasks: true` to
-the cloudlake options above, import `{cloudlakeTasks}` from `@cloudlake/studio/vite` in
+the cloudlake options above, import `{cloudlakeTasks}` from `@kerns/cloudlake-studio-connect/vite` in
 `sanity.cli.ts`, and add `cloudlakeTasks(process.env.SANITY_STUDIO_CLOUDLAKE_URL)`
 to `vite.plugins`. While Studio is built, this corrects the repeated project prefix in
 the task form, for that origin only. It needs `deployment: {autoUpdates: false}`.
@@ -62,13 +62,13 @@ Everything else works, and tasks that exist are kept. `sanity dev` has no Tasks.
 
 [Move the data](moving.md) and verify the destination first.
 Restore the Sanity project ID and dataset in **both** config files, remove
-the plugin spread, Vite hook and their imports, then run
-`npm uninstall @cloudlake/studio`. If the Studio folder has a `cloudlake-*.tgz` archive, remove it. Clear the Cloudlake URL in local and deployed settings, restore the
+the `cloudlake()` spread, Vite hook and their imports, then run
+`npm uninstall @kerns/cloudlake-studio-connect`. If the Studio folder has a `*cloudlake-*.tgz` archive, remove it. Clear the Cloudlake URL in local and deployed settings, restore the
 website client and image settings, and rebuild. Verify permissions, CORS,
 webhooks and production reads before retiring the original. No uninstall
 step changes stored data.
 
-### Configuration without the plugin
+### Configuration without the package
 
 ```ts
 // sanity.config.ts
@@ -114,7 +114,7 @@ the project ID twice; see Tasks above. Comments are not affected.
 ### Administration
 
 Use the Cloudlake dashboard at the API origin's `/admin` path or run
-`npx cloudlake open`. Without the plugin, Studio's management links open Sanity's site.
+`npx cloudlake open`. Without the package, Studio's management links open Sanity's site.
 For an independently hosted Studio, allow its exact origin with
 `npx cloudlake connect --origin https://studio.example.com` or use **CORS origins**
 in the dashboard. The dashboard lists recently blocked origins. Review the

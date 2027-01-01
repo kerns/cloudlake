@@ -14,7 +14,7 @@ import https from 'node:https'
 import {X509Certificate, randomBytes} from 'node:crypto'
 import {extname, join, normalize} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {folder as backend, prepare} from '@cloudlake/server'
+import {folder as backend, prepare} from '@kerns/cloudlake-server'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const dir = process.env.CLOUDLAKE_DIR ?? join(root, '.cloudlake')

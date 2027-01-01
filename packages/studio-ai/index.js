@@ -203,7 +203,7 @@ const Version = ({name, text, muted}) => h(Card, {padding: 3, radius: 2, border:
 
 /** `guide`: the house style, sent with every request. */
 export const ai = definePlugin((options) => ({
-  name: '@cloudlake/ai',
+  name: '@kerns/cloudlake-studio-ai',
   document: {unstable_fieldActions: (all) => [...all, fieldAction]},
   form: {
     components: {

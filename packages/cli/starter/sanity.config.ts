@@ -1,4 +1,4 @@
-import {cloudlake} from '@cloudlake/studio'
+import {cloudlake} from '@kerns/cloudlake-studio-connect'
 import {defineConfig} from 'sanity'
 import {structureTool} from 'sanity/structure'
 import {schemaTypes} from './schema'

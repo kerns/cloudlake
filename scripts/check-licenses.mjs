@@ -28,7 +28,7 @@ for (const [, name, version] of read('packages/server/engine/Cargo.lock').matchA
   assert(rust.includes('/' + name + '-' + version + '.crate'), 'Regenerate notices for ' + name)
 }
 const licence = read('LICENSE').trim()
-for (const folder of ['packages/server', 'packages/cli', 'packages/cli/starter', 'packages/studio-plugin', 'packages/studio-ai']) assert.equal(read(join(folder, 'LICENSE')).trim(), licence, folder)
+for (const folder of ['packages/server', 'packages/cli', 'packages/cli/starter', 'packages/studio-connect', 'packages/studio-ai']) assert.equal(read(join(folder, 'LICENSE')).trim(), licence, folder)
 contains('packages/server/connect/cloudlake.mjs', [licence])
 
 /** What npm would publish of one package. */
@@ -44,7 +44,7 @@ const needs = ({name, paths}, wanted) => {
   for (const path of wanted) assert(paths.includes(path), 'Missing from ' + name + ': ' + path)
 }
 
-const plugin = pack('packages/studio-plugin')
+const plugin = pack('packages/studio-connect')
 assert.deepEqual(plugin.paths.toSorted(), ['LICENSE', 'README.md', 'index.d.ts', 'index.js', 'package.json', 'vite.d.ts', 'vite.js'])
 const ai = pack('packages/studio-ai')
 assert.deepEqual(ai.paths.toSorted(), ['LICENSE', 'README.md', 'index.d.ts', 'index.js', 'package.json', 'text.js'])
