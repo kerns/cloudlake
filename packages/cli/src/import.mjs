@@ -10,7 +10,7 @@ import {apply, plan, prove, readDataset, readExport} from './move/copy.mjs'
 import {readProject} from './move/project.mjs'
 import {survey} from './move/survey.mjs'
 import {planWebhooks} from './move/webhooks.mjs'
-import {Refused, answer, ask, bold, done as good, during, interactive, note, pause, say, secret, sure} from './ui.mjs'
+import {Refused, answer, ask, bold, choose, done as good, during, interactive, note, pause, say, secret, sure} from './ui.mjs'
 
 export const options = {
   site: {type: 'string', multiple: true, default: []}, project: {type: 'string'}, dataset: {type: 'string'}, to: {type: 'string'},
@@ -33,7 +33,7 @@ nothing in that project. After copying, it compares every document and file.
   Run the command again to copy later changes. It does not overwrite documents that were
   edited in Cloudlake.
 
-To import the file of a dataset export:
+To import a backup or another dataset export:
 
   npx cloudlake import backup.tar.gz [dataset]             Add documents that are missing
   npx cloudlake import backup.tar.gz [dataset] --replace   Also overwrite documents with the same ID
@@ -54,6 +54,13 @@ export async function run({values: given, positionals: [file, dataset]}) {
     const names = [...new Set([dataset, given.to, given.dataset].filter(Boolean))]
     if (names.length > 1) throw new Refused(`You gave several datasets: ${names.join(' and ')}. Use only one.`, {code: 2})
     return load(file, names[0], given)
+  }
+  const asked = interactive() && !given.site.length && !given.project && !given.check && !given.private
+  if (asked && (await choose('What do you want to import?', [['file', 'A backup', 'or another dataset export'], ['project', 'Another project', 'through its API']])) === 'file') {
+    const plain = (text) => text.trim().replace(/^(['"])(.*)\1$/, '$2').replace(/\\ /g, ' ').replace(/^~(?=\/)/, process.env.HOME ?? '~')
+    const path = plain(await ask('Which file? You can drag it here', {check: (text) => (existsSync(plain(text)) ? undefined : 'There is no such file')}))
+    const into = given.to ?? given.dataset ?? (await ask('Which dataset should it go into?', {start: 'production'}))
+    return load(path, into, given)
   }
   return move(given)
 }

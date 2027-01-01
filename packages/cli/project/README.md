@@ -29,6 +29,8 @@ A mistake in a query is shown in the terminal, with its place. To try a query wi
 npx cloudlake query '*[_type == "post"][0...5]{title}' -c PROJECT
 ```
 
+To add people, see the status or set up AI, run `npx cloudlake` in this folder. It opens a menu.
+
 You can rename or move this folder.
 
 ## Git

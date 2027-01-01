@@ -248,7 +248,7 @@ It cannot see everything: a service that isn't a website, or one that is turned 
 ## Backup and restore
 
 Open **Datasets → Export** to choose a dataset. The browser download is raw
-NDJSON and omits binary files. For a [move to or from Sanity](moving.md)
+NDJSON and omits binary files. For a [backup or a move](moving.md)
 use a full archive. Review warnings and compare asset counts. The Cloudlake
 CLI flags a mismatch and leaves the archive for inspection. Pause edits during
 a final export and keep all downloads outside version control.
@@ -265,8 +265,8 @@ the role Viewer to export, Editor to import.
 An import that stopped halfway has to be repeated with `--replace`. Without it, the
 documents that made it are skipped, and they stay without their pictures.
 
-The file is Sanity's standard export: documents, drafts, images and files. An
-export from Sanity can be imported the same way. Two things to know:
+The file is a standard dataset export: documents, drafts, images and files. [Export and import](moving.md)
+describes the format. Two things to know:
 
 - **History is not in it**, nor are comments, people, tokens and settings. Tasks are in
   a dataset of their own, `<name>-comments`, which can be exported too. People, tokens and settings are in D1:

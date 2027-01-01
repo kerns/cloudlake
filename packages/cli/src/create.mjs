@@ -297,7 +297,8 @@ export async function run({values: given}) {
   if (mode.json) return answer({name, title, project: name, url: lake.url, workersUrl, dashboard, account: account.name, region: region || 'auto', ...(site && {website: site.url}), ...(lake.studio && {studio: lake.studio.url}), ...(folder && {folder}), ...(failed && {failed}), next: steps.map(([command]) => command)})
   const facts = [...(site ? [['Website', site.url]] : []), ...(lake.studio ? [['Studio', lake.studio.url]] : []), ['Dashboard', dashboard], ...(folder ? [['Folder', shown(folder)]] : [])]
   const password = [`npx cloudlake open -c ${name}`, 'Open the dashboard and choose your password']
-  const listed = (all) => `${bold('Next')}\n${all.map(([command, why]) => `   ${command}\n   ${dim(why)}`).join('\n')}`
+  const menu = ['npx cloudlake', 'Open the menu of this project: add people, see its status, set up AI and more']
+  const listed = (all) => `${bold('Next')}\n${[...all, menu].map(([command, why]) => `   ${command}\n   ${dim(why)}`).join('\n')}`
   if (!interactive() || mode.yes || given['no-open']) return say(`\n${bold(`${title} is ready`)}\n\n${facts.map(([what, where]) => `   ${what.padEnd(10)} ${where}`).join('\n')}\n\n${listed([password, ...steps])}`)
   show(`${title} is ready`, facts)
   let chosen = false

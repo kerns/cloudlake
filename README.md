@@ -50,7 +50,7 @@ This puts the Studio in the current folder online in your Cloudflare account, li
 npx cloudlake connect ../my-site
 ```
 
-This adds a small connector file to your project and writes a prompt you can give to a coding agent. If you'd rather make the changes yourself, follow [Connect a Studio or a website](docs/connecting.md). To copy an existing dataset, see [Move content](docs/moving.md). You can export it again in the same format.
+This adds a small connector file to your project and writes a prompt you can give to a coding agent. If you'd rather make the changes yourself, follow [Connect a Studio or a website](docs/connecting.md). To bring your own data, see [Export and import](docs/moving.md).
 
 ## What works
 
@@ -100,7 +100,7 @@ You manage people, tokens, datasets, CORS origins, and webhooks in a dashboard a
 ## Documentation
 
 - [Connect a Studio or a website](docs/connecting.md): configuration, live preview, Next.js, and webhooks
-- [Move content](docs/moving.md): copy datasets from and to Sanity
+- [Export and import](docs/moving.md): back up your content, restore it, or bring your own data
 - [Run a server](docs/running.md): commands, roles, costs, updates, and limits
 - [Work on Cloudlake](docs/developing.md): run it locally and test your changes
 - [Status](STATUS.md): what has been tested, and known problems

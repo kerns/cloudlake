@@ -304,7 +304,7 @@ npx cloudlake webhooks --help
 ```
 
 The [webhooks API](https://www.sanity.io/docs/http-reference/webhooks) works at your server's address, with the token of an administrator.
-`npx cloudlake import` brings the webhooks of a Sanity project along, switched off. Switch them on in the dashboard, or with
+`npx cloudlake import` brings the webhooks of a project along, switched off. Switch them on in the dashboard, or with
 `npx cloudlake webhooks on <name>`, when your site reads from Cloudlake.
 
 Not sure whether it was called, or why a page stays old? The [log](running.md#the-log) shows every request and webhook as it happens.

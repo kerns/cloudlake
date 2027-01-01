@@ -52,15 +52,32 @@ ${EVERYWHERE}
 
   For more about a command, run: npx cloudlake <command> --help`
 
-/** Without a command: the first one is made, or there is something to choose. */
+/** What `npx cloudlake` offers. The rest is in --help. */
+const MENU = [
+  ['open', 'Open the dashboard', 'signed in'],
+  ['status', 'Show its status', 'and what to do next'],
+  ['people add', 'Add a person', 'gives you a link to send them'],
+  ['deploy', 'Publish the Studio', 'after you change its code'],
+  ['ai', 'Set up AI', 'the model for editors, and its use'],
+  ['connect', 'Connect a website or Studio', 'one you already have'],
+  ['studio', 'Create a Studio', 'on this computer'],
+  ['import', 'Import content', 'from a backup or another project'],
+  ['update', 'Update it', 'to the version of this command'],
+  ['create', 'Create another Cloudlake', 'for another project'],
+  ['', 'Nothing, I am done'],
+]
+export const AGAIN = 'To get back to this menu, run: npx cloudlake'
+
+/** Without a command: the first one is made, or there is something to choose. Nothing when somebody is done. */
 async function home() {
   const {lakes, pick} = await import('./lakes.mjs')
   if (!(await lakes()).length) return ['create']
   const lake = await pick()
   process.env.CLOUDLAKE = lake.name
   process.env.CLOUDLAKE_ACCOUNT = lake.account.id
-  const name = await choose(`What do you want to do with ${bold(lake.name)}?`, ['open', 'status', 'deploy', 'connect', 'studio', 'import', 'update', 'create'].map((one) => [one, `cloudlake ${one}`, COMMANDS[one][1]]))
-  return [name]
+  const chosen = await choose(`What do you want to do with ${bold(lake.name)}?`, MENU).catch((error) => { if (error.code !== 130) throw error })
+  if (!chosen) return void console.log(`\n${AGAIN}`)
+  return chosen.split(' ')
 }
 
 async function command(args) {
@@ -76,7 +93,12 @@ async function command(args) {
     if (has('help') || !interactive()) return console.log(overview())
     const {values} = parseArgs({args, options: GLOBAL})
     use(values)
-    return command([...args, ...(await home())])
+    const chosen = await home()
+    if (!chosen) return
+    await command([...args, ...chosen])
+    // Setup ends with this itself.
+    if (chosen[0] !== 'create') console.log(`\n${dim(AGAIN)}`)
+    return
   }
   if (asked === 'help') {
     const about = tokens.filter(({kind}) => kind === 'positional')[1]?.value
