@@ -279,3 +279,5 @@ Newest last. Each entry says what was chosen and why.
     printed `^[[B`. Started from the setup, "Stop" leads back to its menu. Ctrl+C ends everything. Without a terminal, or with `--verbose`, there is no menu.
 97. **The command says when a newer version is out.** `npx cloudlake` keeps the version it downloaded first and never looks again, so the documents say `npx cloudlake@latest create`. It asks npm's registry for the version number and sends
     nothing else; `NO_UPDATE_NOTIFIER` or `CI` turns it off.
+98. **A project is ready for Git, but Cloudlake never uses Git for anybody.** It makes no repository, commit or push, and no workflow. New folders get a `.gitignore` that leaves out keys, exports and leftovers. `connect` adds one line to somebody's own
+    `.gitignore`, and only when Git would otherwise take `.env.local`. When that file is in Git already, it says so and writes no token. `export` and `keys --to` warn when they write something private to a place that Git would take.

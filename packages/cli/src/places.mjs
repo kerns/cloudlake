@@ -1,6 +1,7 @@
 // Where things are: this package, and the source code of Cloudlake when it runs from there.
-import {existsSync, realpathSync} from 'node:fs'
-import {join, relative, resolve, sep} from 'node:path'
+import {spawnSync} from 'node:child_process'
+import {appendFileSync, existsSync, readFileSync, realpathSync} from 'node:fs'
+import {basename, dirname, join, relative, resolve, sep} from 'node:path'
 
 export const root = resolve(import.meta.dirname, '..')
 
@@ -14,4 +15,16 @@ export const inCheckout = (folder = process.cwd()) => {
   if (!checkout) return false
   const way = relative(checkout, realpathSync(folder))
   return way === '' || !(way === '..' || way.startsWith(`..${sep}`) || resolve(way) === way)
+}
+
+/** Whether Git would commit this file, or has it already. Never where there is no Git. */
+export const inGit = (file) => spawnSync('git', ['check-ignore', '-q', basename(file)], {cwd: dirname(resolve(file))}).status === 1
+/** Has Git leave a file alone that it would commit. Says whether that took a new line in .gitignore. */
+export function ignore(file) {
+  if (!inGit(file)) return false
+  const list = join(dirname(resolve(file)), '.gitignore')
+  const text = existsSync(list) ? readFileSync(list, 'utf8') : ''
+  if (text.split(/\r?\n/).includes(basename(file))) return false
+  appendFileSync(list, `${text && !text.endsWith('\n') ? '\n' : ''}${basename(file)}\n`)
+  return true
 }

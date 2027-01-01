@@ -1,6 +1,19 @@
+# Installed or built
 node_modules
 dist
 .sanity
 .wrangler
-.env.local
+
+# Keys. studio/.env has only addresses, and the Studio needs them.
+.env*
+!.env.example
+!studio/.env
 .dev.vars*
+!.dev.vars.example
+
+# Content from "npx cloudlake export", drafts included
+*.tar.gz
+*.ndjson
+
+*.log
+.DS_Store

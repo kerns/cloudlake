@@ -1,10 +1,12 @@
 // The questions of `cloudlake create` without a terminal: answers go in, and what was asked comes out.
-import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
+import {execFileSync} from 'node:child_process'
+import {cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
-import {join} from 'node:path'
+import {basename, dirname, join} from 'node:path'
 import {stripVTControlCharacters} from 'node:util'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {flow, idFrom, whatNow} from '../../packages/cli/src/flow.mjs'
+import {ignore, inGit} from '../../packages/cli/src/places.mjs'
 import {folderProblem, freeName, makeProject} from '../../packages/cli/src/project.mjs'
 import {cut, table, wrap} from '../../packages/cli/src/ui.mjs'
 
@@ -202,8 +204,58 @@ it('makes a project that npm accepts, whatever it is called', () => {
   const made = JSON.parse(readFileSync(join(at, 'package.json'), 'utf8'))
   expect(made).toMatchObject({name: 'nna-co', private: true, workspaces: ['website', 'studio'], scripts: {dev: 'node dev.mjs', 'deploy:studio': 'npx cloudlake@latest deploy ./studio -c annas-lake-cloudlake'}})
   expect(readFileSync(join(at, 'README.md'), 'utf8')).toMatch(/^# Anna's \$& Lake\n/)
-  // The website keeps a key in .dev.vars, and .env.local may have others.
-  expect(readFileSync(join(at, '.gitignore'), 'utf8').split('\n')).toEqual(expect.arrayContaining(['node_modules', '.dev.vars*']))
+  expect(readFileSync(join(at, 'README.md'), 'utf8')).toContain('-c annas-lake-cloudlake\n')
+})
+
+describe('Git', () => {
+  const git = (at, ...args) => execFileSync('git', ['-c', 'core.excludesFile=/dev/null', ...args], {cwd: at, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']})
+  const put = (at, files) => { for (const file of files) { mkdirSync(dirname(join(at, file)), {recursive: true}); writeFileSync(join(at, file), 'x') } }
+  const commits = (at) => git(at, 'ls-files', '--others', '--exclude-standard').trim().split('\n').sort()
+  const secrets = ['.env', '.env.local', '.env.production', '.dev.vars', 'website/.env', 'website/.env.local', 'website/.dev.vars', 'website/.dev.vars.staging', 'studio/.env.local', 'studio/.env.production']
+  const junk = ['.DS_Store', 'website/.DS_Store', 'npm-debug.log', 'node_modules/a/b.js', 'website/.wrangler/state', 'studio/dist/index.html', 'studio/.sanity/app.js', 'lake-production-2027-01-01.tar.gz', 'website/production.ndjson']
+
+  it('gets everything of a project that belongs in it, and no keys, exports or leftovers', () => {
+    const at = join(folder, 'for-git')
+    makeProject(at, {title: 'Lake', name: 'lake'})
+    const wanted = ['studio/.env', 'studio/sanity.config.ts', 'website/.env.example', 'website/wrangler.jsonc', 'package-lock.json']
+    put(at, [...secrets, ...junk, ...wanted])
+    git(at, 'init', '-q')
+    expect(commits(at)).toEqual(['.gitignore', 'README.md', 'dev.mjs', 'package.json', ...wanted].sort())
+    // The same inside a repository that somebody has already.
+    const above = join(folder, 'theirs')
+    put(above, ['index.js'])
+    git(above, 'init', '-q')
+    cpSync(at, join(above, 'cms'), {recursive: true, filter: (from) => basename(from) !== '.git'})
+    expect(commits(above)).toEqual(['index.js', ...['.gitignore', 'README.md', 'dev.mjs', 'package.json', ...wanted].map((file) => `cms/${file}`)].sort())
+  })
+
+  it('leaves out the settings of a website that is connected, and its .gitignore keeps what it has', () => {
+    const at = join(folder, 'website')
+    const file = join(at, '.env.local')
+    put(at, ['index.js'])
+    // Without Git there is nothing to do.
+    expect([inGit(file), ignore(file), existsSync(join(at, '.gitignore'))]).toEqual([false, false, false])
+    git(at, 'init', '-q')
+    expect([inGit(file), ignore(file), inGit(file), ignore(file)]).toEqual([true, true, false, false])
+    expect(readFileSync(join(at, '.gitignore'), 'utf8')).toBe('.env.local\n')
+    // One of their own, without a new line at the end.
+    writeFileSync(join(at, '.gitignore'), '# ours\nnode_modules\n.env')
+    expect([ignore(file), inGit(file)]).toEqual([true, false])
+    expect(readFileSync(join(at, '.gitignore'), 'utf8')).toBe('# ours\nnode_modules\n.env\n.env.local\n')
+    // A pattern that covers it already is enough.
+    writeFileSync(join(at, '.gitignore'), '.env*\n')
+    expect(ignore(file)).toBe(false)
+    expect(readFileSync(join(at, '.gitignore'), 'utf8')).toBe('.env*\n')
+  })
+
+  it('notices a file that is in it already, which .gitignore does not change', () => {
+    const at = join(folder, 'tracked')
+    const file = join(at, '.env.local')
+    put(at, ['.env.local'])
+    git(at, 'init', '-q')
+    git(at, 'add', '.env.local')
+    expect([ignore(file), inGit(file), ignore(file)]).toEqual([true, true, false])
+  })
 })
 
 it('cuts, wraps and lines up text by how wide it is, not by how many characters', () => {

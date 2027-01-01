@@ -9,6 +9,7 @@ import {recordOf} from './create.mjs'
 import {VERSION, compare, deploy} from './deploy.mjs'
 import {answers, attach, detach, inspect, studioHost, websiteHost, zones} from './domains.mjs'
 import {call, connection, enter, introduce, lakes, linkFor, pick, pings, query, titlesOf, usable} from './lakes.mjs'
+import {inGit} from './places.mjs'
 import {REGIONS, jurisdiction} from './regions.mjs'
 import {Refused, answer, ask, bold, browse, choose, dim, done, during, green, interactive, mode, note, red, say, sure, table, waiting, yellow} from './ui.mjs'
 
@@ -295,6 +296,7 @@ export const keys = {
       const {key} = await call(base, 'POST', {label, roleName: roleOf(given.role)})
       if (!given.to) return answer({label, token: key}, `${green('✓')} Created the token "${label}". Copy it now, because it is not shown again:\n\n  ${key}\n`)
       setting(given.to, given.as, key)
+      if (inGit(given.to)) note(`Git does not ignore ${given.to}, and the token is a secret. Add the file to .gitignore before you commit.`)
       return answer({label, file: given.to, setting: given.as}, `${green('✓')} Wrote ${given.as} to ${given.to}`)
     }
     const one = all.find((it) => it.id === label || it.label === label)

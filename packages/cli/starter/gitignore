@@ -1,4 +1,15 @@
+# Installed or built
 node_modules
 dist
 .sanity
-.env.local
+
+# Keys. .env has only the address of your Cloudlake, and the Studio needs it.
+.env.*
+!.env.example
+
+# Content from "npx cloudlake export", drafts included
+*.tar.gz
+*.ndjson
+
+*.log
+.DS_Store

@@ -26,7 +26,7 @@ export function makeProject(folder, {title, name}) {
   const from = join(root, 'project')
   cpSync(join(from, 'dev.mjs'), join(folder, 'dev.mjs'))
   cpSync(join(from, 'gitignore'), join(folder, '.gitignore'))
-  writeFileSync(join(folder, 'README.md'), readFileSync(join(from, 'README.md'), 'utf8').replace('TITLE', () => title))
+  writeFileSync(join(folder, 'README.md'), readFileSync(join(from, 'README.md'), 'utf8').replace('TITLE', () => title).replace('PROJECT', () => name))
   writeFileSync(join(folder, 'package.json'), `${JSON.stringify({
     name: basename(folder).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || name, private: true, type: 'module', workspaces: ['website', 'studio'],
     scripts: {dev: 'node dev.mjs', deploy: 'npm run deploy:website && npm run deploy:studio', 'deploy:website': 'npm run deploy --workspace website', 'deploy:studio': `npx cloudlake@latest deploy ./studio -c ${name}`},

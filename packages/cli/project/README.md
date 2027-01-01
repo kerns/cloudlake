@@ -24,3 +24,13 @@ npm run deploy:studio    # only the Studio
 ```
 
 You can rename or move this folder.
+
+## Git
+
+The folder is ready for Git. Its `.gitignore` leaves out keys, installed packages and exported content. `studio/.env` belongs in Git: it has only addresses.
+
+The key that shows drafts in Preview is not in Git either. On another computer, run `npm install`, then make a new one:
+
+```sh
+npx cloudlake keys create "Preview on my laptop" --to website/.dev.vars --as API_READ_TOKEN -c PROJECT
+```

@@ -1,7 +1,6 @@
 // cloudlake connect: everything a website or Studio needs to use a Cloudlake,
 // short of editing somebody's code. That is for them, or their coding agent,
 // where they can read the changes before they keep them.
-import {spawnSync} from 'node:child_process'
 import {copyFileSync, existsSync, readFileSync, statSync} from 'node:fs'
 import {basename, join, relative, resolve} from 'node:path'
 import {folder as server} from '@kerns/cloudlake-server'
@@ -9,6 +8,7 @@ import {agentPrompt} from '@kerns/cloudlake-server/connect/prompt.mjs'
 import {call, connection} from './lakes.mjs'
 import {allow, setting} from './manage.mjs'
 import {readProject} from './move/project.mjs'
+import {ignore, inGit} from './places.mjs'
 import {Refused, answer, bold, clip, dim, done, interactive, mode, note, say, sure} from './ui.mjs'
 
 export const options = {dataset: {type: 'string'}, write: {type: 'boolean'}, check: {type: 'boolean'}, origin: {type: 'string', multiple: true, default: []}}
@@ -23,9 +23,6 @@ change in the code.
   --check              Only check the project. Write nothing.
   --dataset <name>     The dataset to use. The default is production.
   --origin <address>   Allow people to sign in to a Studio at this address. You can use it twice.`
-
-/** Whether Git would leave this file alone. True without Git: then there is nothing to commit. */
-const ignored = (folder, file) => spawnSync('git', ['check-ignore', '-q', file], {cwd: folder}).status !== 1
 
 export async function run({values: given, positionals: [at]}) {
   const path = at ?? '.'
@@ -64,12 +61,14 @@ export async function run({values: given, positionals: [at]}) {
       wrote.push('cloudlake.mjs')
     }
     const file = join(folder, '.env.local')
+    // Before anything is in it.
+    if (ignore(file)) wrote.push('.env.local to .gitignore')
     // A token of another Cloudlake is of no use here.
     const same = existsSync(file) && readFileSync(file, 'utf8').split('\n').includes(`${name}=${url}`)
     setting(file, name, url)
     wrote.push(`${name} in .env.local`)
     if (about.private) {
-      if (!ignored(folder, '.env.local')) note('No API token was added, because Git does not ignore .env.local. Add it to .gitignore and run this command again.')
+      if (inGit(file)) note('No API token was added, because Git has .env.local already. To take it out of Git and keep the file, run "git rm --cached .env.local". Then run this command again.')
       else if (!same || !/^CLOUDLAKE_READ_TOKEN=./m.test(readFileSync(file, 'utf8'))) {
         const {key} = await call(`/v1/projects/${project}/tokens`, 'POST', {label: `${basename(folder)}, reading`, roleName: 'viewer'})
         setting(file, 'CLOUDLAKE_READ_TOKEN', key)

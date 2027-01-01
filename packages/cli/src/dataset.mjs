@@ -4,6 +4,7 @@ import {createClient} from '@sanity/client'
 import {exportDataset} from '@sanity/export'
 import {sanityImport} from '@sanity/import'
 import {call, connection} from './lakes.mjs'
+import {inGit} from './places.mjs'
 import {Refused, answer, bold, during, note, sure} from './ui.mjs'
 
 export const clientFor = ({url, token, dataset, projectId, atSanity}) =>
@@ -73,6 +74,7 @@ include history, people or settings. It has the same format as "sanity datasets 
       result = await backup({url, token, projectId, dataset, say: (what) => step(`Saving ${dataset}: ${what.toLowerCase()}`)}, file)
       return `${result.documentCount} documents and ${result.assetCount} files are in ${bold(file)}`
     })
+    if (inGit(file)) note(`Git does not ignore ${file}, and it has drafts in it. Move it somewhere else, or add it to .gitignore before you commit.`)
     answer({dataset, file, documents: result.documentCount, files: result.assetCount}, `To import it again, run: npx cloudlake import ${file} ${dataset}`)
   },
 }
