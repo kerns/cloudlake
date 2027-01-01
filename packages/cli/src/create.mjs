@@ -381,12 +381,7 @@ export async function run({values: given}) {
   mode.stopped = undefined
   if (existing.length) await introduce(account)
 
-  // 4. In, and what comes next.
-  const opened = given['no-open'] || !interactive() ? {opened: false} : await enter(lake)
-  if (opened.opened) {
-    done('Opened the dashboard in your browser. Choose your password there')
-    say(`  ${dim(`To open it on another device, run: npx cloudlake open -c ${name} --link`)}`)
-  } else if (interactive() && !given['no-open']) say(`\nOpen the dashboard and choose a password. This link works once and expires in 15 minutes:\n\n  ${(await linkFor(lake)).link}\n`)
+  // 4. What goes into folders on this computer.
   let folder, site, failed
   // The Cloudlake is there, whatever happens to the rest.
   const later = (what, command) => (error) => {
@@ -397,21 +392,28 @@ export async function run({values: given}) {
   if (demo || (studio && interactive())) Object.assign(process.env, {CLOUDLAKE: name, CLOUDLAKE_ACCOUNT: account.id})
   if (demo) site = await addDemo(lake, {title}).catch(later('the demo website', 'demo'))
   else if (studio && interactive()) folder = await make({name, title, url: lake.url, account}, {all: true}, freeFolder(name).folder).then((it) => it.folder, later('the Studio', 'studio --new'))
-  const next = nextSteps(name, here, folder, site)
+  // 5. In. Last of all: with the password they choose there, everyone signed in before is signed out, this command too.
+  const opened = given['no-open'] || !interactive() ? {opened: false} : await enter(lake)
+  if (opened.opened) {
+    done('Opened the dashboard in your browser. Choose your password there')
+    say(`  ${dim(`To open it on another device, run: npx cloudlake open -c ${name} --link`)}`)
+  } else if (interactive() && !given['no-open']) say(`\nOpen the dashboard and choose a password. This link works once and expires in 15 minutes:\n\n  ${(await linkFor(lake)).link}\n`)
+  const next = nextSteps(name, here, folder, site, failed)
   if (mode.json) return answer({name, title, project: name, url: lake.url, workersUrl, dashboard: `${lake.url}/admin`, account: account.name, region: region || 'auto', ...(site && {website: site.url, folders: {website: site.folder, studio: site.studio}}), ...(failed && {failed}), next: next.map(([command]) => command)})
   if (!interactive() || given['no-open']) say(`\nTo open the dashboard, run: npx cloudlake open -c ${name}`)
   say(`\n${bold('Next')}\n${next.map(([command, why]) => `  ${command}\n    ${dim(why)}`).join('\n')}`)
 }
 
-function nextSteps(name, here, folder, site) {
+function nextSteps(name, here, folder, site, failed) {
   const at = `-c ${name}`
   const way = folder && relative(process.cwd(), folder)
   return [
+    ...(failed ? [[failed.retry, 'Finish what did not work']] : []),
     ...(site ? demoSteps(name, site) : []),
     ...(folder ? [[`cd ${way} && npm run dev`, 'Start the Studio on this computer, at http://localhost:3333'], [`npx cloudlake studio ${way} --deploy ${at}`, 'Publish the Studio to your Cloudflare account']] : []),
     ...(here.project ? [[`npx cloudlake import ${at} --site .`, `Copy the content of Sanity project ${here.project}, which this folder uses`]] : []),
     here.packages && here.uses ? [`npx cloudlake connect ${at}`, 'Get a prompt that tells your coding agent how to connect this website']
       : [`npx cloudlake connect ${at} <folder>`, 'Get a prompt that tells your coding agent how to connect a website or Studio'],
-    ...(here.studio || folder || site ? [] : [[`npx cloudlake studio --new ${at}`, 'Create a Sanity Studio in a new folder']]),
+    ...(here.studio || folder || site || failed ? [] : [[`npx cloudlake studio --new ${at}`, 'Create a Sanity Studio in a new folder']]),
   ]
 }
