@@ -291,4 +291,5 @@ Newest last. Each entry says what was chosen and why.
 103. **The AI model and its key are chosen in the dashboard** (replaces 76, asked for by the owner). Cloudflare's model stays the default, and setup asks nothing. The choice is a row in D1, and `cloudlake ai` writes the same row through the API, so there is one
     place for it, a change counts at once and no Cloudflare login is needed. The key is encrypted with a key made from `SETUP_CODE`, which is in no database, and tied to its project, provider and address: a copy of the database does not give it away, and it
     cannot be sent elsewhere by changing the row. The price: every administrator can now change what somebody else pays for. A new choice is asked for a title first and kept only when it gives one, so a wrong key never reaches the editors.
-    A server whose secrets `AI_SETTINGS` and `AI_KEY` were set by 0.1.3 or older goes on with them until somebody chooses again; the command then deletes them.
+104. **No code for older versions** (asked for by the owner): nobody has content in one yet. The database is one file instead of seven steps, and the commands expect a server of their own version. `update` stays. From the first Cloudlake with content that has
+    to survive an update, every change of the database is a file of its own again.

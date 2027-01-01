@@ -11,7 +11,7 @@ export interface Env {
   /** Uploaded originals. */
   MEDIA: R2Bucket
   IMAGES: ImagesBinding
-  /** Which language model writes for editors, and the key for it, until one is chosen in the dashboard: see ai.ts. Worker secrets; `cloudlake ai` wrote them up to 0.1.3. */
+  /** A language model and its key for a server on this computer, until one is chosen in the dashboard: see ai.ts. */
   AI_SETTINGS?: string
   AI_KEY?: string
   /** Workers AI. The command line adds it to every server it puts online; used only when chosen. */

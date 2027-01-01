@@ -10,11 +10,12 @@ Public on GitHub since 31 December 2026. The packages are on npm, and no Cloudla
 | --- | --- |
 | GROQ test suite, inside a Durable Object | 10,578 of 10,578 |
 | Random questions, with and without SQL narrowing | no difference in 20,000 per run |
-| Unit and API tests, local | 269 pass; 24 image tests need a deployed copy (DECISIONS 16) |
-| Browser tests, local | 44 of 44 |
+| Unit and API tests, local | 273 pass; 24 image tests need a deployed copy (DECISIONS 16) |
+| Browser tests, local | 45 of 45 |
 | Unit, API and image tests against Cloudflare, 30 December | 203 pass, 14 skipped: they need a receiver on the same computer or a second address |
 | Browser tests against Cloudflare, 30 December | 31 pass, 1 skipped: it needs a second address for the Studio |
 | AI with a real model (Gemma 4 on Workers AI), 30 December | proposals, drafts, edits, a picture and a text of 9,400 characters, in a new Studio at Cloudflare |
+| The choice of the AI model, on Cloudflare, 1 January | Gemma 4 is tried and kept; a model that does not exist and made-up keys are refused by Cloudflare, Anthropic and OpenAI themselves, and nothing changes |
 | All local tests on Linux, by the GitHub workflow | pass |
 | Studio 7.2.0-next.104, 31 December (`npm run test:newest -- --tag next`) | all 41 browser tests, Tasks included |
 | `create` in a terminal, with a Studio and AI, on Cloudflare, 31 December | under two minutes; stopped halfway with content in the EU, it went on |
@@ -32,7 +33,7 @@ Public on GitHub since 31 December 2026. The packages are on npm, and no Cloudla
 Speed with 10,000 documents: `tests/engine/results/bench-local.json` and `bench-deployed.json`.
 
 Beside the basics: live preview, scheduled documents, releases, the Live Content API, comments and tasks (DECISIONS 26 to 34), webhooks (41 to 46),
-the dashboard at `/admin` (47 to 57), the live log (50 to 52), the command line (58 to 64, 68 to 70), AI for text fields and the choice of plugins (74 to 77), setup (85 to 88, 93), the Studio online (94), the demo website (91), queries of the log in Vision (78), query plans and `cloudlake query` (79, 80), moving content in both directions.
+the dashboard at `/admin` (47 to 57), the live log (50 to 52), the command line (58 to 64, 68 to 70), AI for text fields and the choice of plugins (74 to 77, 103), setup (85 to 88, 93), the Studio online (94), the demo website (91), queries of the log in Vision (78), query plans and `cloudlake query` (79, 80), moving content in both directions.
 
 Times measured on Cloudflare: typing shows in the preview after 0.1 to 0.4 seconds; a scheduled post comes out 0.1 to 0.3 seconds after its time; a webhook
 arrives mostly 2.7 seconds after the edit, and 200 documents saved at once were all sent within 10; a line of the log shows 1.7 seconds after the last request.
@@ -55,7 +56,7 @@ documents for a visitor takes 0.29 s when it is new and 13 ms when it is cached.
 
 ## Not tried
 
-- AI with Anthropic and OpenAI themselves: the requests follow their documentation, and OpenAI's form is tested against a stand-in. `cloudlake ai` tries the model when it is chosen.
+- AI with Anthropic and OpenAI themselves: the requests follow their documentation, and OpenAI's form is tested against a stand-in. A model is tried when it is chosen. A real key of either has not been used.
 - Windows, and the command line on Linux; signing in to Cloudflare for the first time; an account without the paid plan, R2 or a workers.dev name.
 - The copied prompt in a coding agent.
 - The Deploy to Cloudflare button itself: it needs a public repository. That `packages/server` installs and bundles alone was checked.

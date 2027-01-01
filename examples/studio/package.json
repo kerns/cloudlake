@@ -1,6 +1,6 @@
 {
   "name": "cloudlake-studio",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "description": "A demo Sanity Studio configured for Cloudlake.",
   "license": "MIT",

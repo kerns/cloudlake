@@ -1,6 +1,6 @@
 {
   "name": "cloudlake",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Set up and manage a self-hosted backend for Sanity Studio on your own Cloudflare account",
   "license": "MIT",
   "author": "David Kerns",
@@ -47,7 +47,7 @@
   ],
   "dependencies": {
     "@clack/prompts": "^1.9.1",
-    "@kerns/cloudlake-server": "0.1.3",
+    "@kerns/cloudlake-server": "0.1.4",
     "@sanity/client": "^8.18.0",
     "@sanity/export": "^7.1.1",
     "@sanity/import": "^7.1.2",

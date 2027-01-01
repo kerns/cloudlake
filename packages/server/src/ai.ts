@@ -52,7 +52,7 @@ function settingsIn(text: string): Settings {
   throw boom(500, BROKEN)
 }
 
-/** What was chosen in the dashboard or with `cloudlake ai`; before that, the Worker's own secrets AI_SETTINGS and AI_KEY. */
+/** What was chosen in the dashboard or with `cloudlake ai`; before that, AI_SETTINGS and AI_KEY, which a local server starts with. */
 async function chosenFor(env: Env, project: string): Promise<Chosen | undefined> {
   const row = await env.DB.prepare('SELECT settings, key FROM ai_settings WHERE project_id = ?').bind(project).first<{settings: string | null; key: string | null}>()
   if (!row) return env.AI_SETTINGS ? {...settingsIn(env.AI_SETTINGS), key: env.AI_KEY} : undefined

@@ -57,7 +57,7 @@ It does not see: changes at Sanity that come without a package, results no test 
 | `engine/` | Queries, edits and diffs, in Rust, compiled to `src/engine/engine.wasm`. Rebuild with `npm run engine:build` (needs Docker). |
 | `dashboard/` | The dashboard at `/admin`: React, Tailwind and shadcn/ui. `npm run dashboard:build` puts it in `public/ui/dashboard`; the local server picks it up. `components/ui` is the kit as it came, changes to it are in `index.css`. |
 | `public/` | Style and fonts of the sign-in page, and the built dashboard |
-| `migrations/` | The D1 database. Only ever add a file. |
+| `migrations/` | The D1 database, in one file. Once people have content that has to survive an update, leave it as it is and add a file for each change. |
 | `connect/` | What goes into somebody's website or Studio, and the prompt for their coding agent |
 
 | Elsewhere | |

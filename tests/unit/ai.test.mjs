@@ -1,19 +1,16 @@
 // `cloudlake ai` without a real Cloudflare or model, and the plugin's text.
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
-import {wrangler} from '../../packages/cli/src/cloudflare.mjs'
 import {run} from '../../packages/cli/src/ai.mjs'
 import {mode} from '../../packages/cli/src/ui.mjs'
 import {blocksFrom, changes, closed, groups, kindOf, longest, outline, pieces, stylesOf} from '../../packages/studio-ai/text.js'
 
-const server = {now: {}, sent: [], secrets: []}
-vi.mock('../../packages/cli/src/cloudflare.mjs', () => ({wrangler: vi.fn()}))
+const server = {now: {}, sent: []}
 vi.mock('../../packages/cli/src/lakes.mjs', async () => {
   const {Refused} = await import('../../packages/cli/src/ui.mjs')
   return {
     connection: async () => ({project: 'notes', lake: {name: 'notes', account: {id: 'account'}}}),
     call: async (path, method = 'GET', body) => {
       expect(path).toBe('/v1/projects/notes/ai')
-      if (!server.now) throw new Refused('Not found', {status: 404})
       if (method !== 'GET') {
         if (server.refusal) throw new Refused(...server.refusal)
         server.sent.push([method, body])
@@ -29,19 +26,17 @@ describe('cloudlake ai', () => {
   const out = []
   const ai = (values, ...positionals) => run({values, positionals})
   beforeEach(() => {
-    out.length = server.sent.length = server.secrets.length = 0
+    out.length = server.sent.length = 0
     server.now = {}
     server.refusal = undefined
     mode.yes = true
     vi.stubEnv('CLOUDLAKE_AI_KEY', 'sk-test')
     for (const name of ['log', 'error']) vi.spyOn(console, name).mockImplementation((text) => out.push(text))
-    wrangler.mockImplementation(async () => ({stdout: JSON.stringify(server.secrets.map((name) => ({name, type: 'secret_text'})))}))
   })
   afterEach(() => {
     mode.yes = false
     vi.unstubAllEnvs()
     vi.restoreAllMocks()
-    wrangler.mockReset()
   })
 
   it('gives the key to the server, and shows what the model said, never the key', async () => {
@@ -54,8 +49,6 @@ describe('cloudlake ai', () => {
   it('says why the server did not take it', async () => {
     server.refusal = ['OpenAI did not accept the API key. Nothing was changed.', {status: 422}]
     await expect(ai({model: 'gpt-6-luna'})).rejects.toThrow('OpenAI did not accept the API key')
-    server.refusal = ['PUT is not supported here', {status: 405}]
-    await expect(ai({model: 'gpt-6-luna'})).rejects.toThrow('npx cloudlake update -c notes')
   })
 
   it('keeps the key for another model or limit, but asks for it at another address or provider', async () => {
@@ -87,24 +80,12 @@ describe('cloudlake ai', () => {
     expect(out.at(-1)).toContain('npx cloudlake ai setup')
   })
 
-  it('leaves no key behind among the secrets of the Worker, where versions up to 0.1.3 kept it', async () => {
-    server.secrets = ['SETUP_CODE', 'AI_KEY', 'AI_SETTINGS']
-    await ai({provider: 'cloudflare'})
-    expect(wrangler.mock.calls.map(([args, {input} = {}]) => [args.slice(0, 2).join(' '), input && JSON.parse(input)])).toEqual([['secret list', undefined], ['secret bulk', {AI_KEY: null, AI_SETTINGS: null}]])
-    wrangler.mockClear()
-    server.secrets = ['SETUP_CODE']
-    await ai({}, 'off')
-    expect(wrangler).toHaveBeenCalledTimes(1)
-  })
-
   it('without a terminal only says how it is, and refuses what makes no sense', async () => {
     await ai({})
     expect(out[0]).toContain('AI is turned off')
     for (const [wrong, words] of [[{provider: 'acme'}, 'Unknown provider'], [{model: 'llama'}, 'Add --provider'], [{provider: 'openai', limit: '0'}, '--limit'], [{provider: 'openai', url: 'http://a.b'}, 'https://'], [{provider: 'cloudflare', url: 'https://a.b'}, '--url does not work']]) {
       await expect(ai(wrong)).rejects.toThrow(words)
     }
-    server.now = undefined
-    await expect(ai({provider: 'openai'})).rejects.toThrow('npx cloudlake update -c notes')
     expect(server.sent).toEqual([])
   })
 })

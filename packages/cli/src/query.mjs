@@ -46,10 +46,7 @@ export async function run({values: given, positionals: [asked, ...rest]}) {
     throw wrong?.type === 'queryParseError' ? new Refused(formatQueryParseError({...wrong, query}), {details: wrong}) : error
   })
   const ms = Math.round(performance.now() - start)
-  if (given.explain) {
-    if (!explain) throw new Refused('This Cloudlake is too old for --explain. To update it, run: npx cloudlake update')
-    return console.log(mode.json ? JSON.stringify({explain}) : explain)
-  }
+  if (given.explain) return console.log(mode.json ? JSON.stringify({explain}) : explain)
   console.log(JSON.stringify(mode.json ? {ms, result} : result, null, 2))
   if (process.stdout.isTTY && !mode.json) note(`${Array.isArray(result) ? `${result.length} results in ` : ''}${ms} ms`)
 }

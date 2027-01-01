@@ -68,7 +68,7 @@ export const status = {
     const up = own || (await pings(lake.workersUrl))
     const {project} = await connection()
     const base = `/v1/projects/${project}`
-    const [people, all, day, ai] = up ? await Promise.all([call(`${base}/members`), call('/v1/datasets'), call(`${base}/log/summary`), call(`${base}/ai`).catch(() => undefined)]) : []
+    const [people, all, day, ai] = up ? await Promise.all([call(`${base}/members`), call('/v1/datasets'), call(`${base}/log/summary`), call(`${base}/ai`)]) : []
     // Comments of the Studio have one of their own, which nobody has to look after.
     const datasets = all?.filter(({name}) => !all.some((one) => name === `${one.name}-comments`))
     const count = (key) => day?.hours.reduce((all, one) => all + one[key], 0) ?? 0

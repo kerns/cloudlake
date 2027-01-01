@@ -141,7 +141,7 @@ export async function turnOn(lake) {
   if (!now || now.provider) return Boolean(now?.provider)
   try {
     await during('Turning on AI suggestions', async () => {
-      await setUp(lake, now, {provider: 'cloudflare'})
+      await setUp(now, {provider: 'cloudflare'})
       return 'Turned on AI suggestions with Cloudflare Workers AI'
     })
     aside('To use another model or your own API key, or to turn AI off, open AI in the dashboard')

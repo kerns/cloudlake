@@ -3,7 +3,6 @@
 // same under AI. The menu itself is the Studio plugin @kerns/cloudlake-studio-ai.
 import {join} from 'node:path'
 import {LIMIT, MODELS, PROVIDERS, titled} from '@kerns/cloudlake-server/connect/models.mjs'
-import {wrangler} from './cloudflare.mjs'
 import {call, connection} from './lakes.mjs'
 import {checkout} from './places.mjs'
 import {Refused, answer, aside, ask, bold, choose, dim, during, interactive, mode, say, secret, sure, table} from './ui.mjs'
@@ -31,58 +30,37 @@ under AI. The AI menu in the Studio is the plugin
 
 const providerOf = (model = '') => MODELS.find(([, id]) => id === model)?.[0] ?? (model.startsWith('claude-') ? 'anthropic' : model.startsWith('gpt-') ? 'openai' : model.startsWith('@') ? 'cloudflare' : undefined)
 
-/** What the server says about AI; nothing when it is from before there was any. */
-export async function state() {
+/** What the server says about AI. */
+export const state = () => send()
+
+async function send(method, body) {
   const {project} = await connection()
-  return call(`/v1/projects/${project}/ai`).catch((error) => {
-    if (error.more?.status === 404) return undefined
-    throw error
-  })
+  return call(`/v1/projects/${project}/ai`, method, body)
 }
 
 export async function run({values: given, positionals: [action]}) {
   if (action && !['setup', 'off'].includes(action)) throw new Refused(help, {code: 2})
   const {lake} = await connection()
   const now = await state()
-  if (!now) throw tooOld(lake)
   const change = action || Object.keys(options).some((name) => given[name] !== undefined)
   if (!change && (now.provider || now.broken || !interactive())) return show(now, lake)
   if (action === 'off') {
     if (!now.provider && !now.broken) return answer({provider: null}, 'AI is already turned off.')
     if (!(await sure(`Turn AI off${lake ? ` for ${lake.name}` : ''}? This deletes the API key. Your content stays as it is.`))) throw new Refused('Nothing was changed.')
     await during('Deleting the key and the settings', async () => {
-      await send(lake, 'DELETE')
-      await forgetOld(lake)
+      await send('DELETE')
       return 'Turned AI off and deleted the API key. The AI menu stays in the Studio until you remove the plugin.'
     })
     if (mode.json) answer({provider: null})
     return
   }
-  const settings = await setUp(lake, now, given, action === 'setup')
-  await forgetOld(lake)
+  const settings = await setUp(now, given, action === 'setup')
   if (mode.json) return answer(settings)
   say(`\n${bold('In the Studio')}\n${toStudio()}`)
 }
 
-const tooOld = (lake) => new Refused(`${lake?.name ?? 'This Cloudlake'} is too old for this command. To update it, run: npx cloudlake update${lake ? ` -c ${lake.name}` : ''}`)
-
-async function send(lake, method, body) {
-  const {project} = await connection()
-  return call(`/v1/projects/${project}/ai`, method, body).catch((error) => {
-    throw error.more?.status === 405 ? tooOld(lake) : error
-  })
-}
-
-/** Up to 0.1.3 the key was a secret of the Worker. The server has its own now, so nothing should be left there. */
-async function forgetOld(lake) {
-  if (!lake?.account) return
-  const {stdout} = await wrangler(['secret', 'list', '--name', lake.name, '--format', 'json'], {account: lake.account.id})
-  const old = JSON.parse(stdout).map(({name}) => name).filter((name) => ['AI_SETTINGS', 'AI_KEY'].includes(name))
-  if (old.length) await wrangler(['secret', 'bulk', '--name', lake.name], {account: lake.account.id, input: JSON.stringify(Object.fromEntries(old.map((name) => [name, null])))})
-}
-
 /** Asks for what is not given. The server tries the model, and keeps it only when it works. */
-export async function setUp(lake, now, given = {}, again = false) {
+export async function setUp(now, given = {}, again = false) {
   const settings = await wanted(now, given, again)
   const {provider, model, url} = settings
   const {name, keys, bill} = PROVIDERS[provider]
@@ -98,7 +76,7 @@ export async function setUp(lake, now, given = {}, again = false) {
     }
   }
   await during(`Testing ${titled(model)}`, async () => {
-    const {proposal} = await send(lake, 'PUT', {...settings, ...(key && {key})})
+    const {proposal} = await send('PUT', {...settings, ...(key && {key})})
     return `Editors can use ${titled(model)}, up to ${settings.limit} requests a day.${proposal ? ` For a test text about seals it suggested "${proposal}"` : ''}`
   })
   aside(`When an editor uses AI, the document text or the image is sent to ${url ?? name}. ${bill}.`)
