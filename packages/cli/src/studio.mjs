@@ -8,7 +8,7 @@ import {setUp, state} from './ai.mjs'
 import {cloudflare} from './cloudflare.mjs'
 import {VERSION, deployStudio} from './deploy.mjs'
 import {answers, attach, studioHost} from './domains.mjs'
-import {nameOf, pick, subdomainOf} from './lakes.mjs'
+import {addressIn, nameOf, pick, subdomainOf} from './lakes.mjs'
 import {allow} from './manage.mjs'
 import {checkout, examples, inCheckout, root} from './places.mjs'
 import {shown as way} from './project.mjs'
@@ -16,12 +16,12 @@ import {ownPage} from './studio-page.mjs'
 import {Refused, answer, aside, bold, browse, dim, done, during, interactive, note, pause, say, several, sure} from './ui.mjs'
 
 export const options = {plugin: {type: 'string', multiple: true, default: []}, plugins: {type: 'string'}, deploy: {type: 'boolean'}, new: {type: 'boolean'}, 'no-open': {type: 'boolean'}}
-export const help = `Creates a Sanity Studio on this computer, checks one, or publishes it with --deploy.
+export const help = `Creates a Sanity Studio on this computer, or checks one. To publish it, run: npx cloudlake deploy
 
   npx cloudlake studio --new                          Create a Studio in a new folder
   npx cloudlake studio --new --plugins media,vision   Create one with only these plugins
   npx cloudlake studio ./studio                       Check the Studio in this folder
-  npx cloudlake studio ./studio --deploy              Publish it to your Cloudflare account
+  npx cloudlake studio --new --deploy                 Create one and publish it
 
   --plugins <names>  Plugins for a new Studio. Use "none" for no plugins.
                        media   A library of all images and files (sanity-plugin-media)
@@ -65,7 +65,7 @@ async function chosen(given, possible) {
 const configured = (folder) => existsSync(folder) && readdirSync(folder).some((name) => /^sanity\.config\.[cm]?[jt]sx?$/.test(name))
 
 /** Where a new Studio goes: beside the source code of Cloudlake, not in it. */
-export function folderFor(name, path, what = 'studio') {
+function folderFor(name, path, what = 'studio') {
   const folder = resolve(path ?? join(inCheckout() ? join(checkout, '..') : '.', `${name.replace(/-(?:studio|cloudlake)$/, '')}-${what}`))
   return {folder, shown: way(folder)}
 }
@@ -190,7 +190,7 @@ export async function run({values: given, positionals: [path]}) {
 ${bold('Next')}
   ${at === '.' ? '' : `cd ${at}\n  `}npm run dev
     ${dim('Start the Studio on this computer, at http://localhost:3333')}
-  npx cloudlake studio . --deploy -c ${lake.name}
+  npx cloudlake deploy
     ${dim('Publish the Studio to your Cloudflare account')}${modelMissing ? `
   npx cloudlake ai -c ${lake.name}
     ${dim('Choose a model for the AI menu')}` : ''}
@@ -198,13 +198,46 @@ ${bold('Next')}
 Manage people, tokens and CORS origins at ${dashboard}`)
   }
 
+  const {url, problem} = await publish(lake, folder)
+  if (problem) note(problem)
+  if (interactive() && !given['no-open']) await browse(url)
+  answer({url, folder, deployed: true, ...(made && {plugins, aiModelMissing: modelMissing})}, `${modelMissing ? `\nThe AI menu needs a model. To choose one, run: ${dim(`npx cloudlake ai -c ${lake.name}`)}` : ''}${made ? `\nTo start it on this computer, run: ${dim(`cd ${relative(process.cwd(), folder) || '.'} && npm run dev`)}` : ''}\nTo publish changes, run: ${dim(`npx cloudlake deploy ${path || made ? relative(process.cwd(), folder) || '.' : ''}`.trim())}`)
+}
+
+/** `cloudlake deploy`: what `sanity deploy` is to a Studio at Sanity. */
+export const deploy = {
+  options: {'no-open': options['no-open']},
+  help: `Publishes your Studio to your Cloudflare account, so that editors can use it in any browser.
+It builds the Studio on this computer and uploads the result. Run it again after you change
+the code of the Studio or update its packages. Changes to content do not need it.
+
+  npx cloudlake deploy             Publish the Studio in this folder, or in ./studio
+  npx cloudlake deploy ./studio    Publish the Studio in another folder
+
+  The address is <id>-studio at workers.dev. A Cloudlake with a domain of your own, such as
+  cms.example.com, also gives the Studio cms-studio.example.com.
+
+  --no-open  Do not open the browser.`,
+  async run({values: given, positionals: [path]}) {
+    const folder = [path ?? '.', ...(path ? [] : ['studio'])].map((one) => resolve(one)).find(configured)
+    if (!folder) throw new Refused(`There is no sanity.config.ts in ${path ? resolve(path) : 'this folder or in ./studio'}. Give the folder of your Studio: npx cloudlake deploy <folder>`, {code: 2})
+    // The one the Studio is connected to, which its own folder knows.
+    const at = process.env.CLOUDLAKE ?? addressIn(folder)
+    if (at) process.env.CLOUDLAKE = at
+    await run({values: {...given, deploy: true}, positionals: [folder]})
+  },
+}
+
+/** Builds a Studio and puts it online as a Worker of its own, for editors anywhere. `problem`: what is not as it should be. */
+export async function publish(lake, folder) {
   const {name, account} = {name: `${lake.name}-studio`, account: lake.account}
   if (!lake.studio && (await cloudflare(`/accounts/${account.id}/workers/scripts`)).some(({id}) => id === name)) {
     throw new Refused(`${account.name} already has a Worker ${name} that Cloudlake did not create. Rename or delete it first.`)
   }
-  const host = lake.domains[0] && studioHost(lake.domains[0])
+  const host = lake.domains?.[0] && studioHost(lake.domains[0])
   const workersUrl = `https://${name}.${await subdomainOf(account)}.workers.dev`
   let url = lake.studio?.url ?? workersUrl
+  let problem
   const out = mkdtempSync(join(tmpdir(), 'cloudlake-studio-'))
   try {
     await during('Building the Studio', async () => {
@@ -213,7 +246,7 @@ Manage people, tokens and CORS origins at ${dashboard}`)
         env: {...process.env, SANITY_STUDIO_CLOUDLAKE_URL: lake.url, SANITY_TELEMETRY_DISABLED: '1', DO_NOT_TRACK: '1', CI: '1'},
       })
       if (status !== 0) throw new Refused(`Could not build the Studio:\n${output.slice(-3000)}`)
-      if (!mentions(out, new URL(lake.url).hostname)) throw new Refused(`This Studio still uses Sanity. To connect it, run: npx cloudlake connect -c ${lake.name} ${relative(process.cwd(), folder) || '.'}`)
+      if (!connected(out, new URL(lake.url).hostname)) throw new Refused(`This Studio still uses Sanity. To connect it, run: npx cloudlake connect -c ${lake.name} ${relative(process.cwd(), folder) || '.'}`)
       ownPage(folder, out, lake.url, previewed(folder))
       return 'Built the Studio'
     })
@@ -227,14 +260,14 @@ Manage people, tokens and CORS origins at ${dashboard}`)
   if (host) {
     await attach(account, name, host).then(() => (url = `https://${host}`), (error) => {
       if (!(error instanceof Refused)) throw error
-      say(`${error.message}\nThe Studio is at ${url}.`)
+      problem = `${error.message}\nThe Studio is at ${url}.`
     })
   }
   // Somebody may open it at either address.
   for (const one of new Set([url, workersUrl])) await allow(new URL(one).origin)
   await during('Waiting for its address', async () => ((await answers(url)) && (await complete(url)) ? `The Studio is at ${bold(url)}` : `The Studio will be at ${bold(url)} in a few minutes`))
-  if (interactive() && !given['no-open']) await browse(url)
-  answer({url, folder, deployed: true, ...(made && {plugins, aiModelMissing: modelMissing})}, `${modelMissing ? `\nThe AI menu needs a model. To choose one, run: ${dim(`npx cloudlake ai -c ${lake.name}`)}` : ''}${made ? `\nTo start it on this computer, run: ${dim(`cd ${relative(process.cwd(), folder) || '.'} && npm run dev`)}` : ''}\nTo publish changes, run: ${dim(`npx cloudlake studio ${relative(process.cwd(), folder) || '.'} --deploy`)}`)
+  lake.studio = {name, url}
+  return {url, problem}
 }
 
 /**
@@ -292,4 +325,9 @@ function sanity(folder) {
   }
 }
 
-const mentions = (folder, text) => readdirSync(folder, {recursive: true}).some((name) => /\.(?:js|html)$/.test(name) && statSync(join(folder, name)).isFile() && readFileSync(join(folder, name), 'utf8').includes(text))
+/** Whether a built Studio uses this Cloudlake. The build lists all its settings, also those that the code never reads. */
+export const connected = (folder, host) => readdirSync(folder, {recursive: true}).some((name) => {
+  if (!/\.(?:js|html)$/.test(name) || !statSync(join(folder, name)).isFile()) return false
+  const code = readFileSync(join(folder, name), 'utf8').replace(/SANITY_STUDIO_CLOUDLAKE_URL["'`]?\s*:\s*["'`]https?:[^"'`]*["'`]/g, '')
+  return code.includes(host) || code.includes('SANITY_STUDIO_CLOUDLAKE_URL')
+})

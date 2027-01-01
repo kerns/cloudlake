@@ -10,6 +10,7 @@
 | Add somebody, or give them a new password | `npx cloudlake people add anna@example.com` |
 | See requests as they happen | `npx cloudlake log --follow` |
 | Use a domain of your own | `npx cloudlake domain cms.example.com` |
+| Publish your Studio, so that editors can use it in any browser | `npx cloudlake deploy` |
 | Add a demo website, with a Studio that previews it | `npx cloudlake demo` |
 | Save a dataset in a file | `npx cloudlake export` |
 
@@ -25,7 +26,7 @@ The **project ID** is made from the name at setup. To choose your own, answer **
 
 Most people create one Cloudlake per project and add datasets such as production and development, under **Datasets** in the dashboard.
 You can also run several websites from one Cloudlake, with a dataset for each. People, roles and API tokens then apply to all of them,
-and `studio --deploy` puts one Studio online per Cloudlake; you can host others yourself.
+and `npx cloudlake deploy` puts one Studio online per Cloudlake; you can host others yourself.
 
 ## Where the content is kept
 
@@ -299,5 +300,5 @@ the server only; connect a Studio as described in [connecting.md](connecting.md)
 ## Remove it
 
 Export first. `npx cloudlake remove -c <id>` shows what it will delete and asks you to type the project ID. It deletes the Worker, its D1
-database, its R2 bucket with every file, the Studio that `cloudlake studio --deploy` put online, and the demo website. Pictures and files that were deleted in the Studio stay in R2 until then, because old
+database, its R2 bucket with every file, the Studio that `cloudlake deploy` put online, and the demo website. Pictures and files that were deleted in the Studio stay in R2 until then, because old
 versions of documents still use them.

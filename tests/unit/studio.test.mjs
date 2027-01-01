@@ -4,7 +4,7 @@ import {join} from 'node:path'
 import {afterEach, expect, it, vi} from 'vitest'
 import {state} from '../../packages/cli/src/ai.mjs'
 import {connect} from '../../packages/server/connect/cloudlake.mjs'
-import {complete, make, previewed, run, withPlugins} from '../../packages/cli/src/studio.mjs'
+import {complete, connected, make, previewed, run, withPlugins} from '../../packages/cli/src/studio.mjs'
 import {installPackages} from '../../packages/server/install.mjs'
 import {deployStudio} from '../../packages/cli/src/deploy.mjs'
 
@@ -188,4 +188,20 @@ it('waits for the script of a new Studio, not only for its page', async () => {
   expect(await complete('https://studio.example', {wait: 0, get})).toBe(true)
   expect(asked).toBe(9)
   expect(await complete('https://studio.example', {wait: 0, tries: 6, get: async () => new Response('', {status: 404})})).toBe(false)
+})
+
+it('sees whether a built Studio uses the Cloudlake, or only lists its address among the settings', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'studio-test-'))
+  const settings = '({PROD:!0,SANITY_STUDIO_CLOUDLAKE_URL:`https://cms.example.com`,SSR:!1})'
+  const uses = (code) => {
+    writeFileSync(join(folder, 'studio.js'), settings + code)
+    return connected(folder, 'cms.example.com')
+  }
+  try {
+    expect(uses('connect({url:`https://cms.example.com`})')).toBe(true)
+    expect(uses('const {SANITY_STUDIO_CLOUDLAKE_URL:e}=env;connect({url:e})')).toBe(true)
+    expect(uses('connect({url:{}.NEXT_PUBLIC_CLOUDLAKE_URL})')).toBe(false)
+  } finally {
+    rmSync(folder, {recursive: true, force: true})
+  }
 })

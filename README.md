@@ -27,14 +27,22 @@ You can't change the project ID or the region later, so check those two before y
 
 If you want to look around first, choose **A demo website and a Studio**. For a Cloudlake you already have, run `npx cloudlake demo`.
 
-The demo is a small site about measuring lakes, with 25 documents and a Studio to edit them. It goes online right away, and you get one folder with the code of both. Start them on your computer:
+The demo is a small site about measuring lakes, with 25 documents and a Studio to edit them. Both go online right away, so you can edit from any browser. You also get one folder with their code. Start them on your computer:
 
 ```sh
 cd acme-website
 npm run dev
 ```
 
-Open **Preview** in the Studio, click a headline, and type. The page changes as you go.
+Open **Preview** in the Studio, click a headline, and type. The page changes as you go. To publish your own changes to the code, run `npm run deploy`.
+
+### Publish your own Studio
+
+```sh
+npx cloudlake deploy
+```
+
+This puts the Studio in the current folder online in your Cloudflare account, like `sanity deploy` does at Sanity. A Studio can also be [part of a Next.js website](docs/connecting.md#where-the-studio-lives).
 
 ### Connect your own project
 

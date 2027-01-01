@@ -59,10 +59,10 @@ export async function lakes(accounts) {
   return found.flat().filter(Boolean).sort((a, b) => a.name.localeCompare(b.name))
 }
 
-/** The address in this folder's settings, which `cloudlake connect` put there. */
-function addressHere() {
+/** The address in the settings of a folder, which `cloudlake connect` put there. */
+export function addressIn(folder = process.cwd()) {
   for (const file of ['.env.local', '.env']) {
-    const path = join(process.cwd(), file)
+    const path = join(folder, file)
     const found = existsSync(path) && /^\s*(?:export\s+)?\w*CLOUDLAKE_URL\s*=\s*["']?(https:\/\/[^\s"']+)/m.exec(readFileSync(path, 'utf8'))?.[1]
     if (found) return found.replace(/\/$/, '')
   }
@@ -83,7 +83,7 @@ async function choice(wanted) {
     if (found.length === 1) return found[0]
     throw new Refused(found.length ? `Several accounts have a Cloudlake "${wanted}". Use its address instead:\n${names}` : `There is no Cloudlake "${wanted}". Your Cloudlakes are:\n${names}`, {code: 2})
   }
-  const here = addressHere()
+  const here = addressIn()
   const near = here && all.find(is(here))
   if (near) return near
   if (here) throw new Refused(`This folder is connected to ${here}, but your Cloudflare login has no access to it. Choose another one with -c <id>:\n${names}`, {code: 2, missing: '-c'})
@@ -241,8 +241,15 @@ export function connection() {
 
 /** One call to the Cloudlake's API: its JSON. */
 export async function call(path, method = 'GET', body) {
-  const {at, key} = await connection()
-  const answer = await patient(at + path, {method, headers: {authorization: `Bearer ${key}`, ...(body !== undefined && {'content-type': 'application/json'})}, ...(body !== undefined && {body: JSON.stringify(body)})})
+  const to = await connection()
+  const {at} = to
+  const ask = () => patient(at + path, {method, headers: {authorization: `Bearer ${to.key}`, ...(body !== undefined && {'content-type': 'application/json'})}, ...(body !== undefined && {body: JSON.stringify(body)})})
+  let answer = await ask()
+  // Somebody who chooses a password meanwhile signs everything else out, this command too.
+  if (answer.status === 401 && to.lake && !process.env.CLOUDLAKE_TOKEN) {
+    to.key = await key(to.lake)
+    answer = await ask()
+  }
   const json = await answer.json().catch(() => ({}))
   if (!answer.ok) throw new Refused(json.message ?? json.error?.description ?? `${at} returned status ${answer.status}`, {status: answer.status})
   return json

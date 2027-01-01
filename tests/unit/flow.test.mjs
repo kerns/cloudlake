@@ -151,7 +151,7 @@ it('makes a project that npm accepts, whatever it is called', () => {
   const at = join(folder, 'Ånna & Co')
   makeProject(at, {title: "Anna's $& Lake", name: 'annas-lake-cloudlake'})
   const made = JSON.parse(readFileSync(join(at, 'package.json'), 'utf8'))
-  expect(made).toMatchObject({name: 'nna-co', private: true, workspaces: ['website', 'studio'], scripts: {dev: 'node dev.mjs', 'deploy:studio': 'npx cloudlake studio ./studio --deploy -c annas-lake-cloudlake'}})
+  expect(made).toMatchObject({name: 'nna-co', private: true, workspaces: ['website', 'studio'], scripts: {dev: 'node dev.mjs', 'deploy:studio': 'npx cloudlake deploy ./studio -c annas-lake-cloudlake'}})
   expect(readFileSync(join(at, 'README.md'), 'utf8')).toMatch(/^# Anna's \$& Lake\n/)
   // The website keeps a key in .dev.vars, and .env.local may have others.
   expect(readFileSync(join(at, '.gitignore'), 'utf8').split('\n')).toEqual(expect.arrayContaining(['node_modules', '.dev.vars*']))

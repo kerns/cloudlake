@@ -266,3 +266,7 @@ Newest last. Each entry says what was chosen and why.
     Esc for "stop" and ends the program at once. At the end, a menu opens the dashboard for a password, opens the website, or starts both programs.
     The demo is one folder, an npm workspace with `website` and `studio` and one `npm run dev`, which prints three addresses in place of what Wrangler and Sanity say. The website takes the next free port, so its CORS origin is
     `http://localhost:*` without credentials. The Studio keeps port 3333, because signing in needs an exact origin with credentials.
+94. **`cloudlake deploy` publishes a Studio, and the demo's Studio is online from the start.** People know `sanity deploy` and expect an editor they can open anywhere. `studio --deploy` still works. A Studio of its own stays the default:
+    it fits every website, can be updated without publishing the site, and is what Sanity recommends. One inside a Next.js website works too, and the documents compare the two. Setup does not ask, because it only matters to somebody who connects a website of their own.
+    A published Studio does not update itself: `autoUpdates` is off, so a new version of Studio arrives when its owner has tried it. Its Worker gives out the start page for every address itself. Cloudflare's own way for single-page apps first
+    redirects `/structure/post;abc` to an address with `%3B`, and Studio then shows an empty page.

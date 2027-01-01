@@ -6,7 +6,7 @@ import {join} from 'node:path'
 import {wrangler} from './cloudflare.mjs'
 import {call, connection} from './lakes.mjs'
 import {checkout} from './places.mjs'
-import {Refused, answer, aside, ask, bold, choose, dim, done, during, interactive, mode, note, pause, say, secret, sure, table} from './ui.mjs'
+import {Refused, answer, aside, ask, bold, choose, dim, during, interactive, mode, pause, say, secret, sure, table} from './ui.mjs'
 
 const PROVIDERS = {
   anthropic: {

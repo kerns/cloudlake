@@ -55,13 +55,23 @@ export const STUDIO_OF = 'CLOUDLAKE_STUDIO_OF'
 /** The same for the demo website. */
 export const WEBSITE_OF = 'CLOUDLAKE_WEBSITE_OF'
 
+// Everything that is no file is a page of the Studio. Cloudflare can do that by itself, but then it first
+// writes the ; and = of an address such as /structure/post;abc in another way, and Studio shows nothing.
+const PAGES = `export default {
+  fetch(request, env) {
+    const page = request.headers.get('sec-fetch-mode') === 'navigate' || request.headers.get('accept')?.includes('text/html')
+    return page ? env.ASSETS.fetch(new Request(new URL('/', request.url), request)) : new Response('Not found', {status: 404})
+  },
+}
+`
+
 /** A built Studio, as a Worker of its own that has nothing to do but give out files. */
 export async function deployStudio({name, of, account}, directory) {
   const dir = mkdtempSync(join(tmpdir(), 'cloudlake-'))
   try {
     const file = join(dir, 'wrangler.json')
-    writeFileSync(join(dir, 'index.js'), 'export default {fetch: () => new Response("Not found", {status: 404})}')
-    writeFileSync(file, JSON.stringify({name, main: 'index.js', compatibility_date: '2026-12-01', workers_dev: true, vars: {[STUDIO_OF]: of}, assets: {directory, not_found_handling: 'single-page-application'}}))
+    writeFileSync(join(dir, 'index.js'), PAGES)
+    writeFileSync(file, JSON.stringify({name, main: 'index.js', compatibility_date: '2026-12-01', workers_dev: true, vars: {[STUDIO_OF]: of}, assets: {directory, binding: 'ASSETS'}}))
     await wrangler(['deploy', '-c', file], {account: account.id, cwd: dir})
   } finally {
     rmSync(dir, {recursive: true, force: true})

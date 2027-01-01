@@ -16,7 +16,7 @@ import {readProject} from './move/project.mjs'
 import {inCheckout} from './places.mjs'
 import {placeOf, shown} from './project.mjs'
 import {REGIONS, placed} from './regions.mjs'
-import {make} from './studio.mjs'
+import {make, publish} from './studio.mjs'
 import {Refused, answer, ask, bold, browse, choose, closing, dim, during, interactive, mode, note, opening, pause, say, show, sure, waiting} from './ui.mjs'
 
 export const options = {
@@ -275,15 +275,19 @@ export async function run({values: given}) {
     note(`${error.message}\nYour Cloudlake is ready. To try ${what} again, run: ${failed.retry}`)
   }
   if (studio) Object.assign(process.env, {CLOUDLAKE: name, CLOUDLAKE_ACCOUNT: account.id})
-  if (demo) folder = (site = await addDemo(lake, {title, path}).catch(later('the demo website', 'demo')))?.folder
+  if (demo) {
+    site = await addDemo(lake, {title, path}).catch(later('the demo website', 'demo'))
+    folder = site?.folder
+    failed ??= site?.failed
+  }
   else if (studio) folder = await make({name, title, url: lake.url, account}, {all: true}, placeOf(path ?? `${name}-studio`)).then((it) => it.folder, later('the Studio', 'studio --new'))
 
   // 5. What comes next. Choosing a password signs everybody else out, this command
   // too, so nothing that needs its key may still be going on.
   const dashboard = `${lake.url}/admin`
   const steps = nextSteps(name, here, folder, site, failed)
-  if (mode.json) return answer({name, title, project: name, url: lake.url, workersUrl, dashboard, account: account.name, region: region || 'auto', ...(site && {website: site.url}), ...(folder && {folder}), ...(failed && {failed}), next: steps.map(([command]) => command)})
-  const facts = [...(site ? [['Website', site.url]] : []), ['Dashboard', dashboard], ...(folder ? [['Folder', shown(folder)]] : [])]
+  if (mode.json) return answer({name, title, project: name, url: lake.url, workersUrl, dashboard, account: account.name, region: region || 'auto', ...(site && {website: site.url}), ...(lake.studio && {studio: lake.studio.url}), ...(folder && {folder}), ...(failed && {failed}), next: steps.map(([command]) => command)})
+  const facts = [...(site ? [['Website', site.url]] : []), ...(lake.studio ? [['Studio', lake.studio.url]] : []), ['Dashboard', dashboard], ...(folder ? [['Folder', shown(folder)]] : [])]
   const password = [`npx cloudlake open -c ${name}`, 'Open the dashboard and choose your password']
   const listed = (all) => `${bold('Next')}\n${all.map(([command, why]) => `   ${command}\n   ${dim(why)}`).join('\n')}`
   if (!interactive() || mode.yes || given['no-open']) return say(`\n${bold(`${title} is ready`)}\n\n${facts.map(([what, where]) => `   ${what.padEnd(10)} ${where}`).join('\n')}\n\n${listed([password, ...steps])}`)
@@ -300,6 +304,20 @@ export async function run({values: given}) {
       },
     },
     site && {key: 'site', label: 'Open the website', hint: site.url, does: async () => void ((await browse(site.url)) || say(site.url))},
+    lake.studio && {key: 'studio', label: 'Open the Studio', hint: `edit from any browser: ${lake.studio.url}`, does: async () => void ((await browse(lake.studio.url)) || say(lake.studio.url))},
+    folder && !lake.studio && !failed && {
+      key: 'publish', label: 'Put the Studio online', hint: 'to edit from any browser',
+      async does() {
+        try {
+          const {url, problem} = await publish(lake, folder)
+          if (problem) note(problem)
+          await browse(url)
+        } catch (error) {
+          if (!(error instanceof Refused) || error.code === 130) throw error
+          note(`${error.message}\nTo try again, run: npx cloudlake deploy ${shown(folder)} -c ${name}`)
+        }
+      },
+    },
     folder && {key: 'dev', label: 'Start working on it', hint: site ? 'starts the website and the Studio on this computer' : 'starts the Studio on this computer', does: () => 'end'},
   ]).catch((error) => { if (error.code !== 130) throw error })
   if (ended !== 'end') return closing(listed(chosen ? steps : [password, ...steps]))
@@ -315,6 +333,8 @@ function nextSteps(name, here, folder, site, failed) {
   return [
     ...(failed ? [[failed.retry, 'Finish what did not work']] : []),
     ...(folder ? [[`${way === '.' ? '' : `cd ${way} && `}npm run dev`, site ? 'Start the website and the Studio on this computer' : 'Start the Studio on this computer']] : []),
+    ...(site ? [[`${way === '.' ? '' : `cd ${way} && `}npm run deploy`, 'Publish both again after you change their code']]
+      : folder ? [[`npx cloudlake deploy ${way} ${at}`, 'Publish the Studio, now or after you change its code']] : []),
     ...(here.project ? [[`npx cloudlake import ${at} --site .`, `Copy the content of Sanity project ${here.project}, which this folder uses`]] : []),
     ...(here.packages && here.uses ? [[`npx cloudlake connect ${at}`, 'Get a prompt that tells your coding agent how to connect this website']]
       : folder ? [] : [[`npx cloudlake connect ${at} <folder>`, 'Get a prompt that tells your coding agent how to connect a website or Studio']]),

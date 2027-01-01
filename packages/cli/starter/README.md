@@ -3,9 +3,11 @@
 This is a Sanity Studio connected to a Cloudlake. The document types are in `schema/`, and the address of the Cloudlake is in `.env`.
 
 ```sh
-npm run dev                        # starts the Studio at http://localhost:3333
-npx cloudlake studio . --deploy    # publishes it to your Cloudflare account
+npm run dev             # starts the Studio at http://localhost:3333
+npx cloudlake deploy    # publishes it to your Cloudflare account
 ```
+
+After `deploy`, editors can use the Studio in any browser. It stays as you published it until you deploy again. To get a new version of Studio, update the packages here, try it with `npm run dev`, then deploy.
 
 You can also run `npm run build` and host the files in `dist/` anywhere else.
 
@@ -37,4 +39,4 @@ Your schema stays the same.
 
 ## License
 
-The files in this folder are [MIT-licensed](LICENSE). The packages it installs have their own licenses. If you share a built Studio, include `cloudlake-notices.txt`, which `npx cloudlake studio . --deploy` adds to the build.
+The files in this folder are [MIT-licensed](LICENSE). The packages it installs have their own licenses. If you share a built Studio, include `cloudlake-notices.txt`, which `npx cloudlake deploy` adds to the build.

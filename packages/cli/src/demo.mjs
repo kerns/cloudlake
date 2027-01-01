@@ -13,8 +13,8 @@ import {call, connection, nameOf, pick, subdomainOf} from './lakes.mjs'
 import {allow} from './manage.mjs'
 import {examples} from './places.mjs'
 import {freeName, makeProject, placeOf, shown} from './project.mjs'
-import {make, turnOn} from './studio.mjs'
-import {Refused, answer, bold, browse, dim, done, during, interactive, mode, note, sure} from './ui.mjs'
+import {make, publish, turnOn} from './studio.mjs'
+import {Refused, answer, bold, browse, done, during, interactive, mode, note, sure} from './ui.mjs'
 
 const DATASET = 'production'
 /** Where it runs on somebody's own computer: on the first port that is free. */
@@ -28,8 +28,9 @@ live preview, images and CORS, or as the start of your own website.
   npx cloudlake demo -c <id>
 
 It creates a folder on this computer with the website and the Studio. It adds sample content to
-the dataset "${DATASET}": 10 notes, 6 lakes and 3 pages, with images. It publishes the website to
-your Cloudflare account as <id>-website and adds its address to the CORS origins.
+the dataset "${DATASET}": 10 notes, 6 lakes and 3 pages, with images. It publishes the website and
+the Studio to your Cloudflare account, as <id>-website and <id>-studio, and adds their addresses
+to the CORS origins.
 
   --no-open  Do not open the browser.
 
@@ -131,7 +132,20 @@ export async function add(lake, {title = lake.name, path = lake.name.replace(/-c
     }
     return (await answers(url)) ? 'Published the website' : `Published the website. ${url} works in a few minutes`
   })
-  return {url, folder}
+  // The website is there, whatever happens to the Studio.
+  let studio, failed
+  try {
+    await during('Publishing the Studio', async () => {
+      const made = await publish(lake, join(folder, 'studio'))
+      studio = made.url
+      return `Published the Studio${made.problem ? `\n${made.problem}` : ''}`
+    })
+  } catch (error) {
+    if (!(error instanceof Refused) || error.code === 130) throw error
+    failed = {error: error.message, retry: `npx cloudlake deploy ${shown(join(folder, 'studio'))} -c ${lake.name}`}
+    note(`${error.message}\nThe website is ready, and the Studio works on this computer. To publish the Studio again, run: ${failed.retry}`)
+  }
+  return {url, folder, ...(studio && {studio}), ...(failed && {failed})}
 }
 
 export async function run({values: given}) {
@@ -144,7 +158,8 @@ export async function run({values: given}) {
   mode.stopped = undefined
   if (interactive() && !given['no-open']) await browse(made.url)
   answer({...made, dataset: DATASET}, `
-${bold('Website')}  ${made.url}
+${bold('Website')}  ${made.url}${made.studio ? `
+${bold('Studio')}   ${made.studio}` : ''}
 
 To work on it, run: cd ${relative(process.cwd(), made.folder) || '.'} && npm run dev`)
 }

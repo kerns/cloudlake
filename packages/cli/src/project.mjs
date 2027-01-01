@@ -29,6 +29,6 @@ export function makeProject(folder, {title, name}) {
   writeFileSync(join(folder, 'README.md'), readFileSync(join(from, 'README.md'), 'utf8').replace('TITLE', () => title))
   writeFileSync(join(folder, 'package.json'), `${JSON.stringify({
     name: basename(folder).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || name, private: true, type: 'module', workspaces: ['website', 'studio'],
-    scripts: {dev: 'node dev.mjs', deploy: 'npm run deploy --workspace website', 'deploy:studio': `npx cloudlake studio ./studio --deploy -c ${name}`},
+    scripts: {dev: 'node dev.mjs', deploy: 'npm run deploy:website && npm run deploy:studio', 'deploy:website': 'npm run deploy --workspace website', 'deploy:studio': `npx cloudlake deploy ./studio -c ${name}`},
   }, null, 2)}\n`)
 }

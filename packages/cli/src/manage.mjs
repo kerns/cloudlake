@@ -44,7 +44,7 @@ to its database at Cloudflare, without a password.
   async run({values: given}) {
     const lake = await pick()
     if (given.studio) {
-      if (!lake.studio) throw new Refused(`${lake.name} has no Studio at Cloudflare. To publish one, run: npx cloudlake studio <folder> --deploy`)
+      if (!lake.studio) throw new Refused(`${lake.name} has no Studio at Cloudflare. To publish one, run: npx cloudlake deploy <folder>`)
       return answer({url: lake.studio.url, opened: await browse(lake.studio.url)}, lake.studio.url)
     }
     const [title] = await titlesOf([lake])
@@ -76,7 +76,7 @@ export const status = {
       !up && `It does not respond. To upload it again, run: npx cloudlake update -c ${lake.name}`,
       compare(lake.version, VERSION) < 0 && `To update it, run: npx cloudlake update -c ${lake.name}`,
       failed > 0 && `To see the failed requests, run: npx cloudlake log -c ${lake.name} --failed`,
-      !lake.studio && `It has no Studio at Cloudflare. To publish the one on your computer, run: npx cloudlake studio <folder> --deploy -c ${lake.name}`,
+      !lake.studio && `It has no Studio at Cloudflare. To publish the one on your computer, run: npx cloudlake deploy <folder> -c ${lake.name}`,
       people?.length === 1 && `Only one person can sign in. To add someone, run: npx cloudlake people add -c ${lake.name}`,
     ].filter(Boolean)
     answer({...shown(lake), answers: up, address: own ? 'ready' : 'on its way', ms, people: people?.length, datasets: datasets?.map(({name, aclMode}) => ({name, aclMode})), lastDay: {requests, failed}, ai: ai?.provider ? {provider: ai.provider, model: ai.model} : null, next}, `${table([
@@ -167,7 +167,7 @@ creates the DNS record and the certificate. The workers.dev address keeps workin
     await introduce(lake.account)
     if (studio) {
       await allow(`https://${studio}`)
-      note(`The Studio is also at https://${studio}, but it still uses ${lake.url}. To change that, publish it again: npx cloudlake studio -c ${lake.name} <folder> --deploy`)
+      note(`The Studio is also at https://${studio}, but it still uses ${lake.url}. To change that, publish it again: npx cloudlake deploy <folder> -c ${lake.name}`)
     }
     say(`\nCode that uses the old address keeps working. To change the code, run: npx cloudlake connect -c ${lake.name}`)
     if (mode.json) answer({url, workersUrl: lake.workersUrl, studio: studio ? `https://${studio}` : null})

@@ -9,6 +9,63 @@ npx cloudlake connect ../my-site
 looks at the code, puts [cloudlake.mjs](../packages/server/connect/cloudlake.mjs) and the address in the folder, and gives you a prompt for your
 coding agent. What follows is the same by hand. One setting decides: with the address the code uses Cloudlake, without it Sanity.
 
+## Where the Studio lives
+
+A Studio is a web app. It can be a project of its own or a page of your website. Cloudlake works with both, and the content is the same.
+
+| | A Studio of its own | Inside the website, at `/studio` |
+| --- | --- | --- |
+| Works with | any website, or several | React frameworks such as Next.js |
+| To publish | the Studio and the website, each when it changes | both together, every time |
+| A new version of Studio | does not touch the website | rebuilds and publishes the website |
+| Tasks | work when it is built with the Sanity command line | do not work |
+| Good for | most projects, several sites, several teams | one small website with one developer |
+
+`npx cloudlake create` makes a Studio of its own, next to the website in one folder. This is also what
+[Sanity recommends](https://www.sanity.io/docs/studio/embedding-sanity-studio).
+
+### Publish it
+
+```sh
+npx cloudlake deploy
+```
+
+builds the Studio in this folder, or in `./studio`, and puts it online in your Cloudflare account at `<id>-studio.<account>.workers.dev`. This is the
+same as `sanity deploy` for a Studio at Sanity. Editors sign in there from any browser.
+
+The Studio online stays as you published it. Neither a new version of Studio nor an update of Cloudlake changes it. To move to a new version, update
+`sanity` and its plugins in the folder, try it with `npm run dev`, and deploy again. Content does not depend on the version. Before a new major version,
+check that [Cloudlake was tested with it](../STATUS.md).
+
+### Inside a Next.js website
+
+Use `NextStudio` as [next-sanity describes](https://www.sanity.io/docs/nextjs/embedding-sanity-studio-in-nextjs), and add Cloudlake to `sanity.config.ts`:
+
+```ts
+'use client'
+import {cloudlake} from '@kerns/cloudlake-studio-connect'
+import {defineConfig} from 'sanity'
+
+export default defineConfig({
+  basePath: '/studio',
+  projectId: 'abcd1234',
+  dataset: 'production',
+  ...cloudlake({url: process.env.NEXT_PUBLIC_CLOUDLAKE_URL || process.env.SANITY_STUDIO_CLOUDLAKE_URL}),
+  // …your plugins and schema
+})
+```
+
+Then allow people to sign in at the address of the website:
+
+```sh
+npx cloudlake connect --origin http://localhost:3000 --origin https://www.example.com
+```
+
+Tried with Next.js 16.5, next-sanity 13 and Studio 7.1. Inside a website, Studio also asks Sanity's servers for fonts and new versions. A Studio from
+`create` has headers that stop this.
+
+The same Studio can be online by itself too. Add a `sanity.cli.ts` with `deployment: {autoUpdates: false}`, and run `npx cloudlake deploy`. Its address then ends in `/studio`.
+
 ## Connect your own Studio
 
 New projects created with `npx cloudlake create` or `studio --new` install the
@@ -106,7 +163,7 @@ the project ID twice; see Tasks above. Comments are not affected.
 - To host independently, run `npm run build` in the starter and serve the
   output as a single-page app. Set the API address before building. Review
   the [licence checklist](licensing.md) and configure your host's headers.
-- Optional Cloudflare hosting uses `npx cloudlake studio ./my-studio --deploy`.
+- Optional Cloudflare hosting uses `npx cloudlake deploy ./my-studio`.
   This runs your installed Studio CLI and uploads the output to your own
   account. It adds notices and headers alongside the build and registers the
   hosting origins. It leaves the generated HTML and JavaScript untouched.
@@ -176,8 +233,8 @@ the same calls, but have not been tried.
 npx cloudlake demo -c <id>
 ```
 
-adds 25 sample documents to the dataset `production`, publishes a website at `<id>-website.<account>.workers.dev`, and creates a Studio for it. It takes about
-a minute and a half. You get one folder, which is yours to change. `npm run dev` in it starts both on your computer, and Preview then shows the website from there. It contains:
+adds 25 sample documents to the dataset `production`, and publishes a website at `<id>-website.<account>.workers.dev` with its Studio at `<id>-studio.<account>.workers.dev`. It takes about
+two minutes. You get one folder, which is yours to change. `npm run dev` in it starts both on your computer, and Preview then shows the website from there. It contains:
 
 - `website`, a copy of [examples/website](../examples/website): plain HTML made in a Worker, with `@sanity/client` and no framework. An editor builds its pages from sections;
 - `studio`, with the document types and the **Preview** tab.

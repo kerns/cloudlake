@@ -16,7 +16,7 @@ Once it's running, these are the commands you'll use most:
 | `npx cloudlake demo` | Adds a demo website with sample content |
 | `npx cloudlake connect <folder>` | Connects a website or Studio you already have |
 | `npx cloudlake import` | Copies content from Sanity or from an export file |
-| `npx cloudlake studio --deploy` | Publishes your Studio to your Cloudflare account |
+| `npx cloudlake deploy` | Publishes your Studio to your Cloudflare account, like `sanity deploy` |
 | `npx cloudlake update` | Updates the server to the version of this package |
 | `npx cloudlake remove` | Deletes a Cloudlake and everything in it |
 

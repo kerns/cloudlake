@@ -9,8 +9,9 @@ const COMMANDS = {
   create: [() => import('./create.mjs'), 'Create a Cloudlake in your Cloudflare account', 'Start'],
   import: [() => import('./import.mjs'), 'Copy content from Sanity or from a file', 'Start'],
   connect: [() => import('./connect.mjs'), 'Connect an existing website or Studio', 'Start'],
-  studio: [() => import('./studio.mjs'), 'Create a Sanity Studio, or publish it with --deploy', 'Start'],
+  studio: [() => import('./studio.mjs'), 'Create a Sanity Studio', 'Start'],
   demo: [() => import('./demo.mjs'), 'Add a demo website with sample content', 'Start'],
+  deploy: [() => import('./studio.mjs').then(({deploy}) => deploy), 'Publish your Studio to your Cloudflare account', 'Use'],
   list: [manage('list'), 'List your Cloudlakes', 'Use'],
   open: [manage('open'), 'Open the dashboard, signed in', 'Use'],
   status: [manage('status'), 'Show the state of a Cloudlake and what to do next', 'Use'],
@@ -28,7 +29,7 @@ const COMMANDS = {
 // What people try first, coming from other tools.
 const ALSO = {
   new: 'create', example: 'demo', sample: 'demo', website: 'demo', init: 'create', setup: 'create', ls: 'list', dashboard: 'open', login: 'open', logs: 'log', groq: 'query', explain: 'query', llm: 'ai', model: 'ai', tail: 'log', users: 'people', members: 'people', invite: 'people',
-  tokens: 'keys', token: 'keys', key: 'keys', hooks: 'webhooks', webhook: 'webhooks', hook: 'webhooks', upgrade: 'update', deploy: 'studio', domains: 'domain', backup: 'export', rm: 'remove', delete: 'remove', move: 'import', restore: 'import',
+  tokens: 'keys', token: 'keys', key: 'keys', hooks: 'webhooks', webhook: 'webhooks', hook: 'webhooks', upgrade: 'update', publish: 'deploy', domains: 'domain', backup: 'export', rm: 'remove', delete: 'remove', move: 'import', restore: 'import',
 }
 const GLOBAL = {
   cloudlake: {type: 'string', short: 'c'}, account: {type: 'string'}, json: {type: 'boolean'}, yes: {type: 'boolean', short: 'y'}, help: {type: 'boolean', short: 'h'}, version: {type: 'boolean', short: 'v'},
@@ -58,7 +59,7 @@ async function home() {
   const lake = await pick()
   process.env.CLOUDLAKE = lake.name
   process.env.CLOUDLAKE_ACCOUNT = lake.account.id
-  const name = await choose(`What do you want to do with ${bold(lake.name)}?`, ['open', 'status', 'connect', 'studio', 'import', 'update', 'create'].map((one) => [one, `cloudlake ${one}`, COMMANDS[one][1]]))
+  const name = await choose(`What do you want to do with ${bold(lake.name)}?`, ['open', 'status', 'deploy', 'connect', 'studio', 'import', 'update', 'create'].map((one) => [one, `cloudlake ${one}`, COMMANDS[one][1]]))
   return [name]
 }
 
