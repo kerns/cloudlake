@@ -7,10 +7,10 @@ import {join} from 'node:path'
 import {cloudflare, wrangler} from './cloudflare.mjs'
 import {recordOf} from './create.mjs'
 import {VERSION, compare, deploy} from './deploy.mjs'
-import {answers, attach, detach, studioHost, zones} from './domains.mjs'
+import {answers, attach, detach, inspect, studioHost, websiteHost, zones} from './domains.mjs'
 import {call, connection, enter, introduce, lakes, linkFor, pick, pings, query, titlesOf, usable} from './lakes.mjs'
 import {REGIONS, jurisdiction} from './regions.mjs'
-import {Refused, answer, ask, bold, browse, choose, dim, done, during, green, interactive, mode, note, red, say, sure, table, yellow} from './ui.mjs'
+import {Refused, answer, ask, bold, browse, choose, dim, done, during, green, interactive, mode, note, red, say, sure, table, waiting, yellow} from './ui.mjs'
 
 const shown = ({title, name, project, url, workersUrl, version, region, account, studio, website}) => ({...(title && {title}), name, project, url, workersUrl, dashboard: `${url}/admin`, studio: studio?.url ?? null, website: website?.url ?? null, version: version ?? null, region: region || 'auto', account: account.name})
 const some = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -142,7 +142,9 @@ creates the DNS record and the certificate. The workers.dev address keeps workin
   npx cloudlake domain                          List the addresses
   npx cloudlake domain remove cms.example.com   Remove this address
 
-  A Studio at Cloudflare gets its own address too, here cms-studio.example.com.
+  The Studio and the demo website at Cloudflare get an address too. With acme-cms.example.com,
+  they get acme-studio.example.com and acme.example.com. With cms.example.com, they get
+  cms-studio.example.com and cms-website.example.com.
   This command never replaces an address that is already in use.`,
   async run({positionals: [first, second]}) {
     const lake = await pick()
@@ -152,25 +154,36 @@ creates the DNS record and the certificate. The workers.dev address keeps workin
       if (!(await sure(`Remove ${second} from ${lake.name}? Websites that use this address stop getting content.`, {start: false}))) throw new Refused('Nothing was changed.')
       await detach(lake.account, lake.name, second)
       if (lake.studio) await detach(lake.account, lake.studio.name, studioHost(second))
+      if (lake.website) await detach(lake.account, lake.website.name, websiteHost(second))
       await introduce(lake.account)
       return answer({removed: second, url: lake.workersUrl}, `${green('✓')} Removed ${second}. ${lake.name} is at ${lake.domains.length > 1 ? `https://${lake.domains.find((one) => one !== second)}` : lake.workersUrl}`)
     }
     if (!hostname) return answer({url: lake.url, workersUrl: lake.workersUrl, domains: lake.domains}, [lake.url, ...lake.domains.slice(1).map((one) => `https://${one}`), ...(lake.url === lake.workersUrl ? [] : [lake.workersUrl])].join('\n'))
     const all = await zones(lake.account)
-    const [url, studio] = [`https://${hostname}`, lake.studio && studioHost(hostname)]
+    const [url, studio, website] = [`https://${hostname}`, lake.studio && studioHost(hostname), lake.website && websiteHost(hostname)]
+    // All of them are looked at before the first one is made.
+    const wanted = [[lake.name, hostname], ...(studio ? [[lake.studio.name, studio]] : []), ...(website ? [[lake.website.name, website]] : [])]
+    const found = await waiting('Checking that nobody uses the address', () => Promise.all(wanted.map(([worker, host]) => inspect(lake.account, worker, host, all))))
+    const taken = found.find((one) => one.taken)
+    if (taken) throw new Refused(`${taken.taken}\nCloudlake never replaces an address.`)
+    const shared = found.find((one) => one.shared)
+    if (shared && !(await sure(`${shared.shared} is a wildcard: every address there leads to another server. Nothing responds at ${wanted.map(([, host]) => host).join(', ')}. Use ${wanted.length > 1 ? 'them' : 'it'} for ${lake.name}?`))) throw new Refused('Nothing was changed.')
     await during(`Connecting ${hostname}`, async (step) => {
-      await attach(lake.account, lake.name, hostname, all)
-      if (studio) await attach(lake.account, lake.studio.name, studio, all)
+      for (const [worker, host] of wanted) await attach(lake.account, worker, host, all)
       step('Waiting for the certificate')
       return (await answers(`${url}/v1/ping`)) ? `${url} is ready` : `${url} is waiting for its certificate, which can take several minutes. ${lake.workersUrl} keeps working.`
     })
     await introduce(lake.account)
+    if (website) {
+      await allow(`https://${website}`, false)
+      note(`The website is also at https://${website}. Its Preview in the Studio still uses ${lake.website.url}`)
+    }
     if (studio) {
       await allow(`https://${studio}`)
       note(`The Studio is also at https://${studio}, but it still uses ${lake.url}. To change that, publish it again: npx cloudlake deploy <folder> -c ${lake.name}`)
     }
     say(`\nCode that uses the old address keeps working. To change the code, run: npx cloudlake connect -c ${lake.name}`)
-    if (mode.json) answer({url, workersUrl: lake.workersUrl, studio: studio ? `https://${studio}` : null})
+    if (mode.json) answer({url, workersUrl: lake.workersUrl, studio: studio ? `https://${studio}` : null, website: website ? `https://${website}` : null})
   },
 }
 

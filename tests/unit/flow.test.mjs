@@ -17,13 +17,14 @@ async function talk(answers, given = {}) {
   const asked = []
   const refused = []
   const boxes = []
+  const notes = []
   const left = [...answers]
   const next = (message, suggested) => {
     asked.push(message)
     if (!left.length) throw new Error(`Nobody answers: ${message}`)
     return left.shift() ?? suggested
   }
-  const result = await flow({wrong, domains: zones, workers: 'acme.workers.dev', person: 'Anna Holm', email: 'anna@example.com', ...given}, {
+  const result = await flow({wrong, domains: [], workers: 'acme.workers.dev', person: 'Anna Holm', email: 'anna@example.com', ...given}, {
     async ask(message, {start = '', check}) {
       for (;;) {
         const text = next(message, start)
@@ -40,9 +41,11 @@ async function talk(answers, given = {}) {
       return value
     },
     show: (title, rows) => boxes.push([title, Object.fromEntries(rows)]),
+    note: (text) => notes.push(text),
+    sure: async (message) => next(message, true),
   })
   expect(left).toEqual([])
-  return {result, asked, refused, boxes}
+  return {result, asked, refused, boxes, notes}
 }
 
 let folder
@@ -68,7 +71,7 @@ describe('the questions of create', () => {
     const {result, asked, boxes} = await talk(['Acme Website', undefined, undefined])
     expect(asked).toEqual(['What is your project called?', 'What do you want to start with?', 'Create it?'])
     expect(result).toEqual({title: 'Acme Website', start: 'demo', id: 'acme-website-cloudlake', host: '', region: '', email: 'anna@example.com', person: 'Anna Holm', folder: 'acme-website'})
-    expect(boxes).toEqual([['Acme Website', {Folder: './acme-website', Address: 'https://acme-website-cloudlake.acme.workers.dev', Admin: 'anna@example.com', Region: 'Automatic, close to you', 'Project ID': 'acme-website-cloudlake'}]])
+    expect(boxes).toEqual([['Acme Website', {Folder: './acme-website', Website: 'https://acme-website-cloudlake-website.acme.workers.dev', Studio: 'https://acme-website-cloudlake-studio.acme.workers.dev', Dashboard: 'https://acme-website-cloudlake.acme.workers.dev/admin', Admin: 'anna@example.com', Region: 'Automatic, close to you', 'Project ID': 'acme-website-cloudlake'}]])
   })
 
   it('have no default for the name', async () => {
@@ -94,17 +97,56 @@ describe('the questions of create', () => {
     expect(result).toMatchObject({title: 'Kiosk', id: 'my-lake'})
   })
 
-  it('suggest an address under a domain, take a pasted one, and refuse one that is somewhere else', async () => {
-    const {result, refused} = await talk(['Acme', undefined, false, 'host', 'example.com', undefined, false, 'host', 'example.org', 'cms.example.com', 'https://CMS.example.org/admin', true])
-    expect(result.host).toBe('cms.example.org')
-    expect(refused).toEqual(['Enter an address under example.org, such as cms.example.org'])
-    expect((await talk(['Acme', undefined, false, 'host', 'example.com', undefined, false, 'host', '', true])).result.host).toBe('')
-  })
-
-  it('do not suggest an address that another Cloudlake uses', async () => {
-    const {result, refused} = await talk(['Shoes', undefined, false, 'host', 'example.com', 'cms.example.com', undefined, true], {used: ['cms.example.com']})
-    expect(refused).toEqual(['Another Cloudlake uses this address'])
-    expect(result.host).toBe('shoes.example.com')
+  describe('about the address', () => {
+    const own = {domains: zones}
+    it('come only when the account has a domain that is ready', async () => {
+      expect((await talk(['Acme', undefined, undefined], {domains: [zones[1]]})).asked).not.toContain('Which address should it have?')
+      const {asked, result} = await talk(['Acme', undefined, undefined, undefined], own)
+      expect(asked).toEqual(['What is your project called?', 'What do you want to start with?', 'Which address should it have?', 'Create it?'])
+      expect(result.host).toBe('')
+    })
+    it('give the website, the Studio and the dashboard one each', async () => {
+      const looked = []
+      const {result, boxes} = await talk(['Acme', undefined, true, 'example.com', undefined, undefined], {...own, free: async (hosts, id) => { looked.push([hosts, id]); return hosts.map(() => ({})) }})
+      expect(result.host).toBe('acme-cms.example.com')
+      expect(boxes[0][1]).toMatchObject({Website: 'https://acme.example.com', Studio: 'https://acme-studio.example.com', Dashboard: 'https://acme-cms.example.com/admin'})
+      expect(looked).toEqual([[['acme-cms.example.com', 'acme-studio.example.com', 'acme.example.com'], 'acme-cloudlake']])
+    })
+    it('take a pasted one, and refuse the domain itself and one that is somewhere else', async () => {
+      const {result, refused} = await talk(['Acme', 'none', true, 'example.org', 'cms.example.com', 'example.org', 'https://CMS.example.org/admin', true], own)
+      expect(result.host).toBe('cms.example.org')
+      expect(refused).toEqual(['Enter an address under example.org, such as cms.example.org', 'example.org itself stays with your main website. Use a name in front of it'])
+      expect((await talk(['Acme', undefined, true, 'example.com', undefined, false, 'host', false, true], own)).result.host).toBe('')
+    })
+    it('do not suggest an address that another Cloudlake uses', async () => {
+      const {result, refused} = await talk(['Shoes', 'none', true, 'example.com', 'cms.example.com', undefined, true], {...own, used: ['cms.example.com']})
+      expect(refused).toEqual(['Another Cloudlake uses this address'])
+      expect(result.host).toBe('shoes-cms.example.com')
+    })
+    it('ask for another one when something is there', async () => {
+      const free = async (hosts) => hosts.map((host) => (host === 'shop.example.com' ? {taken: 'shop.example.com already has a DNS record.'} : {}))
+      const {result, notes} = await talk(['Shop', undefined, true, 'example.com', undefined, 'store.example.com', undefined], {...own, free})
+      expect(notes).toEqual([expect.stringContaining('shop.example.com already has a DNS record.')])
+      expect(result.host).toBe('store-cms.example.com')
+      // An address from an option is looked at as well.
+      expect((await talk([true, 'example.com', 'store.example.com', undefined], {...own, free, own: {title: 'Shop', start: 'demo', host: 'shop-cms.example.com'}})).result.host).toBe('store-cms.example.com')
+    })
+    it('look again when a website comes along', async () => {
+      const free = async (hosts) => hosts.map((host) => (host === 'shop.example.com' ? {taken: 'In use.'} : {}))
+      const {result, notes} = await talk(['Shop', 'none', true, 'example.com', 'shop-cms.example.com', false, 'start', 'demo', false, true], {...own, free})
+      expect(notes).toHaveLength(1)
+      expect(result).toMatchObject({start: 'demo', host: ''})
+    })
+    it('say so when a wildcard leads somewhere, and take no for an answer', async () => {
+      const {result, notes, asked} = await talk(['Shop', undefined, true, 'example.com', undefined, false, 'store.example.com', true, undefined], {...own, free: async (hosts) => hosts.map(() => ({shared: '*.example.com'}))})
+      expect(notes[0]).toContain('*.example.com is a wildcard')
+      expect(asked.filter((one) => one === 'Use them for this project?')).toHaveLength(2)
+      expect(result.host).toBe('store-cms.example.com')
+    })
+    it('suggest the own domain when the free address looks like it', async () => {
+      const all = [{id: 'z', name: 'acme.com', status: 'active'}]
+      expect((await talk(['Shop', undefined, undefined, undefined, undefined], {domains: all, workers: 'acme-com.workers.dev'})).result.host).toBe('shop-cms.acme.com')
+    })
   })
 
   it('come back to what cannot be as it is before they go on', async () => {
@@ -112,7 +154,7 @@ describe('the questions of create', () => {
     expect(asked).toEqual(['Project ID, for your code. You cannot change it later', 'Project ID, for your code. You cannot change it later', 'Create it?'])
     expect(refused).toEqual(['There is already a Worker "shop"'])
     expect(result.id).toBe('shoe')
-    expect((await talk(['cms.example.com', undefined], {own: {title: 'Acme', start: 'none', host: 'cms.new.example'}}).catch((error) => error)).message).toContain('has no')
+    expect((await talk(['cms.example.com', undefined], {domains: zones, own: {title: 'Acme', start: 'none', host: 'cms.new.example'}}).catch((error) => error)).message).toContain('has no')
     expect((await talk(['anna@example.com', undefined, undefined], {own: {title: 'Acme', start: 'none'}, email: ''})).result.email).toBe('anna@example.com')
   })
 
@@ -134,24 +176,22 @@ describe('the questions of create', () => {
   })
 })
 
-it('offers what to do next until nothing is left, or somebody is done', async () => {
+it('offers what to do next until somebody is done, and ticks what is', async () => {
   const did = []
-  const thing = (key, end) => ({key, label: key, does: async () => { did.push(key); return end }})
+  const thing = (key, result) => ({key, label: key, does: async () => { did.push(key); return result }})
   const seen = []
-  const run = (answers, things) => whatNow(things, {choose: async (_, options) => { seen.push(options.map(([key]) => key)); return answers.shift() }})
-  expect(await run(['site', 'dev'], [thing('password'), thing('site'), undefined, thing('dev', 'end')])).toBe('end')
-  expect(did).toEqual(['site', 'dev'])
-  expect(seen).toEqual([['password', 'site', 'dev', ''], ['password', 'dev', '']])
-  expect(await run([''], [thing('password')])).toBeUndefined()
-  expect(await run(['password'], [thing('password')])).toBeUndefined()
-  expect(did).toEqual(['site', 'dev', 'password'])
+  const run = (answers, things) => whatNow(things, {choose: async (_, options, {start}) => { seen.push([options.filter(([, label]) => label.includes('✓')).map(([key]) => key), start]); return answers.shift() }})
+  await run(['site', 'site', 'dev', 'password', ''], [thing('password'), thing('site'), undefined, thing('dev', false)])
+  expect(did).toEqual(['site', 'site', 'dev', 'password'])
+  // The next one that is not done is suggested. What did not work is not ticked.
+  expect(seen).toEqual([[[], 'password'], [['site'], 'password'], [['site'], 'password'], [['site'], 'password'], [['password', 'site'], 'dev']])
 })
 
 it('makes a project that npm accepts, whatever it is called', () => {
   const at = join(folder, 'Ånna & Co')
   makeProject(at, {title: "Anna's $& Lake", name: 'annas-lake-cloudlake'})
   const made = JSON.parse(readFileSync(join(at, 'package.json'), 'utf8'))
-  expect(made).toMatchObject({name: 'nna-co', private: true, workspaces: ['website', 'studio'], scripts: {dev: 'node dev.mjs', 'deploy:studio': 'npx cloudlake deploy ./studio -c annas-lake-cloudlake'}})
+  expect(made).toMatchObject({name: 'nna-co', private: true, workspaces: ['website', 'studio'], scripts: {dev: 'node dev.mjs', 'deploy:studio': 'npx cloudlake@latest deploy ./studio -c annas-lake-cloudlake'}})
   expect(readFileSync(join(at, 'README.md'), 'utf8')).toMatch(/^# Anna's \$& Lake\n/)
   // The website keeps a key in .dev.vars, and .env.local may have others.
   expect(readFileSync(join(at, '.gitignore'), 'utf8').split('\n')).toEqual(expect.arrayContaining(['node_modules', '.dev.vars*']))

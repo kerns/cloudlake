@@ -6,7 +6,7 @@ A demo website and the Sanity Studio to edit it. The content is in your Cloudlak
 npm run dev
 ```
 
-This starts both on this computer. Open the Studio at http://localhost:3333 and sign in with your admin account. Open **Preview**, click a headline, and type.
+This starts both on this computer and shows a menu to open them or to stop. Open the Studio at http://localhost:3333 and sign in with your admin account. Open **Preview**, click a headline, and type.
 
 | Folder | What it is |
 | --- | --- |

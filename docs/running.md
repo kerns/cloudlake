@@ -204,8 +204,31 @@ npx cloudlake domain cms.example.com
 ```
 
 The domain has to be in the same Cloudflare account. Cloudflare makes the DNS record and the certificate, usually within a minute or two;
-a domain that has just moved to Cloudflare can take a day. The Studio at Cloudflare gets `cms-studio.example.com`.
-The `workers.dev` address goes on working, and so does code that uses it. A name that has a DNS record already is refused, never replaced.
+a domain that has just moved to Cloudflare can take a day. The `workers.dev` address goes on working, and so does code that uses it.
+
+`create` asks for an address when the account has a domain. With the demo, the three stand next to each other:
+
+| | Address |
+| --- | --- |
+| Website | `acme.example.com` |
+| Dashboard and API | `acme-cms.example.com` |
+| Studio | `acme-studio.example.com` |
+
+If you choose `cms.example.com` for the server instead, the Studio gets `cms-studio.example.com` and a demo website `cms-website.example.com`.
+
+Cloudlake never takes an address from something else. It refuses:
+
+- the domain itself, such as `example.com`
+- a name that has a DNS record, also one for mail
+- a name that belongs to another Worker, or that a Worker route covers
+- a name where a website responds because of a wildcard record such as `*.example.com`
+
+If you made a DNS record for Cloudlake beforehand, delete it first. Cloudflare makes the right one. A domain you have just bought often comes with
+records for a parking page; a name without one, such as `acme.example.com`, works right away.
+
+With a wildcard record, a name can be in use without a record of its own. If nothing responds there, Cloudlake shows you the names and asks before it uses them.
+It cannot see everything: a service that isn't a website, or one that is turned off at the moment, looks like nothing. Say no when you are not sure.
+
 `npx cloudlake domain remove cms.example.com` takes it away again.
 
 ## Backup and restore

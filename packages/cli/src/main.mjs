@@ -1,7 +1,7 @@
 // Finds the command, reads its options, and says what went wrong in one way.
 import {parseArgs} from 'node:util'
-import {VERSION} from './version.mjs'
-import {Refused, bold, choose, dim, failing, interactive, mode} from './ui.mjs'
+import {VERSION, newer} from './version.mjs'
+import {Refused, bold, choose, dim, failing, interactive, mode, note} from './ui.mjs'
 
 // [load, line, group]. Loaded when needed: most of them bring packages along.
 const manage = (name) => () => import('./manage.mjs').then((all) => all[name])
@@ -92,7 +92,12 @@ async function command(args) {
   if (has('help')) return console.log(`${bold(`cloudlake ${name}`)}\n\n${it.help}\n\nOptions for every command:\n${['create', 'list'].includes(name) ? EVERYWHERE.slice(EVERYWHERE.indexOf('  --account')) : EVERYWHERE}`)
   const {values, positionals} = parseArgs({args: rest, options: {...GLOBAL, ...it.options}, allowPositionals: true})
   use(values)
+  // For `create` it has to be known before; otherwise it can wait until the work is done.
+  const update = interactive() ? newer() : undefined
+  const tell = (version) => version && note(`Cloudlake ${version} is out, and this is ${VERSION}. To use it, run: npx cloudlake@latest ${name}`)
+  if (name === 'create') tell(await update)
   await it.run({values, positionals})
+  if (name !== 'create') tell(await update)
 }
 
 function use({cloudlake, account}) {

@@ -270,3 +270,12 @@ Newest last. Each entry says what was chosen and why.
     it fits every website, can be updated without publishing the site, and is what Sanity recommends. One inside a Next.js website works too, and the documents compare the two. Setup does not ask, because it only matters to somebody who connects a website of their own.
     A published Studio does not update itself: `autoUpdates` is off, so a new version of Studio arrives when its owner has tried it. Its Worker gives out the start page for every address itself. Cloudflare's own way for single-page apps first
     redirects `/structure/post;abc` to an address with `%3B`, and Studio then shows an empty page.
+95. **Setup asks for the address when the account has a domain.** It was hidden behind "Change something first", and people took the `workers.dev` address in the box as settled. Without a domain nothing is asked. The website, the server
+    and the Studio get names next to each other, made from one answer. When the `workers.dev` name looks like one of the domains (`acme-com` beside `acme.com`), setup says that Chrome can warn of a fake site, and suggests the domain.
+    **An address is free only when nothing is there.** People have live websites on these domains. "No DNS record" is not enough: with `*.example.com`, a website can be live at a name that has no record, and a new record would take it
+    away. So the name is compared with a made-up one, at the domain's own nameservers, and both are visited. Only when both say 404 in the same words is it offered, and then somebody has to agree. Everything uncertain counts as taken.
+    The usual resolvers are not asked, because they remember "nothing there" and would not know the new address for a while.
+96. **Menus keep what is done, with a tick.** Changes 93, where an item disappeared once it was used and nobody could do it again. `npm run dev` has a menu too: after a list with arrow keys, people went on pressing them, and the terminal
+    printed `^[[B`. Started from the setup, "Stop" leads back to its menu. Ctrl+C ends everything. Without a terminal, or with `--verbose`, there is no menu.
+97. **The command says when a newer version is out.** `npx cloudlake` keeps the version it downloaded first and never looks again, so the documents say `npx cloudlake@latest create`. It asks npm's registry for the version number and sends
+    nothing else; `NO_UPDATE_NOTIFIER` or `CI` turns it off.

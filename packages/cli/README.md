@@ -3,7 +3,7 @@
 Set up and manage [Cloudlake](https://github.com/kerns/cloudlake), a self-hosted backend for Sanity Studio, on your own Cloudflare account.
 
 ```sh
-npx cloudlake create
+npx cloudlake@latest create
 ```
 
 You need Node.js 22.19 or later, and a Cloudflare account with R2 enabled and the Workers Paid plan. The command signs you in to Cloudflare, asks what your project is called and what you want to start with, and sets it up: a demo website and a Studio, only a Studio, or only the server.
@@ -21,6 +21,8 @@ Once it's running, these are the commands you'll use most:
 | `npx cloudlake remove` | Deletes a Cloudlake and everything in it |
 
 `npx cloudlake --help` lists the rest, and `--help` after a command explains its options.
+
+`npx` keeps the version it downloaded first. Add `@latest`, as in `npx cloudlake@latest update`, to get the newest one.
 
 In scripts, add `--yes` to skip confirmations and `--json` for output you can parse. Without a terminal, the command never waits for input. If an option is missing, the error names it.
 

@@ -8,7 +8,7 @@ import {createClient} from '@sanity/client'
 import {installPackages} from '@kerns/cloudlake-server/install'
 import {cloudflare, wrangler} from './cloudflare.mjs'
 import {WEBSITE_OF} from './deploy.mjs'
-import {answers} from './domains.mjs'
+import {answers, attach, inspect, websiteHost, zones} from './domains.mjs'
 import {call, connection, nameOf, pick, subdomainOf} from './lakes.mjs'
 import {allow} from './manage.mjs'
 import {examples} from './places.mjs'
@@ -30,7 +30,7 @@ live preview, images and CORS, or as the start of your own website.
 It creates a folder on this computer with the website and the Studio. It adds sample content to
 the dataset "${DATASET}": 10 notes, 6 lakes and 3 pages, with images. It publishes the website and
 the Studio to your Cloudflare account, as <id>-website and <id>-studio, and adds their addresses
-to the CORS origins.
+to the CORS origins. If the Cloudlake has an address under your own domain, they get one too.
 
   --no-open  Do not open the browser.
 
@@ -80,7 +80,18 @@ export async function add(lake, {title = lake.name, path = lake.name.replace(/-c
   if ((await cloudflare(`/accounts/${account.id}/workers/scripts`)).some(({id}) => id === name)) {
     throw new Refused(lake.website ? `${lake.name} already has a website at ${lake.website.url}. To publish changes, run "npm run deploy" in its folder.` : `${account.name} already has a Worker ${name} that Cloudlake did not create. Rename or delete it first.`)
   }
-  const url = `https://${name}.${await subdomainOf(account)}.workers.dev`
+  const workersUrl = `https://${name}.${await subdomainOf(account)}.workers.dev`
+  // Next to an address of their own, when that is free.
+  let host = lake.domains?.[0] && websiteHost(lake.domains[0])
+  const domains = host && (await zones(account))
+  if (host) {
+    const {taken} = await inspect(account, name, host, domains)
+    if (taken) {
+      note(`${taken}\nThe website will be at ${workersUrl}.`)
+      host = undefined
+    }
+  }
+  let url = host ? `https://${host}` : workersUrl
   const {at, key, project} = await connection()
 
   const datasets = await call('/v1/datasets')
@@ -114,7 +125,7 @@ export async function add(lake, {title = lake.name, path = lake.name.replace(/-c
   })
   await during('Publishing the website', async () => {
     // Its search asks the API from the browser. Nobody signs in there, so it gets no credentials.
-    await allow(url, false)
+    for (const one of new Set([url, workersUrl])) await allow(one, false)
     await allow(LOCAL, false)
     // For drafts in the Preview. The website keeps it as a secret; browsers never get it.
     const {id, key: token} = await call(`/v1/projects/${project}/tokens`, 'POST', {label: 'Demo website, preview', roleName: 'viewer'})
@@ -129,6 +140,15 @@ export async function add(lake, {title = lake.name, path = lake.name.replace(/-c
       throw error
     } finally {
       rmSync(dir, {recursive: true, force: true})
+    }
+    if (host) {
+      await attach(account, name, host, domains).catch((error) => {
+        if (!(error instanceof Refused)) throw error
+        // Somebody took it in this very minute. The Studio looks for the website there.
+        const settings = join(folder, 'studio/.env')
+        writeFileSync(settings, readFileSync(settings, 'utf8').replace(url, () => workersUrl))
+        url = workersUrl
+      })
     }
     return (await answers(url)) ? 'Published the website' : `Published the website. ${url} works in a few minutes`
   })

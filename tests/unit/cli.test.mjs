@@ -4,8 +4,9 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {afterAll, beforeEach, describe, expect, it, vi} from 'vitest'
 import {compare} from '../../packages/cli/src/deploy.mjs'
-import {attach, studioHost, zoneOf} from '../../packages/cli/src/domains.mjs'
+import {attach, covers, inspect, resembles, serverHost, studioHost, websiteHost, zoneOf} from '../../packages/cli/src/domains.mjs'
 import {distance} from '../../packages/cli/src/main.mjs'
+import {newer} from '../../packages/cli/src/version.mjs'
 import {others} from '../../packages/cli/src/lakes.mjs'
 import {setting} from '../../packages/cli/src/manage.mjs'
 import {previewed} from '../../packages/cli/src/studio.mjs'
@@ -101,20 +102,22 @@ describe('an address of your own', () => {
   let state
   beforeEach(() => {
     asked.length = 0
-    state = {domains: [], conflicting: []}
+    state = {domains: [], conflicting: [], routes: []}
     vi.stubEnv('CLOUDFLARE_API_TOKEN', 'none')
     vi.stubGlobal('fetch', async (url, {method, body}) => {
       asked.push({method, path: new URL(url).pathname, body: body && JSON.parse(body)})
-      const result = url.includes('changeset') ? {conflicting: state.conflicting} : method === 'PUT' ? {} : state.domains
+      const result = url.includes('changeset') ? {conflicting: state.conflicting} : method === 'PUT' ? {} : url.includes('/workers/routes') ? state.routes : state.domains
       return Response.json({success: true, result})
     })
   })
   afterAll(() => vi.unstubAllGlobals())
   const changed = () => asked.filter(({method}) => method === 'PUT')
 
+  const nobody = {records: async () => (changed().length ? ['A "192.0.2.9"'] : []), visit: async () => 'no address'}
+
   it('is added without replacing anything', async () => {
     state.domains = [{hostname: 'old.example.com', service: 'acme', zone_id: 'z1'}, {hostname: 'shop.example.com', service: 'shop', zone_id: 'z1'}]
-    await attach({id: 'a'}, 'acme', 'cms.example.com', zones)
+    await attach({id: 'a'}, 'acme', 'cms.example.com', zones, nobody)
     expect(changed().map(({body}) => body)).toEqual([{
       override_scope: true, override_existing_origin: false, override_existing_dns_record: false,
       origins: [{hostname: 'old.example.com', zone_id: 'z1'}, {hostname: 'cms.example.com', zone_id: 'z1'}],
@@ -122,14 +125,54 @@ describe('an address of your own', () => {
   })
   it('is refused when something is there already', async () => {
     state.domains = [{hostname: 'shop.example.com', service: 'shop', zone_id: 'z1'}]
-    await expect(attach({id: 'a'}, 'acme', 'shop.example.com', zones)).rejects.toThrow('belongs to the Worker shop')
+    await expect(attach({id: 'a'}, 'acme', 'shop.example.com', zones, nobody)).rejects.toThrow('belongs to the Worker shop')
     state.conflicting = [{hostname: 'www.example.com'}]
-    await expect(attach({id: 'a'}, 'acme', 'www.example.com', zones)).rejects.toThrow('already has a DNS record')
+    await expect(attach({id: 'a'}, 'acme', 'www.example.com', zones, nobody)).rejects.toThrow('already has a DNS record')
     expect(changed()).toEqual([])
+  })
+  describe('is taken', () => {
+    const at = (look, hostname = 'shop.example.com') => inspect({id: 'a'}, 'acme', hostname, zones, {...nobody, ...look})
+    const wildcard = async () => ['CNAME "sites.example.net"']
+    const missing = '404 Not here'
+    it('when it has a DNS record of its own, also one for mail', async () => {
+      expect(await at({})).toEqual({})
+      for (const one of ['A "192.0.2.1"', 'MX {"exchange":"mail.example.com"}', 'TXT ["v=spf1"]']) expect((await at({records: async (name) => (name === 'shop.example.com' ? [one] : [])})).taken).toContain('already has a DNS record')
+      expect((await at({records: async (name) => (name === 'shop.example.com' ? ['A "192.0.2.1"'] : await wildcard())})).taken).toContain('already has a DNS record')
+    })
+    it('when a wildcard leads to a website that is there', async () => {
+      const site = (answers) => ({records: wildcard, visit: async (scheme, name) => answers[name === 'shop.example.com' ? 'here' : 'elsewhere'][scheme]})
+      const gone = {https: missing, http: missing}
+      for (const here of [{https: '200 Shop', http: missing}, {https: '401 Sign in', http: '401 Sign in'}, {https: '404 Another page', http: missing}, {https: 'ETIMEDOUT', http: 'ETIMEDOUT'}]) {
+        expect((await at(site({here, elsewhere: gone}))).taken).toContain('may be in use')
+        // One that answers in the same way everywhere, such as an app with a customer at each name.
+        if (here.https !== '404 Another page') expect((await at(site({here, elsewhere: here}))).taken).toContain('may be in use')
+      }
+      expect(await at(site({here: gone, elsewhere: gone}))).toEqual({shared: '*.example.com'})
+      expect(await at(site({here: {https: '525 error', http: missing}, elsewhere: {https: '525 error', http: missing}}))).toEqual({shared: '*.example.com'})
+    })
+    it('when a route covers it, or nobody can tell', async () => {
+      state.routes = [{pattern: '*.example.com/*', script: 'proxy'}]
+      expect((await at({})).taken).toContain('route *.example.com/* already covers')
+      state.routes = []
+      expect((await at({records: async () => { throw new Error('no network') }})).taken).toContain('Could not check')
+    })
+    it('by the pattern of a route', () => {
+      expect([covers('*.example.com/*', 'shop.example.com'), covers('*example.com/*', 'example.com'), covers('https://shop.example.com/api/*', 'shop.example.com'), covers('example.com/*', 'shop.example.com'), covers('shopXexample.com/*', 'shop.example.com')]).toEqual([true, true, true, false, false])
+    })
   })
   it('is left alone when it is there', async () => {
     state.domains = [{hostname: 'cms.example.com', service: 'acme', zone_id: 'z1'}]
-    await attach({id: 'a'}, 'acme', 'cms.example.com', zones)
+    await attach({id: 'a'}, 'acme', 'cms.example.com', zones, nobody)
     expect(asked).toHaveLength(1)
   })
+})
+
+it('puts the addresses of one project next to each other', () => {
+  expect(['acme-cms.example.com', 'cms.example.com'].map((one) => [websiteHost(one), studioHost(one)])).toEqual([['acme.example.com', 'acme-studio.example.com'], ['cms-website.example.com', 'cms-studio.example.com']])
+  expect(websiteHost(serverHost('acme.example.com'))).toBe('acme.example.com')
+  expect([resembles('acme-com', [{name: 'acme.com'}]), resembles('acme', [{name: 'acme.com'}])]).toEqual(['acme.com', undefined])
+})
+
+it('does not look for a newer version when it runs from its source code', async () => {
+  expect(await newer(() => { throw new Error('asked') })).toBeUndefined()
 })

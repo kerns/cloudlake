@@ -1,6 +1,6 @@
 {
   "name": "@kerns/cloudlake-studio-ai",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "AI suggestions in the text fields of Sanity Studio, for Studios connected to a Cloudlake",
   "type": "module",
   "license": "MIT",

@@ -1,6 +1,6 @@
 # Status
 
-Read this first when resuming. Last changed 2026-12-31.
+Read this first when resuming. Last changed 2027-01-01.
 
 Public on GitHub since 31 December 2026. The packages are on npm, and no Cloudlake of the project's own is online.
 
@@ -10,7 +10,7 @@ Public on GitHub since 31 December 2026. The packages are on npm, and no Cloudla
 | --- | --- |
 | GROQ test suite, inside a Durable Object | 10,578 of 10,578 |
 | Random questions, with and without SQL narrowing | no difference in 20,000 per run |
-| Unit and API tests, local | 248 pass; 24 image tests need a deployed copy (DECISIONS 16) |
+| Unit and API tests, local | 260 pass; 24 image tests need a deployed copy (DECISIONS 16) |
 | Browser tests, local | 44 of 44 |
 | Unit, API and image tests against Cloudflare, 30 December | 203 pass, 14 skipped: they need a receiver on the same computer or a second address |
 | Browser tests against Cloudflare, 30 December | 31 pass, 1 skipped: it needs a second address for the Studio |
@@ -20,6 +20,9 @@ Public on GitHub since 31 December 2026. The packages are on npm, and no Cloudla
 | `create` in a terminal, with a Studio and AI, on Cloudflare, 31 December | under two minutes; stopped halfway with content in the EU, it went on |
 | `create --demo`, and `demo` on a Cloudlake that exists, stopped halfway and started again, on Cloudflare, 31 December | 1 min 39 s and 1 min; Preview in the published Studio, typing shown after 0.8 s, search through CORS; `remove` took all of it away |
 | `create` with Clack's questions, on Cloudflare, 1 January | demo with website and Studio online in about two minutes; only a Studio, stopped halfway and continued, and put online from the menu; only the server with `--json`; `demo` afterwards; `npm run dev` with its port taken |
+| The check whether an address is free, on domains with and without a wildcard record, 1 January | a website that is live only through the wildcard is refused, and so is a name with a record; a name where nothing responds is offered. |
+| `create` with the demo at a domain of its own, on Cloudflare, 1 January | 3 min 20 s; three addresses with certificates; typing shown in Preview after 0.5 s, a visitor's open page changed 0.3 s after publishing; the addresses taken away, added again and deleted |
+| The menus after setup and in `npm run dev`, on Cloudflare, 1 January | items stay with a tick; back to the setup when the port is taken; stopping frees both ports |
 | The Studio online with the published website, 1 January | typing shown in Preview after 0.4 s, a visitor's open page changed 0.3 s after publishing |
 | Studio inside Next.js 16.5 at `/studio`, and the same one with `cloudlake deploy`, 1 January | signing in, writing and publishing work |
 | The packed packages in an empty folder | install, bundle, `create` and `remove` |

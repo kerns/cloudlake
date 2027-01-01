@@ -7,13 +7,7 @@ import {wrangler} from './cloudflare.mjs'
 import {jurisdiction} from './regions.mjs'
 
 export {VERSION}
-
-/** -1, 0 or 1. A copy without a version is older than all that have one. */
-export function compare(a = '0.0.0', b = '0.0.0') {
-  const [x, y] = [a, b].map((one) => one.split(/[.-]/).slice(0, 3).map(Number))
-  const at = x.findIndex((n, i) => n !== y[i])
-  return at < 0 ? 0 : x[at] < y[at] ? -1 : 1
-}
+export {compare} from './version.mjs'
 
 function config({name, project, database, bucket, region, workersDev = true}) {
   const made = JSON.parse(readFileSync(join(server, 'wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, ''))

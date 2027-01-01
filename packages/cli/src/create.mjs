@@ -5,15 +5,15 @@
 import {spawn, spawnSync} from 'node:child_process'
 import {randomBytes} from 'node:crypto'
 import {existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs'
-import {dirname, relative} from 'node:path'
+import {dirname, join, relative} from 'node:path'
 import {CloudflareError, chooseAccount, cloudflare, explained, home, login, wrangler} from './cloudflare.mjs'
 import {add as addDemo} from './demo.mjs'
 import {deploy} from './deploy.mjs'
-import {answers, attach, zoneOf, zones} from './domains.mjs'
+import {answers, attach, inspect, studioHost, websiteHost, zoneOf, zones} from './domains.mjs'
 import {flow, idFrom, whatNow} from './flow.mjs'
 import {enter, giveBack, introduce, lakes, linkFor, patient, pings, subdomainOf} from './lakes.mjs'
 import {readProject} from './move/project.mjs'
-import {inCheckout} from './places.mjs'
+import {inCheckout, root} from './places.mjs'
 import {placeOf, shown} from './project.mjs'
 import {REGIONS, placed} from './regions.mjs'
 import {make, publish} from './studio.mjs'
@@ -39,6 +39,8 @@ websites, with a dataset for each. Every editor can then edit all of them.
   --region <region>   Where Cloudflare stores the content. You cannot change it later.
                       One of ${REGIONS.map(({code}) => code || 'auto').join(', ')}.
   --domain <address>  An address under a domain in the same Cloudflare account. The default is workers.dev.
+                      With acme-cms.example.com, the demo website gets acme.example.com and the Studio
+                      acme-studio.example.com. An address that is in use is never replaced.
   --email <address>   The email address of the first admin. The default is your Cloudflare login.
   --admin <name>      The name of the first admin.
   --subdomain <name>  The workers.dev name of your Cloudflare account, if it has none yet.
@@ -164,6 +166,7 @@ export async function run({values: given}) {
   const begun = interactive() && !mode.yes && !named ? unfinished(account).filter(({name}) => settled(name)) : []
   if (begun.length) made = await choose('Continue an unfinished setup?', [...begun.map((one) => [one, one.title ?? one.name, one.name]), [{}, 'Create a new Cloudlake']], {flag: '--name'})
 
+  const free = (hosts, id) => waiting('Checking that nobody uses the address', () => Promise.all(hosts.map((host) => inspect(account, `${id}${host === studioHost(hosts[0]) ? '-studio' : host === websiteHost(hosts[0]) ? '-website' : ''}`, host, domains))))
   let want
   const startOf = (from) => (from.demo ? 'demo' : from.studio === undefined ? undefined : from.studio ? 'studio' : 'none')
   if (made.name) {
@@ -177,7 +180,7 @@ export async function run({values: given}) {
       host: given.domain ?? (domains.some(({name, status}) => status === 'active' && before.hostname?.endsWith(`.${name}`)) ? before.hostname : undefined), start: given.demo ? 'demo' : startOf(before),
     }
     want = await flow({
-      wrong, domains, here, used: existing.flatMap((one) => one.domains), workers: `${subdomain}.workers.dev`, person: me, email: mine ?? '',
+      wrong, free, domains, here, used: existing.flatMap((one) => one.domains), workers: `${subdomain}.workers.dev`, person: me, email: mine ?? '',
       own: Object.fromEntries(Object.entries(own).filter(([, value]) => value !== undefined)),
     }).catch((error) => { throw error.code === 130 ? new Refused('Nothing was created.', {code: 130}) : error })
   } else want = {title: given.name, id: named, region: given.region, host: given.domain, person: given.admin, email: given.email, start: given.demo ? 'demo' : 'none'}
@@ -185,7 +188,12 @@ export async function run({values: given}) {
   const [demo, studio] = [start === 'demo', start !== 'none']
   if (wrong(name)) throw new Refused(`${wrong(name)}\nFor a new Cloudlake, use another --name or --id.`, {code: 2})
   if (!REGIONS.some(({code}) => code === region)) throw new Refused(`Unknown region "${region}". Use one of ${REGIONS.map(({code}) => code || 'auto').join(', ')}`, {code: 2})
-  if (hostname) zoneOf(hostname, domains)
+  if (hostname) {
+    zoneOf(hostname, domains)
+    // Before anything is made. The questions have looked already.
+    const taken = (await free([hostname, ...(studio ? [studioHost(hostname)] : []), ...(demo ? [websiteHost(hostname)] : [])], name)).find((one) => one.taken)
+    if (taken) throw new Refused(`${taken.taken}\nCloudlake never replaces an address. Choose another one with --domain, or leave it out.`, {code: 2})
+  }
   const email = want.email ?? mine ?? (await ask('Your email address for signing in', {flag: '--email', check: (text) => (EMAIL.test(text) ? undefined : 'Enter an email address')}))
   const person = want.person || me || email.split('@')[0]
   const workersUrl = `https://${name}.${subdomain}.workers.dev`
@@ -294,7 +302,7 @@ export async function run({values: given}) {
   show(`${title} is ready`, facts)
   let chosen = false
   // Esc is an answer here: everything is made.
-  const ended = await whatNow([
+  await whatNow([
     {
       key: 'password', label: 'Choose your password', hint: 'opens the dashboard. You need it to sign in to the Studio',
       async does() {
@@ -318,13 +326,18 @@ export async function run({values: given}) {
         }
       },
     },
-    folder && {key: 'dev', label: 'Start working on it', hint: site ? 'starts the website and the Studio on this computer' : 'starts the Studio on this computer', does: () => 'end'},
+    folder && {
+      key: 'dev', label: 'Start working on it', hint: site ? 'starts the website and the Studio on this computer' : 'starts the Studio on this computer',
+      async does() {
+        say(`To do this later, run: ${steps.find(([command]) => command.endsWith('npm run dev'))[0]}`)
+        await giveBack()
+        const code = await new Promise((resolve) => spawn(process.execPath, site ? [join(folder, 'dev.mjs')] : [join(root, 'project/dev.mjs'), folder], {cwd: folder, stdio: 'inherit', env: {...process.env, CLOUDLAKE_SETUP: '1'}}).on('exit', resolve))
+        if (code === 130) throw new Refused('', {code: 130})
+        return code === 0
+      },
+    },
   ]).catch((error) => { if (error.code !== 130) throw error })
-  if (ended !== 'end') return closing(listed(chosen ? steps : [password, ...steps]))
-  closing(`To do this again, run: ${steps[0][0]}`)
-  await giveBack()
-  // The same keys stop it that would stop it when somebody starts it themselves.
-  await new Promise((resolve) => spawn('npm', ['run', 'dev', '--silent'], {cwd: folder, stdio: 'inherit', shell: process.platform === 'win32'}).on('exit', resolve))
+  closing(listed(chosen ? steps : [password, ...steps]))
 }
 
 function nextSteps(name, here, folder, site, failed) {

@@ -14,14 +14,14 @@ Cloudlake is an independent project. It is not affiliated with or endorsed by Sa
 You need Node.js 22.19 or later, and a Cloudflare account with R2 enabled and the Workers Paid plan. The plan costs $5 a month, and [a small site stays close to that](docs/running.md#costs).
 
 ```sh
-npx cloudlake create
+npx cloudlake@latest create
 ```
 
-This signs you in to Cloudflare and asks two questions: what your project is called, and what you want to start with. Then it shows everything it's about to create:
+This signs you in to Cloudflare and asks what your project is called and what you want to start with. If you have a domain at Cloudflare, it also asks whether to use it. Then it shows everything it's about to create:
 
 ![Setup in a terminal](docs/images/setup.png)
 
-You can't change the project ID or the region later, so check those two before you say yes. Setup takes a minute or two. It creates a Worker, a D1 database, and an R2 bucket, and leaves everything else in your account alone. At the end, you choose your password.
+You can't change the project ID or the region later, so check those two before you say yes. Setup takes a minute or two. It creates a Worker, a D1 database, and an R2 bucket, and leaves everything else in your account alone. If an address is already in use, setup [refuses it](docs/running.md#an-address-of-your-own). At the end, you choose your password.
 
 ### Start with the demo
 

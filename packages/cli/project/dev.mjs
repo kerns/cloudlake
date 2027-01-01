@@ -4,7 +4,7 @@ import {spawn} from 'node:child_process'
 import {existsSync, readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
 import {connect} from 'node:net'
-import {dirname, join} from 'node:path'
+import {dirname, join, resolve} from 'node:path'
 import {styleText, stripVTControlCharacters} from 'node:util'
 
 // The website takes the next port that is free. The Studio keeps this one, because people sign in
@@ -13,12 +13,23 @@ const WEBSITE = 8787
 const STUDIO = 3333
 
 const verbose = process.argv.includes('--verbose')
+// The setup of Cloudlake also starts a Studio alone with this, and comes back to its own menu.
+const alone = process.argv.slice(2).find((one) => !one.startsWith('-'))
+const back = process.env.CLOUDLAKE_SETUP
+const places = {website: join(import.meta.dirname, 'website'), studio: alone ? resolve(alone) : join(import.meta.dirname, 'studio')}
 const running = []
 let stopping = false
+let menu
+const quiet = process.stdin.isTTY && process.stdout.isTTY && !verbose
+const wait = (data) => { if (String(data).includes('\x03')) stop(back ? 130 : 0) }
+/** Above the menu, which stays at the bottom. */
+const print = (text) => { menu?.clear(); console.log(text); menu?.draw() }
 
 const stop = (code = 0) => {
   if (stopping) return
   stopping = true
+  if (menu) menu.close()
+  else if (quiet) process.stdin.off('data', wait).setRawMode(false).pause()
   for (const child of running) child.kill()
   process.exitCode = code
 }
@@ -26,7 +37,7 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => stop())
 
 /** Starts a program of a package, and gives the address it says it is at. */
 function start(folder, name, args, address, env = {}) {
-  const at = join(import.meta.dirname, folder)
+  const at = places[folder]
   const manifest = createRequire(join(at, 'package.json')).resolve(`${name}/package.json`)
   const {bin} = JSON.parse(readFileSync(manifest, 'utf8'))
   const child = spawn(process.execPath, [join(dirname(manifest), typeof bin === 'string' ? bin : bin[name]), ...args], {cwd: at, env: {...process.env, ...env}, stdio: ['ignore', 'pipe', 'pipe']})
@@ -43,7 +54,7 @@ function start(folder, name, args, address, env = {}) {
         for (const line of text.split('\n')) {
           if (/✘|\berror\b/i.test(line)) problem = true
           else if (!line.trim()) problem = false
-          if (problem) console.error(`${styleText('red', folder)}  ${line}`)
+          if (problem) print(`${styleText('red', folder)}  ${line}`)
         }
       }
       const found = address.exec(said)?.[1]
@@ -53,7 +64,7 @@ function start(folder, name, args, address, env = {}) {
     child.stderr.on('data', hear)
     child.on('exit', (code) => {
       if (stopping) return
-      console.error(`\nThe ${folder} stopped${code ? `. This is the last it said:\n\n${said.trim().split('\n').slice(-25).join('\n')}` : '.'}`)
+      print(`\nThe ${folder} stopped${code ? `. This is the last it said:\n\n${said.trim().split('\n').slice(-25).join('\n')}` : '.'}`)
       stop(code || 1)
     })
   })
@@ -73,16 +84,74 @@ if (await used(STUDIO)) {
 let port = WEBSITE
 while (await used(port)) port++
 
-console.log(styleText('dim', '\n  Starting the website and the Studio…'))
-const website = await start('website', 'wrangler', ['dev', '--port', port, '--show-interactive-dev-session=false'], /Ready on (http:\/\/[^\s]+)/)
+// Keys do nothing yet, and should not end up on the screen either.
+if (quiet) process.stdin.setRawMode(true).on('data', wait).resume()
+
+console.log(styleText('dim', `\n  Starting ${alone ? 'the Studio' : 'the website and the Studio'}…`))
+const website = alone ? undefined : await start('website', 'wrangler', ['dev', '--port', port, '--show-interactive-dev-session=false'], /Ready on (http:\/\/[^\s]+)/)
 // The Preview in the Studio shows the website on this computer, so that changes in its code are there too.
-const studio = await start('studio', 'sanity', ['dev', '--port', STUDIO], /running at (http:\/\/[^\s]+)/, {SANITY_STUDIO_PREVIEW_URL: website})
+const studio = await start('studio', 'sanity', ['dev', '--port', STUDIO], /running at (http:\/\/[^\s]+)/, website && {SANITY_STUDIO_PREVIEW_URL: website})
 
-const dashboard = existsSync(join(import.meta.dirname, 'studio/.env')) && /^SANITY_STUDIO_CLOUDLAKE_URL=(.+)$/m.exec(readFileSync(join(import.meta.dirname, 'studio/.env'), 'utf8'))?.[1]
-console.log(`
-  Website    ${styleText('cyan', website)}
-  Studio     ${styleText('cyan', studio)}${dashboard ? `
-  Dashboard  ${styleText('cyan', `${dashboard}/admin`)}` : ''}
+const settings = join(places.studio, '.env')
+const server = existsSync(settings) && /^SANITY_STUDIO_CLOUDLAKE_URL=(.+)$/m.exec(readFileSync(settings, 'utf8'))?.[1]
+const all = [['website', website], ['Studio', studio], ['dashboard', server && `${server}/admin`]].filter(([, url]) => url)
+console.log(`\n${all.map(([name, url]) => `  ${(name[0].toUpperCase() + name.slice(1)).padEnd(9)}  ${styleText('cyan', url)}`).join('\n')}\n`)
 
-  ${styleText('dim', 'Press Ctrl+C to stop')}
-`)
+/** Opens the browser. False when nobody sits at this computer. */
+function browse(url) {
+  if (process.env.CLOUDLAKE_NO_BROWSER || process.env.SSH_CONNECTION) return Promise.resolve(false)
+  const [command, ...args] = process.platform === 'darwin' ? ['open', url] : process.platform === 'win32' ? ['cmd', '/c', 'start', '""', url] : ['xdg-open', url]
+  return new Promise((resolve) => spawn(command, args, {stdio: 'ignore'}).on('error', () => resolve(false)).on('exit', (code) => resolve(code === 0)))
+}
+
+/** What to do meanwhile, with the arrow keys and Enter. */
+function choices(items) {
+  const {stdin, stdout} = process
+  let at = 0
+  let lines = 0
+  const did = new Set()
+  const it = {
+    clear() {
+      if (lines) stdout.write(`\x1b[${lines}A\r\x1b[J`)
+      lines = 0
+    },
+    draw() {
+      const text = [`  ${styleText('bold', 'What next?')}  ${styleText('dim', '↑ ↓ and Enter')}`, ...items.map(([label], n) => `  ${n === at ? `${styleText('green', '●')} ${label}` : styleText('dim', `○ ${label}`)}${did.has(n) ? styleText('green', ' ✓') : ''}`)]
+      stdout.write(`\x1b[?25l${text.join('\n')}\n`)
+      lines = text.length
+    },
+    close() {
+      stdin.off('data', hear)
+      stdin.setRawMode(false)
+      stdin.pause()
+      it.clear()
+      stdout.write('\x1b[?25h')
+    },
+  }
+  const hear = async (data) => {
+    const key = String(data)
+    // The same as without a menu: Ctrl+C ends everything.
+    if (key === '\x03' || key === '\x04') return stop(back ? 130 : 0)
+    if (/^\x1b[[O][AD]$|^k$/.test(key)) at = (at + items.length - 1) % items.length
+    else if (/^\x1b[[O][BC]$|^j$/.test(key)) at = (at + 1) % items.length
+    else if (key === '\r' || key === '\n') {
+      const chosen = at
+      const [, url] = items[chosen]
+      if (!url) return stop()
+      did.add(chosen)
+      if (!(await browse(url)) && !stopping) print(`  ${styleText('cyan', url)}`)
+    } else return
+    if (stopping) return
+    it.clear()
+    it.draw()
+  }
+  stdin.off('data', wait).on('data', hear)
+  process.on('exit', () => stdout.write('\x1b[?25h'))
+  it.draw()
+  return it
+}
+if (!stopping) {
+  // Everything the two say would push a menu around.
+  if (quiet) menu = choices([...all.map(([name, url]) => [`Open the ${name}`, url]), [back ? 'Stop, and go back to the setup' : 'Stop']])
+  else console.log(`  ${styleText('dim', 'Press Ctrl+C to stop')}\n`)
+}

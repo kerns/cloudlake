@@ -92,10 +92,10 @@ export async function several(message, options, {flag, start = []} = {}) {
   must(flag)
   return kept(await clack.multiselect({message, options: options.map(option), initialValues: start, maxItems: ROWS, required: false}))
 }
-export async function sure(message, {flag = '--yes', start = true} = {}) {
+export async function sure(message, {flag = '--yes', start = true, yes = 'Yes', no = 'No'} = {}) {
   if (mode.yes) return true
   must(flag)
-  return kept(await clack.confirm({message, initialValue: start}))
+  return kept(await clack.confirm({message, initialValue: start, active: yes, inactive: no}))
 }
 
 // Clack has one of these too. It takes Esc for "stop", and then ends the program
