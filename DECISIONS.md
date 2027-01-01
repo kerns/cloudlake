@@ -242,7 +242,7 @@ Newest last. Each entry says what was chosen and why.
 82. **A purge leaves one line: that the document was deleted.** Without it the version of the dataset did not move, and visitors kept getting the old answer from the cache for up to an hour.
     Only the documents that a purging delete names lose their history, not the others in the same transaction.
 83. **A restore puts releases back last.** Nothing can be added to a scheduled release or changed in it, so `--replace` first stops the schedules that are there, and the file sets its own again.
-84. **Setup is one form on one screen, drawn by ourselves in Node.** The questions came one after another, so nobody could go back or change their mind. Now every answer but the name has a default, and all stay
+84. *(Replaced by 93.)* **Setup is one form on one screen, drawn by ourselves in Node.** The questions came one after another, so nobody could go back or change their mind. Now every answer but the name has a default, and all stay
     changeable until "Create": `form.mjs` knows fields and keys, `tui.mjs` colours and drawing, about 450 lines in place of `@clack/prompts`. Greys are mixed from the terminal's real background.
     Rejected: Go with Bubble Tea. Wrangler and Sanity's import and export exist only for Node, so it would mean two programs and a build for every platform. Without a terminal nothing changed: options, no questions.
 85. **People name a Cloudlake; the project ID follows from it.** The name is asked first and shown in the dashboard, at sign-in and in the Studio. There is no default, only an example: folders are often abbreviations, domains or worktrees, and people run setup from anywhere.
@@ -257,6 +257,12 @@ Newest last. Each entry says what was chosen and why.
 90. **The dashboard looks like ink and water.** Dark ink for text and the main button, one lake blue for links and what is chosen, a sign of five by five squares made from each project ID, an icon for each kind of thing, and one typeface,
     Inter, in several weights. The chart of requests is small and grey. Replaces the graphite look and JetBrains Mono. Details and what was rejected: `.design/ledger.md`.
 91. **`cloudlake demo` adds a website, its content and a Studio that previews it.** A new Studio alone cannot show Preview, because there is nothing to preview, and people want to see CORS and Preview work before they connect their own site.
-    It is optional, off in the form, and `remove` takes it away. The website has no framework: whoever has one brings it, and everybody can read plain JavaScript. It searches from the browser, so that the CORS origin has a purpose one can see.
+    It is optional, and `remove` takes it away. The website has no framework: whoever has one brings it, and everybody can read plain JavaScript. It searches from the browser, so that the CORS origin has a purpose one can see.
     The folder is a copy, so changes to it are never overwritten. Rejected: a template for each framework, which would be ours to keep up to date.
 92. **The demo's photographs are made with an AI model** and the package says so. No real person or place is in them. Its lakes and writers are made up.
+93. **Setup asks two questions with Clack, shows the rest, and ends with what to do next.** Replaces the form of 84. People who used it found too much hidden behind keys and lists, and did not know how to see the
+    website they had just made. Now there is a name, what to start with, and a box with everything that follows from them: "Yes", or "Change something first", which leads back to the same box. So nothing is asked
+    that has a good answer already, and every answer can still be changed. `@clack/prompts` draws it, as in the setup of Astro and others, and about 450 lines of our own are gone. The spinner is ours, in the same look: Clack's own takes
+    Esc for "stop" and ends the program at once. At the end, a menu opens the dashboard for a password, opens the website, or starts both programs.
+    The demo is one folder, an npm workspace with `website` and `studio` and one `npm run dev`, which prints three addresses in place of what Wrangler and Sanity say. The website takes the next free port, so its CORS origin is
+    `http://localhost:*` without credentials. The Studio keeps port 3333, because signing in needs an exact origin with credentials.

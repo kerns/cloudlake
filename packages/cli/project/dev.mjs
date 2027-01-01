@@ -7,8 +7,10 @@ import {connect} from 'node:net'
 import {dirname, join} from 'node:path'
 import {styleText, stripVTControlCharacters} from 'node:util'
 
-// To use another port, also add its address to the CORS origins in the dashboard.
-const PORTS = {website: 8787, studio: 3333}
+// The website takes the next port that is free. The Studio keeps this one, because people sign in
+// to it: to use another, also add its address to the CORS origins in the dashboard, with credentials.
+const WEBSITE = 8787
+const STUDIO = 3333
 
 const verbose = process.argv.includes('--verbose')
 const running = []
@@ -64,16 +66,17 @@ const used = (port) => Promise.all(['127.0.0.1', '::1'].map((host) => new Promis
   socket.on('connect', () => socket.destroy())
 }))).then((all) => all.includes(true))
 
-for (const [folder, port] of Object.entries(PORTS)) {
-  if (!(await used(port))) continue
-  console.error(`\n  ${styleText('red', '✗')} The ${folder} needs port ${port}, and another program is using it. This may be a ${folder} of another project.\n    Stop that program, then run: npm run dev\n`)
+if (await used(STUDIO)) {
+  console.error(`\n  ${styleText('red', '✗')} The Studio needs port ${STUDIO}, and another program is using it. It may be the Studio of another project.\n    Stop that program, then run: npm run dev\n`)
   process.exit(1)
 }
+let port = WEBSITE
+while (await used(port)) port++
 
 console.log(styleText('dim', '\n  Starting the website and the Studio…'))
-const website = await start('website', 'wrangler', ['dev', '--port', PORTS.website, '--show-interactive-dev-session=false'], /Ready on (http:\/\/[^\s]+)/)
+const website = await start('website', 'wrangler', ['dev', '--port', port, '--show-interactive-dev-session=false'], /Ready on (http:\/\/[^\s]+)/)
 // The Preview in the Studio shows the website on this computer, so that changes in its code are there too.
-const studio = await start('studio', 'sanity', ['dev', '--port', PORTS.studio], /running at (http:\/\/[^\s]+)/, {SANITY_STUDIO_PREVIEW_URL: website})
+const studio = await start('studio', 'sanity', ['dev', '--port', STUDIO], /running at (http:\/\/[^\s]+)/, {SANITY_STUDIO_PREVIEW_URL: website})
 
 const dashboard = existsSync(join(import.meta.dirname, 'studio/.env')) && /^SANITY_STUDIO_CLOUDLAKE_URL=(.+)$/m.exec(readFileSync(join(import.meta.dirname, 'studio/.env'), 'utf8'))?.[1]
 console.log(`

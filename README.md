@@ -17,17 +17,24 @@ You need Node.js 22.19 or later, and a Cloudflare account with R2 enabled and th
 npx cloudlake create
 ```
 
-This signs you in to Cloudflare and opens a form with a default for everything except the name:
+This signs you in to Cloudflare and asks two questions: what your project is called, and what you want to start with. Then it shows everything it's about to create:
 
-![The setup form in a terminal](docs/images/setup.png)
+![Setup in a terminal](docs/images/setup.png)
 
-You can't change the project ID or the region later, so check those two before you press Ctrl+S. Setup takes a minute or two. It creates a Worker, a D1 database, and an R2 bucket, and leaves everything else in your account alone.
+You can't change the project ID or the region later, so check those two before you say yes. Setup takes a minute or two. It creates a Worker, a D1 database, and an R2 bucket, and leaves everything else in your account alone. At the end, you choose your password.
 
 ### Start with the demo
 
-If you want to look around first, choose **Add it** next to **Demo website** in the form. For a Cloudlake you already have, run `npx cloudlake demo`.
+If you want to look around first, choose **A demo website and a Studio**. For a Cloudlake you already have, run `npx cloudlake demo`.
 
-The demo is a small site about measuring lakes, with 25 documents and a Studio to edit them. Open **Preview** in the Studio, click a headline, and type. The page changes as you go.
+The demo is a small site about measuring lakes, with 25 documents and a Studio to edit them. It goes online right away, and you get one folder with the code of both. Start them on your computer:
+
+```sh
+cd acme-website
+npm run dev
+```
+
+Open **Preview** in the Studio, click a headline, and type. The page changes as you go.
 
 ### Connect your own project
 

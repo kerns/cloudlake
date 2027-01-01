@@ -6,7 +6,7 @@ Set up and manage [Cloudlake](https://github.com/kerns/cloudlake), a self-hosted
 npx cloudlake create
 ```
 
-You need Node.js 22.19 or later, and a Cloudflare account with R2 enabled and the Workers Paid plan. The command signs you in to Cloudflare, asks for a name, and sets up the server and a Studio. You can add a demo website in the same form.
+You need Node.js 22.19 or later, and a Cloudflare account with R2 enabled and the Workers Paid plan. The command signs you in to Cloudflare, asks what your project is called and what you want to start with, and sets it up: a demo website and a Studio, only a Studio, or only the server.
 
 Once it's running, these are the commands you'll use most:
 

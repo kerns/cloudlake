@@ -81,7 +81,9 @@ export async function flow({own = {}, workers, domains = [], used = [], person =
       ], {start: now})
       if (!zone) return void (given.host = '')
       const usual = used.includes(`cms.${zone}`) ? `${slug(values().title) || 'content'}.${zone}` : `cms.${zone}`
-      given.host = (await it.ask('Address', {start: now === zone ? given.host : usual, check: (text) => (text.endsWith(`.${zone}`) ? checks.host(text) : `Enter an address under ${zone}, such as cms.${zone}`)})).toLowerCase()
+      // Somebody may paste it from a browser.
+      const plain = (text) => text.toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '')
+      given.host = plain(await it.ask('Address', {start: now === zone ? given.host : usual, check: (text) => (plain(text).endsWith(`.${zone}`) ? checks.host(plain(text)) : `Enter an address under ${zone}, such as cms.${zone}`)}))
     },
     region: async () => (given.region = await it.choose('Where should Cloudflare store the content? You cannot change it later', REGIONS.map(({code, title}) => [code, title, code ? undefined : 'recommended']), {start: values().region})),
     async email() {

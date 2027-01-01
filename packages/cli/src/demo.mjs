@@ -17,8 +17,8 @@ import {make, turnOn} from './studio.mjs'
 import {Refused, answer, bold, browse, dim, done, during, interactive, mode, note, sure} from './ui.mjs'
 
 const DATASET = 'production'
-/** Where Wrangler serves it on somebody's own computer. */
-const LOCAL = 'http://localhost:8787'
+/** Where it runs on somebody's own computer: on the first port that is free. */
+const LOCAL = 'http://localhost:*'
 
 export const options = {'no-open': {type: 'boolean'}}
 export const help = `Adds a demo website to a Cloudlake, with a Studio to edit it. Use it to try the editor, the

@@ -284,14 +284,17 @@ export async function run({values: given}) {
   const steps = nextSteps(name, here, folder, site, failed)
   if (mode.json) return answer({name, title, project: name, url: lake.url, workersUrl, dashboard, account: account.name, region: region || 'auto', ...(site && {website: site.url}), ...(folder && {folder}), ...(failed && {failed}), next: steps.map(([command]) => command)})
   const facts = [...(site ? [['Website', site.url]] : []), ['Dashboard', dashboard], ...(folder ? [['Folder', shown(folder)]] : [])]
-  const last = steps.map(([command, why]) => `${command}\n   ${dim(why)}`).join('\n')
-  if (!interactive() || mode.yes || given['no-open']) return say(`\n${bold(`${title} is ready`)}\n\n${facts.map(([what, where]) => `   ${what.padEnd(10)} ${where}`).join('\n')}\n\n${bold('Next')}\n   npx cloudlake open -c ${name}\n   ${dim('Open the dashboard and choose your password')}\n   ${last}`)
+  const password = [`npx cloudlake open -c ${name}`, 'Open the dashboard and choose your password']
+  const listed = (all) => `${bold('Next')}\n${all.map(([command, why]) => `   ${command}\n   ${dim(why)}`).join('\n')}`
+  if (!interactive() || mode.yes || given['no-open']) return say(`\n${bold(`${title} is ready`)}\n\n${facts.map(([what, where]) => `   ${what.padEnd(10)} ${where}`).join('\n')}\n\n${listed([password, ...steps])}`)
   show(`${title} is ready`, facts)
+  let chosen = false
   // Esc is an answer here: everything is made.
   const ended = await whatNow([
     {
       key: 'password', label: 'Choose your password', hint: 'opens the dashboard. You need it to sign in to the Studio',
       async does() {
+        chosen = true
         const {opened} = await enter(lake)
         if (!opened) say(`Open this link to choose your password. It works once and expires in 15 minutes:\n${(await linkFor(lake)).link}`)
       },
@@ -299,7 +302,7 @@ export async function run({values: given}) {
     site && {key: 'site', label: 'Open the website', hint: site.url, does: async () => void ((await browse(site.url)) || say(site.url))},
     folder && {key: 'dev', label: 'Start working on it', hint: site ? 'starts the website and the Studio on this computer' : 'starts the Studio on this computer', does: () => 'end'},
   ]).catch((error) => { if (error.code !== 130) throw error })
-  if (ended !== 'end') return closing(`${bold('Next')}\n\n   ${last}\n`)
+  if (ended !== 'end') return closing(listed(chosen ? steps : [password, ...steps]))
   closing(`To do this again, run: ${steps[0][0]}`)
   await giveBack()
   // The same keys stop it that would stop it when somebody starts it themselves.

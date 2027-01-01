@@ -65,6 +65,7 @@ It does not see: changes at Sanity that come without a package, results no test 
 | --- | --- |
 | `packages/cli/src` | One file for each command or two. `lakes.mjs` finds the Cloudlakes, `places.mjs` knows a checkout from an installed copy. |
 | `packages/cli/starter` | The Studio that `cloudlake studio` makes |
+| `packages/cli/project` | What is around the demo website and its Studio in somebody's folder, with the `npm run dev` for both |
 | `examples/` | The demo Studio and website, with lockfiles of their own. `cloudlake demo` copies them; `npm pack` puts them in the command line's package (`scripts/pack-examples.mjs`). |
 | `tests/` | `unit`, `api` and `browser` as named, `engine` is the engine by itself: the GROQ suite, random questions and benchmarks |
 | `scripts/` | The local server, the tests, and the depth charts of the demo website (`draw-charts.mjs`) |

@@ -177,13 +177,13 @@ npx cloudlake demo -c <id>
 ```
 
 adds 25 sample documents to the dataset `production`, publishes a website at `<id>-website.<account>.workers.dev`, and creates a Studio for it. It takes about
-a minute and a half. You get two folders, which are yours to change:
+a minute and a half. You get one folder, which is yours to change. `npm run dev` in it starts both on your computer, and Preview then shows the website from there. It contains:
 
-- the website, a copy of [examples/website](../examples/website): plain HTML made in a Worker, with `@sanity/client` and no framework. An editor builds its pages from sections;
-- the Studio, with the document types and the **Preview** tab.
+- `website`, a copy of [examples/website](../examples/website): plain HTML made in a Worker, with `@sanity/client` and no framework. An editor builds its pages from sections;
+- `studio`, with the document types and the **Preview** tab.
 
-The command adds the website to the CORS origins, because its search asks Cloudlake from the browser. Remove it under **CORS origins** in the dashboard, and the
-search page says what is missing. It creates an API token with the viewer role for Preview and stores it as a secret of the website.
+The command adds the website to the CORS origins, because its search asks Cloudlake from the browser. It also adds `http://localhost:*`, without credentials, for the website on your computer. Remove the website's address under **CORS origins** in the dashboard, and the
+search page says what is missing. It creates an API token with the viewer role for Preview, and stores it as a secret of the website and in `website/.dev.vars`, which Git ignores.
 
 Documents that are there already stay as they are, and a `production` dataset that is private is refused. The IDs of all sample documents but the site settings start with `sample-`.
 

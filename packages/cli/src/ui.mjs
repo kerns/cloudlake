@@ -32,7 +32,7 @@ export function opening(text) {
 }
 export function closing(text) {
   if (!guided) return say(text)
-  clack.outro(text)
+  clack.outro(beside(text))
   guided = false
   clack.updateSettings({withGuide: false})
 }
@@ -40,14 +40,17 @@ export function closing(text) {
 export function failing(text, {asked = false} = {}) {
   if (!guided) return console.error(`${red('✗')} ${text}`)
   // Somebody who stopped it themselves knows that it is no error.
-  if (!asked) clack.log.error(text)
+  if (!asked) clack.log.error(beside(text))
   closing(asked ? text : '')
 }
 
+// Beside the line down the side, which a line that is too long would break.
+const beside = (text) => wrap(text, Math.min(process.stdout.columns || 100, 100) - 3).join('\n')
+
 /** For people; with --json it goes to the error stream, so that the answer stays clean. */
-export const say = (text = '') => (mode.json ? console.error(text) : guided ? clack.log.message(text) : console.log(text))
-export const done = (text) => (guided ? clack.log.step(text) : say(`${green('✓')} ${text}`))
-export const note = (text) => (guided ? clack.log.warn(text) : say(`${yellow('!')} ${text}`))
+export const say = (text = '') => (mode.json ? console.error(text) : guided ? clack.log.message(beside(text)) : console.log(text))
+export const done = (text) => (guided ? clack.log.step(beside(text)) : say(`${green('✓')} ${text}`))
+export const note = (text) => (guided ? clack.log.warn(beside(text)) : say(`${yellow('!')} ${text}`))
 /** Something good to know, but not needed to go on. */
 export const aside = (text) => {
   if (!busy) say(guided ? dim(text) : wrap(text, Math.min(process.stdout.columns || 100, 100) - 3).map((one) => `  ${dim(one)}`).join('\n'))
@@ -230,11 +233,12 @@ export function cut(text, to) {
 }
 export function wrap(text, to) {
   return text.split('\n').flatMap((line) => {
-    const lines = ['']
-    for (const word of line.split(' ')) {
-      const next = lines.at(-1) ? `${lines.at(-1)} ${word}` : word
-      if (width(next) <= to || !lines.at(-1)) lines[lines.length - 1] = next
-      else lines.push(word)
+    const before = /^ */.exec(line)[0]
+    const lines = [before]
+    for (const word of line.slice(before.length).split(' ')) {
+      const next = lines.at(-1) === before ? before + word : `${lines.at(-1)} ${word}`
+      if (width(next) <= to || lines.at(-1) === before) lines[lines.length - 1] = next
+      else lines.push(before + word)
     }
     return lines
   })
