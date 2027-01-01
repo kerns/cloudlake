@@ -3,7 +3,7 @@
 import {HOST, resembles, serverHost, studioHost, websiteHost, zoneOf} from './domains.mjs'
 import {folderProblem, freeName} from './project.mjs'
 import {REGIONS} from './regions.mjs'
-import {ask, choose, dim, green, note, show, sure} from './ui.mjs'
+import {ask, choose, cut, dim, green, note, show, sure} from './ui.mjs'
 
 const EXAMPLE = 'Acme Website'
 const EMAIL = /^[^\s@]+@[^\s@]+$/
@@ -134,17 +134,20 @@ export async function flow({own = {}, workers, domains = [], used = [], person =
     // With another start there can be more addresses than were looked at.
     while (values().host && !(await vacant(values()))) await questions.host()
     const now = values()
+    const region = REGIONS.find(({code}) => code === now.region)?.title ?? now.region
     it.show(now.title, [
       ...(now.folder ? [['Folder', /^[./]/.test(now.folder) ? now.folder : `./${now.folder}`]] : []),
       ...places(now),
       ['Admin', now.email],
-      ['Region', REGIONS.find(({code}) => code === now.region)?.title ?? now.region, dim('permanent')],
+      ['Region', region, dim('permanent')],
       ['Project ID', now.id, dim('permanent')],
     ])
     if (await it.choose('Create it?', [[true, 'Yes, create it'], [false, 'Change something first']], {start: true})) return now
+    // What it is now, on every line: a hint is only seen on the line somebody is at.
+    const line = (key, label, value) => [key, `${label.padEnd(12)}${dim(cut(value, 50))}`]
     const field = await it.choose('What do you want to change?', [
-      ['title', 'Name', now.title], ['start', 'Start with', STARTS[now.start][0]], ...(now.folder ? [['folder', 'Folder', now.folder]] : []),
-      ['host', 'Address', now.host || 'use a domain of your own'], ['email', 'Admin', now.email], ['region', 'Region', 'where the content is stored'], ['id', 'Project ID', now.id], ['', 'Nothing'],
+      line('title', 'Name', now.title), line('start', 'Start with', STARTS[now.start][0]), ...(now.folder ? [line('folder', 'Folder', now.folder)] : []),
+      line('host', 'Address', now.host || 'workers.dev'), line('email', 'Admin', now.email), line('region', 'Region', region), line('id', 'Project ID', now.id), ['', 'Nothing'],
     ])
     await questions[field]?.()
   }

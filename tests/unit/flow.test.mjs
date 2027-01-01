@@ -2,6 +2,7 @@
 import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
+import {stripVTControlCharacters} from 'node:util'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {flow, idFrom, whatNow} from '../../packages/cli/src/flow.mjs'
 import {folderProblem, freeName, makeProject} from '../../packages/cli/src/project.mjs'
@@ -18,6 +19,7 @@ async function talk(answers, given = {}) {
   const refused = []
   const boxes = []
   const notes = []
+  const lists = []
   const left = [...answers]
   const next = (message, suggested) => {
     asked.push(message)
@@ -35,6 +37,7 @@ async function talk(answers, given = {}) {
     },
     async choose(message, options, {start} = {}) {
       const value = next(message, start ?? options[0][0])
+      lists.push([message, options.map(([, label]) => stripVTControlCharacters(label))])
       const option = options.find((one) => one[0] === value)
       expect(option, `${message} has no ${value}`).toBeDefined()
       expect(option[3], `${message}: ${value} is only shown`).toBeFalsy()
@@ -45,7 +48,7 @@ async function talk(answers, given = {}) {
     sure: async (message) => next(message, true),
   })
   expect(left).toEqual([])
-  return {result, asked, refused, boxes, notes}
+  return {result, asked, refused, boxes, notes, lists}
 }
 
 let folder
@@ -90,6 +93,12 @@ describe('the questions of create', () => {
     const {result, boxes} = await talk(['Acme', undefined, false, 'title', 'Kiosk', false, 'region', 'eu', false, 'email', 'bo@example.com', 'Bo', false, 'start', 'none', false, '', true])
     expect(result).toEqual({title: 'Kiosk', start: 'none', id: 'kiosk-cloudlake', host: '', region: 'eu', email: 'bo@example.com', person: 'Bo', folder: undefined})
     expect(boxes.at(-1)[1]).not.toHaveProperty('Folder')
+  })
+
+  it('show what everything is now in the list of what to change', async () => {
+    const {lists} = await talk(['Acme', undefined, false, 'region', 'weur', false, '', true])
+    expect(lists.filter(([message]) => message === 'What do you want to change?').map(([, lines]) => lines.find((one) => one.startsWith('Region')))).toEqual(['Region      Automatic, close to you', 'Region      Western Europe'])
+    expect(lists.at(-2)[1]).toEqual(['Name        Acme', 'Start with  A demo website and a Studio', 'Folder      acme', 'Address     workers.dev', 'Admin       anna@example.com', 'Region      Western Europe', 'Project ID  acme-cloudlake', 'Nothing'])
   })
 
   it('keep an ID that somebody typed when the name changes', async () => {
