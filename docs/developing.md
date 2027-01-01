@@ -21,8 +21,7 @@ first time. Browser tests need `npx playwright install chromium`. The image
 tests run against a deployed copy only, because Cloudflare's local stand-in
 does not crop.
 
-The local server has AI switched on with a stand-in that only the tests start. For a real model, put `AI_SETTINGS` and `AI_KEY` in
-`packages/server/.dev.vars`; Workers AI runs at Cloudflare only.
+The local server has AI switched on with a stand-in that only the tests start. For a real model, choose one in the dashboard, under AI; Workers AI runs at Cloudflare only.
 
 To use this checkout from other folders, link it once: `npm link` in `packages/cli`. Then `npx cloudlake` works everywhere on this
 computer and always runs the code as it is here. `npm unlink -g cloudlake` takes it away.

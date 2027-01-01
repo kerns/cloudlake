@@ -5,20 +5,22 @@ import {run} from '../../packages/cli/src/ai.mjs'
 import {mode} from '../../packages/cli/src/ui.mjs'
 import {blocksFrom, changes, closed, groups, kindOf, longest, outline, pieces, stylesOf} from '../../packages/studio-ai/text.js'
 
-const server = {now: {}, asked: []}
+const server = {now: {}, sent: [], secrets: []}
 vi.mock('../../packages/cli/src/cloudflare.mjs', () => ({wrangler: vi.fn()}))
 vi.mock('../../packages/cli/src/lakes.mjs', async () => {
   const {Refused} = await import('../../packages/cli/src/ui.mjs')
   return {
     connection: async () => ({project: 'notes', lake: {name: 'notes', account: {id: 'account'}}}),
-    call: async (path, method, body) => {
-      if (path === '/v1/datasets') return [{name: 'news'}]
-      if (path.endsWith('/ai')) {
-        if (!server.now) throw new Refused('Not found', {status: 404})
-        return {days: [], key: false, provider: null, model: null, url: null, limit: null, ...server.now}
+    call: async (path, method = 'GET', body) => {
+      expect(path).toBe('/v1/projects/notes/ai')
+      if (!server.now) throw new Refused('Not found', {status: 404})
+      if (method !== 'GET') {
+        if (server.refusal) throw new Refused(...server.refusal)
+        server.sent.push([method, body])
+        // As the server does: a key stays with its provider and address.
+        server.now = method === 'DELETE' ? {} : {...body, key: body.provider !== 'cloudflare'}
       }
-      server.asked.push([path, method, body])
-      return {proposals: ['Seals at rest']}
+      return {days: [], key: false, provider: null, model: null, url: null, limit: null, ...server.now, ...(method === 'PUT' && {proposal: 'Seals at rest'})}
     },
   }
 })
@@ -26,92 +28,84 @@ vi.mock('../../packages/cli/src/lakes.mjs', async () => {
 describe('cloudlake ai', () => {
   const out = []
   const ai = (values, ...positionals) => run({values, positionals})
-  // Without the mark of a change, which is new every time.
-  const kept = () => wrangler.mock.calls.map(([args, {input}]) => [args.join(' '), JSON.parse(input, (name, value) => (name === 'AI_SETTINGS' && value ? value.replace(/,"id":"[0-9a-f-]{36}"/, '') : value))])
-  let provider
   beforeEach(() => {
-    out.length = server.asked.length = 0
+    out.length = server.sent.length = server.secrets.length = 0
     server.now = {}
-    provider = 200
+    server.refusal = undefined
     mode.yes = true
     vi.stubEnv('CLOUDLAKE_AI_KEY', 'sk-test')
     for (const name of ['log', 'error']) vi.spyOn(console, name).mockImplementation((text) => out.push(text))
-    // What is kept is what the server knows afterwards.
-    wrangler.mockImplementation((args, {input}) => {
-      const {AI_SETTINGS, AI_KEY} = JSON.parse(input)
-      server.now = AI_SETTINGS ? {...JSON.parse(AI_SETTINGS), key: AI_KEY === undefined ? server.now.key : Boolean(AI_KEY)} : {}
-    })
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', {status: provider})))
+    wrangler.mockImplementation(async () => ({stdout: JSON.stringify(server.secrets.map((name) => ({name, type: 'secret_text'})))}))
   })
   afterEach(() => {
     mode.yes = false
-    vi.unstubAllGlobals()
     vi.unstubAllEnvs()
     vi.restoreAllMocks()
     wrangler.mockReset()
   })
 
-  it('checks the key, keeps it as a secret, and tries it once', async () => {
+  it('gives the key to the server, and shows what the model said, never the key', async () => {
     await ai({provider: 'anthropic'})
-    expect(fetch).toHaveBeenCalledWith('https://api.anthropic.com/v1/models/claude-sonnet-5-5', expect.objectContaining({headers: {'x-api-key': 'sk-test', 'anthropic-version': '2026-10-21'}}))
-    expect(kept()).toEqual([['secret bulk --name notes', {AI_SETTINGS: '{"provider":"anthropic","model":"claude-sonnet-5-5","limit":500}', AI_KEY: 'sk-test'}]])
-    expect(server.asked.map(([path]) => path)).toEqual(['/v2025-02-19/ai/write/news'])
+    expect(server.sent).toEqual([['PUT', {provider: 'anthropic', model: 'claude-sonnet-5-5', url: undefined, limit: 500, key: 'sk-test'}]])
     expect(out.join('\n')).toContain('Seals at rest')
     expect(out.join('\n')).not.toContain('sk-test')
   })
 
-  it('changes nothing when the provider refuses the key or has no such model', async () => {
-    provider = 401
-    await expect(ai({model: 'gpt-6-luna'})).rejects.toThrow('OpenAI does not accept this API key')
-    provider = 404
-    await expect(ai({model: 'gpt-9'})).rejects.toThrow('has no model gpt-9')
-    expect(wrangler).not.toHaveBeenCalled()
+  it('says why the server did not take it', async () => {
+    server.refusal = ['OpenAI did not accept the API key. Nothing was changed.', {status: 422}]
+    await expect(ai({model: 'gpt-6-luna'})).rejects.toThrow('OpenAI did not accept the API key')
+    server.refusal = ['PUT is not supported here', {status: 405}]
+    await expect(ai({model: 'gpt-6-luna'})).rejects.toThrow('npx cloudlake update -c notes')
   })
 
-  it('keeps the key for another model or limit, but never sends it to another address or provider', async () => {
+  it('keeps the key for another model or limit, but asks for it at another address or provider', async () => {
     server.now = {provider: 'openai', model: 'gpt-6-luna', limit: 500, key: true}
     vi.stubEnv('CLOUDLAKE_AI_KEY', '')
     await ai({limit: '20'})
     await ai({model: 'gpt-6.2-sol'})
-    expect(kept().map(([, all]) => [JSON.parse(all.AI_SETTINGS), 'AI_KEY' in all])).toEqual([
-      [{provider: 'openai', model: 'gpt-6-luna', limit: 20}, false], [{provider: 'openai', model: 'gpt-6.2-sol', limit: 20}, false],
-    ])
+    expect(server.sent).toEqual([['PUT', {provider: 'openai', model: 'gpt-6-luna', limit: 20}], ['PUT', {provider: 'openai', model: 'gpt-6.2-sol', limit: 20}]])
     for (const change of [{url: 'https://gateway.example'}, {provider: 'anthropic'}]) await expect(ai(change)).rejects.toThrow('CLOUDLAKE_AI_KEY')
-    expect(wrangler).toHaveBeenCalledTimes(2)
+    expect(server.sent).toHaveLength(2)
   })
 
-  it('needs no key for Workers AI, and deletes the one that was there', async () => {
+  it('needs no key for Workers AI', async () => {
     server.now = {provider: 'openai', model: 'gpt-6-luna', limit: 500, key: true}
     await ai({provider: 'cloudflare'})
-    expect(fetch).not.toHaveBeenCalled()
-    expect(kept()[0][1]).toEqual({AI_SETTINGS: '{"provider":"cloudflare","model":"@cf/google/gemma-4-26b-a4b-it","limit":500}', AI_KEY: null})
+    expect(server.sent).toEqual([['PUT', {provider: 'cloudflare', model: '@cf/google/gemma-4-26b-a4b-it', limit: 500}]])
   })
 
-  it('switches off, and deletes both secrets', async () => {
-    server.now = {provider: 'openai', model: 'gpt-6-luna', limit: 500, key: true}
+  it('switches off, also when what is kept makes no sense', async () => {
+    for (const now of [{provider: 'openai', model: 'gpt-6-luna', limit: 500, key: true}, {broken: true}]) {
+      server.now = now
+      await ai({}, 'off')
+    }
+    expect(server.sent.map(([method]) => method)).toEqual(['DELETE', 'DELETE'])
     await ai({}, 'off')
-    expect(kept()).toEqual([['secret bulk --name notes', {AI_SETTINGS: null, AI_KEY: null}]])
-  })
-
-  it('can always be repaired and switched off, also when what is kept makes no sense', async () => {
-    server.now = {broken: true, key: true}
+    expect(server.sent).toHaveLength(2)
+    server.now = {broken: true}
     await ai({})
-    expect(out[0]).toContain('npx cloudlake ai setup')
+    expect(out.at(-1)).toContain('npx cloudlake ai setup')
+  })
+
+  it('leaves no key behind among the secrets of the Worker, where versions up to 0.1.3 kept it', async () => {
+    server.secrets = ['SETUP_CODE', 'AI_KEY', 'AI_SETTINGS']
+    await ai({provider: 'cloudflare'})
+    expect(wrangler.mock.calls.map(([args, {input} = {}]) => [args.slice(0, 2).join(' '), input && JSON.parse(input)])).toEqual([['secret list', undefined], ['secret bulk', {AI_KEY: null, AI_SETTINGS: null}]])
+    wrangler.mockClear()
+    server.secrets = ['SETUP_CODE']
     await ai({}, 'off')
-    server.now = {key: true}
-    await ai({}, 'off')
-    expect(wrangler).toHaveBeenCalledTimes(2)
+    expect(wrangler).toHaveBeenCalledTimes(1)
   })
 
   it('without a terminal only says how it is, and refuses what makes no sense', async () => {
     await ai({})
-    expect(out[0]).toContain('AI is not set up')
+    expect(out[0]).toContain('AI is turned off')
     for (const [wrong, words] of [[{provider: 'acme'}, 'Unknown provider'], [{model: 'llama'}, 'Add --provider'], [{provider: 'openai', limit: '0'}, '--limit'], [{provider: 'openai', url: 'http://a.b'}, 'https://'], [{provider: 'cloudflare', url: 'https://a.b'}, '--url does not work']]) {
       await expect(ai(wrong)).rejects.toThrow(words)
     }
     server.now = undefined
     await expect(ai({provider: 'openai'})).rejects.toThrow('npx cloudlake update -c notes')
-    expect(wrangler).not.toHaveBeenCalled()
+    expect(server.sent).toEqual([])
   })
 })
 

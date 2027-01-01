@@ -55,6 +55,8 @@ const ROUTES: [Method | Method[], string, Handler][] = [
   ['POST', '/assets/:kind(images|files)/:dataset', upload],
   ['POST', '/ai/write/:dataset', ai.write],
   ['GET', '/projects/:project/ai', ai.status],
+  ['PUT', '/projects/:project/ai', ai.choose],
+  ['DELETE', '/projects/:project/ai', ai.turnOff],
 
   ['GET', '/auth/providers', providers],
   ['GET', '/auth/login', loginForm],

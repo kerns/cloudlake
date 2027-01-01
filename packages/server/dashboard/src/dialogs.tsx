@@ -110,6 +110,8 @@ interface FormField {
   start?: string
   /** Under "More settings". */
   more?: boolean
+  /** Only there when this is so; `send` gets the field all the same. */
+  when?: (values: Record<string, string>) => boolean
 }
 interface Wrong { field: string; text: string }
 export interface Form {
@@ -177,12 +179,13 @@ function Filled({form, close, give, busy, setBusy}: {form: Form; close: () => vo
     <Entry key={field.id} field={field} value={values[field.id]!} wrong={wrong?.field === field.id ? wrong.text : undefined}
       change={(value) => { setWrong(undefined); setValues((old) => ({...old, [field.id]: value})) }} />
   )
-  const extra = form.fields.filter((field) => field.more)
+  const there = form.fields.filter(({when}) => !when || when(values))
+  const extra = there.filter((field) => field.more)
   return (
     <form noValidate className="contents" onSubmit={send}>
       <DialogHeader><DialogTitle>{form.title}</DialogTitle>{form.text && <DialogDescription>{form.text}</DialogDescription>}</DialogHeader>
       <FieldGroup className="gap-(--pad)">
-        {form.fields.filter((field) => !field.more).map(show)}
+        {there.filter((field) => !field.more).map(show)}
         {extra.length > 0 && (
           <details open={more} onToggle={(event) => setMore(event.currentTarget.open)} className="group/more">
             <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 text-xs font-medium underline-offset-4 hover:underline pointer-coarse:min-h-(--touch) [&::-webkit-details-marker]:hidden"><CaretRightIcon data-turn className="group-open/more:rotate-90" />More settings</summary>

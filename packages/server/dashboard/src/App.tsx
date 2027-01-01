@@ -1,6 +1,6 @@
 import {Component, type FormEvent, type ReactNode, useEffect, useState} from 'react'
 import {Menu as MenuKit} from '@base-ui/react/menu'
-import {CaretDownIcon, CaretUpDownIcon, CheckIcon, DatabaseIcon, GearSixIcon, GlobeIcon, CloudIcon, type Icon, KeyIcon, PulseIcon, SquaresFourIcon, UsersIcon, WebhooksLogoIcon} from '@phosphor-icons/react'
+import {CaretDownIcon, CaretUpDownIcon, CheckIcon, DatabaseIcon, GearSixIcon, GlobeIcon, CloudIcon, type Icon, KeyIcon, PulseIcon, SparkleIcon, SquaresFourIcon, UsersIcon, WebhooksLogoIcon} from '@phosphor-icons/react'
 import {Copy, KeyRound, LogOut, Moon, Sun} from 'lucide-react'
 import {toast} from 'sonner'
 import {Button} from '@/components/ui/button'
@@ -12,6 +12,7 @@ import {Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupConten
 import {Toaster} from '@/components/ui/sonner'
 import {DeskProvider, loadSites, openStudio, useDesk, useLists} from './desk'
 import {Confirm, type Form, FormDialog, type Handover, type Question} from './dialogs'
+import {Ai} from './pages/Ai'
 import {Datasets} from './pages/Datasets'
 import {Tokens} from './pages/Tokens'
 import {Log} from './pages/Log'
@@ -28,7 +29,7 @@ type PageOf = [string, string, Icon, () => ReactNode]
 const GROUPS: PageOf[][] = [
   [['', 'Overview', SquaresFourIcon, Overview], ['datasets', 'Datasets', DatabaseIcon, Datasets], ['log', 'Log', PulseIcon, Log]],
   [['people', 'People', UsersIcon, People], ['tokens', 'API tokens', KeyIcon, Tokens], ['cors', 'CORS origins', GlobeIcon, Origins]],
-  [['webhooks', 'Webhooks', WebhooksLogoIcon, Webhooks]],
+  [['webhooks', 'Webhooks', WebhooksLogoIcon, Webhooks], ['ai', 'AI', SparkleIcon, Ai]],
 ]
 const PAGES = GROUPS.flat()
 

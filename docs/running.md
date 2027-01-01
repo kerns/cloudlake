@@ -106,8 +106,8 @@ else stays inside what the plan includes. Prices as of December 2026:
 
 ## AI
 
-A Studio made by `create` or `studio --new` in a terminal has AI with Cloudflare's Workers AI, which needs no key. `npx cloudlake ai setup` chooses another model:
-it checks the key with the provider, keeps both as secrets of the Worker, and tries it once.
+A Studio made by `create` or `studio --new` in a terminal has AI with Cloudflare's Workers AI, which needs no key. Under **AI** in the dashboard an administrator
+chooses another model, enters an API key, sets the daily limit or turns AI off. A model is tried once, and kept only when it works. The same from the terminal:
 
 ```sh
 npx cloudlake ai                              # shows the model and its use, or sets one up
@@ -128,6 +128,9 @@ npx cloudlake ai off                          # turns AI off and deletes the key
   saves what the editor accepts, with that person's rights.
 - **The text of the document goes to the provider**, and the picture for an alternative text, each time an editor asks. Leave a field out
   with `options: {ai: false}`. The log has the request, not the text.
+- The key is stored in the project's database, encrypted with the Worker's `SETUP_CODE`, and no answer of the API contains it. If you change `SETUP_CODE`,
+  enter the key again.
+- Every administrator can change the model and the limit, also when somebody else pays for it.
 - The limit bounds your bill: each request counts, whether or not the answer is used, and takes at most 200,000 characters. A long text
   takes several. Set a spending limit at the provider too.
 - `--url` sends requests to a gateway that speaks the provider's API. A key is only ever sent to the address it was given for.

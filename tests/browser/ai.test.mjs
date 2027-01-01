@@ -1,6 +1,7 @@
-import {deployed} from '../support/api.mjs'
+import {administrator, api, deployed} from '../support/api.mjs'
 import {model, wordsIn} from '../support/model.mjs'
 import {png} from '../support/png.mjs'
+import {sql} from '../support/second-project.mjs'
 import {expect, open, saved, summary, test as base, title} from './studio.mjs'
 
 const test = base.extend({
@@ -139,12 +140,61 @@ test('a problem is said, nothing changes, and other fields have no AI', async ({
   ai.reply = () => ({status: 401, body: {}})
   await menu(page, 'title')
   await pick(page, 'Shorten')
-  await expect(page.getByRole('dialog')).toContainText('npx cloudlake ai')
+  await expect(page.getByRole('dialog')).toContainText('OpenAI did not accept the API key. An administrator can enter another one in the dashboard, under AI.')
   await shot(page, 'problem')
   await page.keyboard.press('Escape')
   await expect(title(page)).toHaveValue('Seals')
   for (const field of ['slug', 'publishedAt']) {
     await page.getByTestId(`field-${field}`).hover({position: {x: 20, y: 8}})
     await expect(page.getByTestId(`field-${field}`).getByRole('button', {name: 'AI', exact: true})).toHaveCount(0)
+  }
+})
+
+test('an administrator changes the model in the dashboard, and turns AI off', async ({page, ai}) => {
+  const forget = () => sql('DELETE FROM ai_settings')
+  forget()
+  try {
+    const {email, password} = await administrator()
+    await page.goto(`${api}/admin#/ai`)
+    await page.getByLabel('Email').fill(email)
+    await page.getByLabel('Password').fill(password)
+    await page.getByRole('button', {name: 'Sign in'}).click()
+    const main = page.getByRole('main')
+    await expect(main.getByRole('definition').first()).toHaveText('stand-in')
+    await shot(page, 'dashboard')
+
+    await main.getByRole('button', {name: 'Change model'}).click()
+    const dialog = page.getByRole('dialog')
+    // A provider's own fields are there only when it is chosen.
+    await dialog.getByText('Anthropic', {exact: true}).click()
+    await expect(dialog.getByLabel('Anthropic API key')).toBeVisible()
+    await expect(dialog.getByLabel('OpenAI API key')).toHaveCount(0)
+    await dialog.getByRole('button', {name: 'Save'}).click()
+    await expect(dialog.getByRole('alert')).toHaveText('API key is required.')
+    await expect(dialog.getByLabel('Anthropic API key')).toBeFocused()
+    await shot(page, 'dashboard-change')
+    await dialog.getByText('Cloudflare Workers AI', {exact: true}).click()
+    for (const name of ['Anthropic', 'OpenAI']) await expect(dialog.getByLabel(`${name} API key`)).toHaveCount(0)
+
+    // What does not work is not kept, and what was filled in stays.
+    await dialog.getByText('OpenAI', {exact: true}).click()
+    await dialog.getByLabel('Model ID').fill('better')
+    await dialog.getByLabel('OpenAI API key').fill('sk-typed')
+    ai.reply = () => ({status: 401, body: {}})
+    await dialog.getByRole('button', {name: 'Save'}).click()
+    await expect(dialog.getByRole('alert')).toHaveText('OpenAI did not accept the API key. Nothing was changed.')
+    ai.reply = () => ({proposals: ['Seals at rest']})
+    await dialog.getByRole('button', {name: 'Save'}).click()
+    await expect(page.getByText('Seals at rest')).toBeVisible()
+    await expect(dialog).toHaveCount(0)
+    await expect(main.getByRole('definition').first()).toHaveText('better')
+    expect(ai.asked.at(-1)).toMatchObject({model: 'better', authorization: 'Bearer sk-typed'})
+
+    await main.getByRole('button', {name: 'Turn off…'}).click()
+    await page.getByRole('alertdialog').getByRole('button', {name: 'Turn off'}).click()
+    await expect(main.getByText('AI is turned off')).toBeVisible()
+    await shot(page, 'dashboard-off')
+  } finally {
+    forget()
   }
 })

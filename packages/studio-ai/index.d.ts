@@ -5,7 +5,7 @@ export interface AiOptions {
   guide?: string
 }
 
-/** Adds an AI menu to the text fields of the Studio. The Cloudlake holds the model and the key: `npx cloudlake ai`. */
+/** Adds an AI menu to the text fields of the Studio. The Cloudlake holds the model and the key: see AI in its dashboard. */
 export declare function ai(options?: AiOptions): PluginOptions
 
 declare module 'sanity' {

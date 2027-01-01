@@ -30,6 +30,7 @@
 | `Status`, `Frame`; `Facts` (names and values), `Address` (breaks after a slash or a full stop), `CopyButton` | own | no | 2026-12-29 |
 | `Traffic` (facts and bars by the hour, by mouse, touch and arrow keys), `Ticks` (a webhook's last 24 deliveries) | own SVG | no | 2026-12-29 |
 | "Needs attention", `DatasetsGlance`, `Connect` (client configuration), the addresses and "Next steps" on the overview (`Changes`, the latest mutations, went on 2026-12-31: the log has them) | own compositions of `Frame` | no | 2026-12-29 |
+| `Ai` (names and values in a `Frame`, as on the overview; the model is changed in `FormDialog`, whose fields can now depend on another one with `when`) | own composition of the kit | no | 2027-01-01 |
 | "Blocked in the last 7 days" on CORS origins: `Section`, `Listed` and the small outline button, only there when something was blocked | own composition of what is above | no | 2026-12-30 |
 | `Code` (what a webhook sent and was answered, a query and its parameters) | own, a `<pre>` on `--pane` | no | 2026-12-29 |
 | `Log` (`DataTable` at `--dense` from 1280 px, two lines per request below that; filters are Input and `Pick`, and stay in sight with the heads); "Open in Vision" is the outline button at the foot of a query's details, as "View deliveries" is of a webhook's | own composition of the kit | no | 2026-12-30 |

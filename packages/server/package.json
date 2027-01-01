@@ -64,7 +64,7 @@
   "cloudflare": {
     "bindings": {
       "SETUP_CODE": {
-        "description": "A secret of **16 characters or more** that lets you, and nobody else, create the first administrator at `/setup`. Make one with `openssl rand -base64 24` and keep it until setup is done."
+        "description": "A secret of **16 characters or more** that lets you, and nobody else, create the first administrator at `/setup`. Make one with `openssl rand -base64 24`. Do not change it later: it also encrypts the API key for AI."
       },
       "PROJECT_ID": {
         "description": "Leave as it is. On workers.dev the project ID is the name you give the Worker."

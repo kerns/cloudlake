@@ -130,7 +130,6 @@ export async function make(lake, given = {}, path) {
     // The one that needs nothing from anybody. `cloudlake ai setup` has the others.
     if (now && modelMissing && interactive() && lake.account) {
       modelMissing = !(await turnOn(lake))
-      if (!modelMissing) aside(`To use another model, run: npx cloudlake ai setup -c ${lake.name}`)
     }
   }
   return {folder, plugins, modelMissing}
@@ -145,12 +144,13 @@ export async function turnOn(lake) {
       await setUp(lake, now, {provider: 'cloudflare'})
       return 'Turned on AI suggestions with Cloudflare Workers AI'
     })
+    aside('To use another model or your own API key, or to turn AI off, open AI in the dashboard')
     return true
   } catch (error) {
     // The Studio is made; the model can come later.
     if (!(error instanceof Refused) || error.code === 130) throw error
     note(error.message)
-    return Boolean(error.more.kept)
+    return false
   }
 }
 

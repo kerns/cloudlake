@@ -11,7 +11,7 @@ export interface Env {
   /** Uploaded originals. */
   MEDIA: R2Bucket
   IMAGES: ImagesBinding
-  /** Which language model writes for editors: see ai.ts. A Worker secret, as is its key; only there when AI is set up. */
+  /** Which language model writes for editors, and the key for it, until one is chosen in the dashboard: see ai.ts. Worker secrets; `cloudlake ai` wrote them up to 0.1.3. */
   AI_SETTINGS?: string
   AI_KEY?: string
   /** Workers AI. The command line adds it to every server it puts online; used only when chosen. */
@@ -22,7 +22,7 @@ export interface Env {
   REGION?: string
   /** Written by the command line when it puts a server online. */
   CLOUDLAKE_VERSION?: string
-  /** Needed once, to create the first administrator. A Worker secret. */
+  /** Creates the first administrator, once. After that it locks the API key for AI, so it stays. A Worker secret. */
   SETUP_CODE?: string
 }
 

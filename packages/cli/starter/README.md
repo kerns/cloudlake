@@ -18,7 +18,7 @@ You can also run `npm run build` and host the files in `dist/` anywhere else.
 - `@kerns/cloudlake-studio-connect` connects the Studio to your Cloudlake. It has to stay.
 - `sanity-plugin-media` adds a library of all images and files.
 - `@sanity/vision` runs GROQ queries.
-- `@kerns/cloudlake-studio-ai` adds AI suggestions to text fields. Run `npx cloudlake ai setup` to change the model. To leave out a field, give it `options: {ai: false}`.
+- `@kerns/cloudlake-studio-ai` adds AI suggestions to text fields. Change the model in the dashboard, under AI. To leave out a field, give it `options: {ai: false}`.
 
 To remove one of the last three, delete its line and its import, then uninstall the package.
 

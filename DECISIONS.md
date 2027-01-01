@@ -221,7 +221,7 @@ Newest last. Each entry says what was chosen and why.
     it as an edit of the person. So there is no second way into the content, and a document that tries to steer the model reaches nobody but its editor.
     Rich text goes out and comes back span by span: formatting, links and custom blocks cannot be lost, because they are never sent.
     Long text goes in parts of 6,000 characters. A span or field that somebody changed in the meantime is left alone, and the editor is told.
-76. **The model and the key are secrets of the Worker** (`AI_SETTINGS`, `AI_KEY`), set by `npx cloudlake ai`, not a form in the dashboard: an administrator of the
+76. (Replaced by 103.) **The model and the key are secrets of the Worker** (`AI_SETTINGS`, `AI_KEY`), set by `npx cloudlake ai`, not a form in the dashboard: an administrator of the
     content need not be the one who pays, and a key in D1 would be in every backup. They are two, so that the model can change without typing the key again.
     A key stays with the address it was given for. A daily limit counts before the provider is asked, so many requests at once cannot pass it.
     Every change carries a new mark, because copies of a Worker learn of it one after another: the command line waits until several answers in a row show it.
@@ -288,3 +288,7 @@ Newest last. Each entry says what was chosen and why.
     the domain, so Media showed none of them. The Studio's policy now has every address of its server.
 102. **`npm run dev` does not choose what to show.** It filtered what Wrangler and Sanity say, and cut off the part of a query error that shows the place. Now Wrangler runs at the level `warn`, where it says nothing but mistakes, and everything it says is shown.
     A test runs it with the real Wrangler. `cloudlake query` uses the formatter of `@sanity/client`. No linter or editor extension: whoever works on a project, person or agent, sees the same message in the terminal.
+103. **The AI model and its key are chosen in the dashboard** (replaces 76, asked for by the owner). Cloudflare's model stays the default, and setup asks nothing. The choice is a row in D1, and `cloudlake ai` writes the same row through the API, so there is one
+    place for it, a change counts at once and no Cloudflare login is needed. The key is encrypted with a key made from `SETUP_CODE`, which is in no database, and tied to its project, provider and address: a copy of the database does not give it away, and it
+    cannot be sent elsewhere by changing the row. The price: every administrator can now change what somebody else pays for. A new choice is asked for a title first and kept only when it gives one, so a wrong key never reaches the editors.
+    A server whose secrets `AI_SETTINGS` and `AI_KEY` were set by 0.1.3 or older goes on with them until somebody chooses again; the command then deletes them.

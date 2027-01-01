@@ -1,14 +1,14 @@
-// Text for one field, written by a language model the owner chose. The key stays
-// here. The answer is only a proposal: this never writes to a dataset, the
+// Text for one field, written by a language model an administrator chose. The key
+// stays here. The answer is only a proposal: this never writes to a dataset, the
 // editor's Studio does, with that person's own rights.
 import {Buffer} from 'node:buffer'
 import type {Call} from './call'
 import {readBody} from './data'
 import type {Env} from './env'
 import {HttpError, boom} from './errors'
+import {checkUrl} from './hooks'
 import {serveAsset} from './images'
 
-/** The Worker secret AI_SETTINGS, written by `npx cloudlake ai`; the key is a secret of its own, AI_KEY. */
 interface Settings {
   provider: keyof typeof PROVIDERS
   model: string
@@ -16,9 +16,9 @@ interface Settings {
   url?: string
   /** Requests per day (UTC) for the whole project. */
   limit?: number
-  /** New with every change, so the command line sees when a change has arrived. */
-  id?: string
 }
+/** `key` is for the provider, and only at the address it was given for. */
+type Chosen = Settings & {key?: string}
 
 interface Ask {
   system: string
@@ -40,13 +40,53 @@ const MAX_BODY = 200_000
 const MAX_OUTPUT = 8_000
 const TIMEOUT_MS = 90_000
 
-function settings(env: Env): Settings | undefined {
-  if (!env.AI_SETTINGS) return undefined
+const BROKEN = 'The AI settings of this server are not valid. An administrator can choose a model again in the dashboard, under AI.'
+/** Follows what an editor cannot do anything about. */
+const ASK_ADMIN = ' An administrator can enter another one in the dashboard, under AI.'
+
+function settingsIn(text: string): Settings {
   try {
-    const found = JSON.parse(env.AI_SETTINGS) as Settings
+    const found = JSON.parse(text) as Settings
     if (Object.hasOwn(PROVIDERS, found.provider) && found.model) return found
   } catch {}
-  throw boom(500, 'The AI settings of this server are not valid. An administrator can choose again: npx cloudlake ai setup')
+  throw boom(500, BROKEN)
+}
+
+/** What was chosen in the dashboard or with `cloudlake ai`; before that, the Worker's own secrets AI_SETTINGS and AI_KEY. */
+async function chosenFor(env: Env, project: string): Promise<Chosen | undefined> {
+  const row = await env.DB.prepare('SELECT settings, key FROM ai_settings WHERE project_id = ?').bind(project).first<{settings: string | null; key: string | null}>()
+  if (!row) return env.AI_SETTINGS ? {...settingsIn(env.AI_SETTINGS), key: env.AI_KEY} : undefined
+  if (!row.settings) return undefined
+  const settings = settingsIn(row.settings)
+  return {...settings, key: row.key ? await unlock(env, project, settings, row.key) : undefined}
+}
+
+// --- The key, kept so that a copy of the database does not hold it
+
+/** From the Worker's SETUP_CODE, which is in no database and stays the same after the setup. */
+async function lockOf(env: Env): Promise<CryptoKey> {
+  if (!env.SETUP_CODE) throw boom(501, 'To keep an API key, this server needs the Worker secret SETUP_CODE: 16 characters or more.')
+  const from = await crypto.subtle.importKey('raw', Buffer.from(env.SETUP_CODE), 'HKDF', false, ['deriveKey'])
+  return crypto.subtle.deriveKey({name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(), info: Buffer.from('cloudlake ai key')}, from, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt'])
+}
+/** It opens only for the project, provider and address it was locked for. */
+const lockedFor = (project: string, {provider, url}: Settings) => Buffer.from(JSON.stringify([project, provider, url ?? null]))
+
+async function lock(env: Env, project: string, settings: Settings, key: string): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const out = await crypto.subtle.encrypt({name: 'AES-GCM', iv, additionalData: lockedFor(project, settings)}, await lockOf(env), Buffer.from(key))
+  return Buffer.concat([iv, Buffer.from(out)]).toString('base64')
+}
+
+async function unlock(env: Env, project: string, settings: Settings, locked: string): Promise<string> {
+  const bytes = Buffer.from(locked, 'base64')
+  try {
+    const out = await crypto.subtle.decrypt({name: 'AES-GCM', iv: bytes.subarray(0, 12), additionalData: lockedFor(project, settings)}, await lockOf(env), bytes.subarray(12))
+    return Buffer.from(out).toString()
+  } catch {
+    // The SETUP_CODE is another one now.
+    throw boom(500, BROKEN)
+  }
 }
 
 // --- The providers: one request each, and where the answer is in it
@@ -66,7 +106,7 @@ async function post(name: string, url: string, headers: Record<string, string>, 
   const json = (await answer.json().catch(() => null)) as Record<string, any> | null
   if (answer.ok && json) return json
   // Its own words can repeat a part of the key.
-  if (answer.status === 401 || answer.status === 403) throw boom(502, `${name} did not accept the API key. An administrator can set another: npx cloudlake ai`)
+  if (answer.status === 401 || answer.status === 403) throw boom(502, `${name} did not accept the API key.${ASK_ADMIN}`)
   if (answer.status === 429 || answer.status === 529) throw boom(503, `${name} is busy, or the account there has reached a limit. Try again in a minute.`)
   throw boom(502, `${name} answered ${answer.status}${json?.error?.message ? `: ${String(json.error.message).slice(0, 300)}` : ''}`)
 }
@@ -85,8 +125,8 @@ function parsed(text: unknown): unknown {
 const PROVIDERS = {
   anthropic: {
     name: 'Anthropic',
-    async ask({url = 'https://api.anthropic.com', model}: Settings, {system, text, image, schema}: Ask, env: Env): Promise<Answer> {
-      const out = await post('Anthropic', `${url}/v1/messages`, {'x-api-key': env.AI_KEY ?? '', 'anthropic-version': '2026-10-21'}, {
+    async ask({url = 'https://api.anthropic.com', model, key = ''}: Chosen, {system, text, image, schema}: Ask): Promise<Answer> {
+      const out = await post('Anthropic', `${url}/v1/messages`, {'x-api-key': key, 'anthropic-version': '2026-10-21'}, {
         model, max_tokens: MAX_OUTPUT, system,
         output_config: {effort: 'low', format: {type: 'json_schema', schema}},
         messages: [{role: 'user', content: [
@@ -102,8 +142,8 @@ const PROVIDERS = {
   },
   openai: {
     name: 'OpenAI',
-    async ask({url = 'https://api.openai.com', model}: Settings, {system, text, image, schema}: Ask, env: Env): Promise<Answer> {
-      const out = await post('OpenAI', `${url}/v1/responses`, {authorization: `Bearer ${env.AI_KEY ?? ''}`}, {
+    async ask({url = 'https://api.openai.com', model, key = ''}: Chosen, {system, text, image, schema}: Ask): Promise<Answer> {
+      const out = await post('OpenAI', `${url}/v1/responses`, {authorization: `Bearer ${key}`}, {
         model, max_output_tokens: MAX_OUTPUT, store: false, reasoning: {effort: 'low'},
         input: [{role: 'system', content: system}, {role: 'user', content: [
           {type: 'input_text', text}, ...(image ? [{type: 'input_image', image_url: `data:image/jpeg;base64,${image}`, detail: 'auto'}] : []),
@@ -121,7 +161,7 @@ const PROVIDERS = {
   },
   cloudflare: {
     name: 'Workers AI',
-    async ask({model}: Settings, {system, text, image, schema}: Ask, env: Env): Promise<Answer> {
+    async ask({model}: Chosen, {system, text, image, schema}: Ask, env: Env): Promise<Answer> {
       if (!env.AI) throw boom(501, 'This server has no Workers AI yet. An administrator can add it: npx cloudlake update')
       let out: Record<string, any>
       try {
@@ -264,24 +304,27 @@ async function picture(call: Call, object: string, id: string): Promise<string> 
   return Buffer.from(await answer.arrayBuffer()).toString('base64')
 }
 
+/** The body of a request, as JSON. What goes to the model is what costs, and not every request says its length. */
+async function jsonOf(call: Call): Promise<unknown> {
+  const tooLong = boom(413, 'This document is too long for AI')
+  if (Number(call.request.headers.get('content-length') ?? 0) > MAX_BODY) throw tooLong
+  const sent = await readBody(call)
+  if (sent.length > MAX_BODY) throw tooLong
+  try {
+    return JSON.parse(sent)
+  } catch {
+    throw boom(400, 'The request body is not valid JSON')
+  }
+}
+
 const today = () => new Date().toISOString().slice(0, 10)
 
 export async function write(call: Call): Promise<Response> {
   await call.need('editor')
   const dataset = await call.dataset()
-  const chosen = settings(call.env)
-  if (!chosen) throw boom(501, 'AI is not set up on this Cloudlake. An administrator can do that: npx cloudlake ai')
-  if (Number(call.request.headers.get('content-length') ?? 0) > MAX_BODY) throw boom(413, 'This document is too long for AI')
-  const sent = await readBody(call)
-  // Not every request says its length. What goes to the model is what costs.
-  if (sent.length > MAX_BODY) throw boom(413, 'This document is too long for AI')
-  let body: unknown
-  try {
-    body = JSON.parse(sent)
-  } catch {
-    throw boom(400, 'The request body is not valid JSON')
-  }
-  const request = checked(body)
+  const chosen = await chosenFor(call.env, call.project.id)
+  if (!chosen) throw boom(501, 'AI is turned off on this Cloudlake. An administrator can turn it on in the dashboard, under AI.')
+  const request = checked(await jsonOf(call))
   const image = request.image && request.task === 'suggest' ? await picture(call, dataset.object, request.image) : undefined
 
   // Counted before it is asked, so that many at once cannot slip through.
@@ -301,17 +344,75 @@ export async function write(call: Call): Promise<Response> {
 }
 
 /** What is set up, whether there is a key (never which), and how much it was used. */
-export async function status(call: Call): Promise<Response> {
-  await call.need('administrator')
-  let chosen: Settings | undefined
+async function shown(call: Call) {
+  const {env, project} = call
+  let chosen: Chosen | undefined
   let broken = false
   try {
-    chosen = settings(call.env)
-  } catch {
+    chosen = await chosenFor(env, project.id)
+  } catch (error) {
+    if (!(error instanceof HttpError)) throw error
     broken = true
   }
-  const {results} = await call.env.DB.prepare('SELECT day, requests, input_tokens AS inputTokens, output_tokens AS outputTokens FROM ai_usage WHERE project_id = ? ORDER BY day DESC LIMIT 30').bind(call.project.id).all()
-  return Response.json({
-    provider: chosen?.provider ?? null, model: chosen?.model ?? null, url: chosen?.url ?? null, limit: chosen ? (chosen.limit ?? DAILY) : null, key: Boolean(call.env.AI_KEY), id: chosen?.id ?? null, broken, days: results,
-  })
+  const {results} = await env.DB.prepare(`SELECT day, requests, input_tokens AS inputTokens, output_tokens AS outputTokens FROM ai_usage WHERE project_id = ? AND day > date('now', '-30 days') ORDER BY day DESC`).bind(project.id).all()
+  return {
+    provider: chosen?.provider ?? null, model: chosen?.model ?? null, url: chosen?.url ?? null, limit: chosen ? (chosen.limit ?? DAILY) : null, key: Boolean(chosen?.key), broken, days: results,
+  }
+}
+
+export async function status(call: Call): Promise<Response> {
+  await call.need('administrator')
+  return Response.json(await shown(call))
+}
+
+const SAMPLE: Request = {task: 'suggest', type: 'Post', document: 'Text: At low tide, seals rest on the sandbank.', field: {title: 'Title', long: false}}
+
+const keep = (call: Call, settings: string | null, key: string | null) =>
+  call.env.DB.prepare('INSERT INTO ai_settings (project_id, settings, key) VALUES (?1, ?2, ?3) ON CONFLICT DO UPDATE SET settings = ?2, key = ?3').bind(call.project.id, settings, key).run()
+
+/** Chooses a model. It is asked for a title first, and only kept when it gives one. */
+export async function choose(call: Call): Promise<Response> {
+  await call.need('administrator')
+  const {env, project} = call
+  const sent = (await jsonOf(call)) as Record<string, unknown> | null
+  const {provider, model, limit = DAILY} = sent ?? {}
+  if (typeof provider !== 'string' || !Object.hasOwn(PROVIDERS, provider)) throw boom(400, `\`provider\` is one of ${Object.keys(PROVIDERS).join(', ')}`)
+  if (!isText(model, 200) || !model.trim()) throw boom(400, '`model` is the ID of a model')
+  if (!Number.isInteger(limit) || (limit as number) < 1 || (limit as number) > 1_000_000) throw boom(400, '`limit` is a whole number from 1 to 1000000')
+  if (!optional(sent!.url ?? undefined, 2_000) || !optional(sent!.key ?? undefined, 1_000)) throw boom(400, '`url` and `key` are texts')
+  const here = call.url.hostname.endsWith('.localhost')
+  const url = sent!.url ? checkUrl(sent!.url as string, here).replace(/\/+$/, '') : undefined
+  if (url && provider === 'cloudflare') throw boom(400, '`url` does not work with Workers AI')
+  if (url && !here && !url.startsWith('https:')) throw boom(400, '`url` starts with https://')
+  const settings: Settings = {provider: provider as Settings['provider'], model: model.trim(), ...(url && {url}), limit: limit as number}
+
+  const old = await chosenFor(env, project.id).catch(() => undefined)
+  const sameKey = old?.provider === provider && old.url === url
+  const key = provider === 'cloudflare' ? undefined : (sent!.key as string | undefined)?.trim() || (sameKey ? old.key : undefined)
+  // What goes into a header.
+  if (provider !== 'cloudflare' && !key) throw boom(400, `${PROVIDERS[settings.provider].name} needs an API key`)
+  if (key && !/^[\x21-\x7e]+$/.test(key)) throw boom(400, 'The API key has characters that no key has. Copy it again.')
+  const locked = key ? await lock(env, project.id, settings, key) : null
+
+  let proposal: string | undefined
+  if (!(sameKey && old.model === settings.model && old.key === key)) {
+    try {
+      const {text, problem} = await PROVIDERS[settings.provider].ask({...settings, key}, ask(SAMPLE, undefined), env)
+      if (problem) throw problem
+      proposal = (answered(SAMPLE, parsed(text)) as {proposals: string[]}).proposals[0]
+    } catch (error) {
+      if (!(error instanceof HttpError)) throw error
+      const {message} = error.body as {message: string}
+      throw boom(422, `${message.replace(ASK_ADMIN, '').replace(/[^.!?]$/, '$&.')} Nothing was changed.`)
+    }
+  }
+  await keep(call, JSON.stringify(settings), locked)
+  return Response.json({...(await shown(call)), proposal: proposal ?? null})
+}
+
+/** Turns AI off and forgets the key. */
+export async function turnOff(call: Call): Promise<Response> {
+  await call.need('administrator')
+  await keep(call, null, null)
+  return Response.json(await shown(call))
 }

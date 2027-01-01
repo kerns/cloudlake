@@ -26,7 +26,7 @@ import {ai} from '@kerns/cloudlake-studio-ai'
 plugins: [structureTool(), ai()]
 ```
 
-Run `npx cloudlake ai` to choose a model. The API key is stored on the server and never reaches the Studio or the browser.
+Choose the model in the dashboard, under AI, or with `npx cloudlake ai setup`. The API key is stored on the server and never reaches the Studio or the browser.
 
 ## Options
 

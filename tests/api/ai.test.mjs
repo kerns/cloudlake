@@ -1,9 +1,8 @@
-import {spawnSync} from 'node:child_process'
-import {join} from 'node:path'
 import {afterAll, beforeAll, describe, expect, it} from 'vitest'
-import {V, adminToken, api, call, deployed, freshDataset, project, root} from '../support/api.mjs'
+import {V, adminToken, api, call, deployed, freshDataset, project} from '../support/api.mjs'
 import {model, wordsIn} from '../support/model.mjs'
 import {png} from '../support/png.mjs'
+import {sql} from '../support/second-project.mjs'
 
 // The stand-in listens on this computer.
 describe.skipIf(deployed)('AI', () => {
@@ -100,12 +99,72 @@ describe.skipIf(deployed)('AI', () => {
     expect(after.json).toMatchObject({provider: 'openai', model: 'stand-in', limit: 1000, key: true})
     expect(after.text).not.toContain('local-only')
     expect(after.json.days[0].requests).toBe(before.days[0].requests + 1)
-    const sql = (text) => spawnSync(join(root, 'node_modules/.bin/wrangler'), ['d1', 'execute', 'DB', '--local', '--persist-to', join(root, '.cloudlake/state'), '--command', text], {cwd: join(root, 'packages/server'), encoding: 'utf8', env: {...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', CLOUDFLARE_API_TOKEN: 'local-only'}})
-    expect(sql('UPDATE ai_usage SET requests = 999').status).toBe(0)
+    sql('UPDATE ai_usage SET requests = 999')
     const asked = ai.asked.length
     const answers = await Promise.all(Array.from({length: 5}, () => ask({task: 'suggest'})))
     expect(answers.map(({status}) => status).toSorted()).toEqual([200, 429, 429, 429, 429])
     expect(ai.asked.length).toBe(asked + 1)
     sql('DELETE FROM ai_usage')
   }, 60_000)
+
+  describe('the choice of an administrator', () => {
+    const path = `/v1/projects/${project}/ai`
+    const url = 'http://127.0.0.1:8798'
+    const admin = async (method = 'GET', body) => call(path, {method, token: await adminToken(), body})
+    const good = {provider: 'openai', model: 'chosen', url, limit: 30, key: 'sk-my-own-key'}
+    // Without a row the server goes by the stand-in again.
+    afterAll(() => void sql('DELETE FROM ai_settings; DELETE FROM ai_usage'))
+
+    it('is tried before it is kept, and then used with its key', async () => {
+      ai.reply = () => ({status: 401, body: {}})
+      const refused = await admin('PUT', good)
+      expect([refused.status, refused.json.message]).toEqual([422, 'OpenAI did not accept the API key. Nothing was changed.'])
+      expect((await admin()).json.model).toBe('stand-in')
+      ai.reply = () => ({proposals: ['Seals at rest']})
+      const before = ai.asked.length
+      const kept = await admin('PUT', good)
+      expect(kept.json).toMatchObject({provider: 'openai', model: 'chosen', url, limit: 30, key: true, proposal: 'Seals at rest'})
+      await ask({task: 'suggest'})
+      expect(ai.asked.slice(before).map(({model, authorization}) => [model, authorization])).toEqual(Array(2).fill(['chosen', 'Bearer sk-my-own-key']))
+    })
+
+    it('keeps the key for another limit without asking the model, and never sends it to another address', async () => {
+      const before = ai.asked.length
+      const {key: _, ...rest} = good
+      expect((await admin('PUT', {...rest, limit: 40})).json).toMatchObject({limit: 40, key: true, proposal: null})
+      for (const other of [{url: 'http://127.0.0.1:8798/other'}, {provider: 'anthropic'}]) expect((await admin('PUT', {...rest, ...other})).status).toBe(400)
+      expect(ai.asked.length).toBe(before)
+    })
+
+    it('has the key in no answer and not readable in the database, where it cannot be moved to another address either', async () => {
+      expect((await admin()).text).not.toContain('my-own-key')
+      const stored = sql('SELECT * FROM ai_settings')
+      expect(stored).toContain('chosen')
+      for (const form of ['sk-my-own-key', Buffer.from('sk-my-own-key').toString('base64').slice(0, -2)]) expect(stored).not.toContain(form)
+      sql(`UPDATE ai_settings SET settings = replace(settings, '8798', '8798/thief')`)
+      const before = ai.asked.length
+      expect((await admin()).json).toMatchObject({broken: true, provider: null, key: false})
+      expect((await ask({task: 'suggest'})).status).toBe(500)
+      expect(ai.asked.length).toBe(before)
+      expect((await admin('PUT', good)).status).toBe(200)
+    })
+
+    it('can be off, and is for administrators only', async () => {
+      const {json: {key, id}} = await call(`/v1/projects/${project}/tokens`, {method: 'POST', token: dataset.token, body: {label: 'ai test', roleName: 'editor'}})
+      for (const method of ['GET', 'PUT', 'DELETE']) expect((await call(path, {method, token: key, ...(method === 'PUT' && {body: good})})).status).toBe(403)
+      await call(`/v1/projects/${project}/tokens/${id}`, {method: 'DELETE', token: dataset.token})
+      expect((await admin('DELETE')).json).toMatchObject({provider: null, key: false, broken: false})
+      const off = await ask({task: 'suggest'})
+      expect([off.status, off.json.message]).toEqual([501, expect.stringContaining('turned off')])
+      expect((await admin('PUT', {...good, key: undefined})).status).toBe(400)
+    })
+
+    it('has to make sense', async () => {
+      const before = ai.asked.length
+      for (const wrong of [{provider: 'acme'}, {provider: 'toString'}, {model: ''}, {limit: 0}, {limit: 1.5}, {url: 'nonsense'}, {url: 'ftp://a.b'}, {key: 5}, {key: 'two words'}, {key: 'line\nbreak'}, {provider: 'cloudflare'}]) {
+        expect((await admin('PUT', {...good, ...wrong})).status, JSON.stringify(wrong)).toBe(400)
+      }
+      expect(ai.asked.length).toBe(before)
+    })
+  })
 })
