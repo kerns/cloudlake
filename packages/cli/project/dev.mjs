@@ -1,7 +1,7 @@
 // Starts the website and the Studio together: npm run dev
 // It shows what the two programs say when something is wrong. To see all of it: npm run dev -- --verbose
 import {spawn} from 'node:child_process'
-import {existsSync, readFileSync} from 'node:fs'
+import {existsSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
 import {connect} from 'node:net'
 import {dirname, join, resolve} from 'node:path'
@@ -19,6 +19,8 @@ const back = process.env.CLOUDLAKE_SETUP
 const both = alone ? 'the Studio' : 'the website and the Studio'
 const places = {website: join(import.meta.dirname, 'website'), studio: alone ? resolve(alone) : join(import.meta.dirname, 'studio')}
 const running = []
+// `npx cloudlake status` reads it, to say whether this runs.
+const sign = join(alone ? places.studio : import.meta.dirname, 'node_modules/.cloudlake-dev.json')
 let stopping = false
 let menu
 const quiet = process.stdin.isTTY && process.stdout.isTTY && !verbose
@@ -29,6 +31,7 @@ const print = (text) => { menu?.clear(); console.log(text); menu?.draw() }
 const stop = (code = 0) => {
   if (stopping) return
   stopping = true
+  rmSync(sign, {force: true})
   // Their addresses stay on the screen, so it has to say that nothing is there any more.
   if (menu) {
     menu.close()
@@ -105,6 +108,8 @@ if (website) {
 }
 // The Preview in the Studio shows the website on this computer, so that changes in its code are there too.
 const studio = await start('studio', 'sanity', ['dev', '--port', STUDIO], {address: /running at (http:\/\/[^\s]+)/, env: website && {SANITY_STUDIO_PREVIEW_URL: website}})
+
+if (!stopping) writeFileSync(sign, JSON.stringify({pid: process.pid, website, studio}))
 
 const settings = join(places.studio, '.env')
 const server = existsSync(settings) && /^SANITY_STUDIO_CLOUDLAKE_URL=(.+)$/m.exec(readFileSync(settings, 'utf8'))?.[1]

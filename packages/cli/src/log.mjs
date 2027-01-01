@@ -1,6 +1,6 @@
 // cloudlake log: what this server was asked and what it sent, for the last week.
 import {call, connection} from './lakes.mjs'
-import {Refused, mode, pause} from './ui.mjs'
+import {Refused, dim, mode, pause} from './ui.mjs'
 
 export const options = {
   follow: {type: 'boolean', short: 'f', default: false}, failed: {type: 'boolean', default: false}, full: {type: 'boolean', default: false},
@@ -9,11 +9,12 @@ export const options = {
 export const help = `Shows the requests to this server and the webhooks it sent in the last week.
 
   npx cloudlake log                                 Show the newest 50 lines
-  npx cloudlake log --follow                        Keep showing new lines until you press Ctrl+C
+  npx cloudlake tail                                Keep showing new lines until you press Ctrl+C
   npx cloudlake log --failed                        Show only failed requests
   npx cloudlake log --kind webhook                  Show only webhooks
   npx cloudlake log --json --limit all > log.ndjson Save the log to a file
 
+  -f, --follow        The same as "tail". It works with all of these.
   --kind <list>       One or more of read, change, file, live, signin, webhook, other.
   --slow <ms>         Only requests that took at least this long.
   --from <address>    Only requests from this origin, such as https://www.example.com.
@@ -37,6 +38,7 @@ export async function run({values: given}) {
     for (const line of lines.toReversed()) console.log(mode.json ? escaped(JSON.stringify(line)) : pretty(line, given.full))
   }
 
+  const people = process.stdout.isTTY && !mode.json
   const found = []
   let [newest, before] = []
   do {
@@ -48,8 +50,10 @@ export async function run({values: given}) {
   show(found)
   if (!given.follow) {
     if (found.length === 0 && !mode.json) console.log('There are no matching lines in the last week.')
+    if (people) console.log(dim('\nTo watch it live, run: npx cloudlake tail'))
     return
   }
+  if (people) console.log(dim('New lines appear here. Press Ctrl+C to stop.'))
   for (;;) {
     await pause(LOOK_MS)
     const next = await page({limit: PAGE, after: newest})

@@ -8,8 +8,8 @@ import {cloudflare, wrangler} from './cloudflare.mjs'
 import {recordOf} from './create.mjs'
 import {VERSION, compare, deploy} from './deploy.mjs'
 import {answers, attach, detach, inspect, studioHost, websiteHost, zones} from './domains.mjs'
-import {call, connection, enter, introduce, lakes, linkFor, pick, pings, query, titlesOf, usable} from './lakes.mjs'
-import {inGit} from './places.mjs'
+import {call, connection, enter, introduce, lakes, linkFor, pick, pings, query, titlesOf, usable, which} from './lakes.mjs'
+import {inGit, localProject, running} from './places.mjs'
 import {REGIONS, jurisdiction} from './regions.mjs'
 import {Refused, answer, ask, bold, browse, choose, dim, done, during, green, interactive, mode, note, red, say, sure, table, waiting, yellow} from './ui.mjs'
 
@@ -53,19 +53,24 @@ to its database at Cloudflare, without a password.
     if (given.link || (!opened && interactive())) {
       const {who, link} = await linkFor(lake, given)
       answer({link, as: who.email}, `This link opens ${bold(title)} as ${who.email}. It works once and expires in 15 minutes:\n\n  ${link}\n`)
-    } else answer({url, opened, as: who.email}, opened ? `${green('✓')} Opened ${bold(title)} as ${who.email}\n  ${dim(`To open it on another device, run: npx cloudlake open -c ${lake.name} --link`)}` : `The dashboard is at ${url}`)
+    } else answer({url, opened, as: who.email}, opened ? `${green('✓')} Opened ${bold(title)} as ${who.email}\n  ${dim(`To open it on another device, run: npx cloudlake open${which(lake)} --link`)}` : `The dashboard is at ${url}`)
     await introduce(lake.account)
   },
 }
 
 export const status = {
-  help: `Shows the state of a Cloudlake and what to do next.`,
+  help: `Shows what is online, what runs on this computer, and what to do next.`,
   async run() {
     const lake = await pick()
     const began = Date.now()
     const own = await pings(lake.url)
     const ms = Date.now() - began
     const up = own || (await pings(lake.workersUrl))
+    // A file that asks the server nothing, so that looking does not fill the log.
+    const online = (one) => one && fetch(`${one.url}/cloudlake-notices.txt`, {method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(8000)}).then(({status}) => status < 500, () => false)
+    const theirs = Promise.all([online(lake.website), online(lake.studio)])
+    const at = localProject(undefined, {inside: true})
+    const local = at && [lake.url, lake.workersUrl].includes(at.address) ? {folder: at.folder, ...running(at.folder)} : undefined
     const {project} = await connection()
     const base = `/v1/projects/${project}`
     const [people, all, day, ai] = up ? await Promise.all([call(`${base}/members`), call('/v1/datasets'), call(`${base}/log/summary`), call(`${base}/ai`).catch(() => undefined)]) : []
@@ -73,18 +78,22 @@ export const status = {
     const datasets = all?.filter(({name}) => !all.some((one) => name === `${one.name}-comments`))
     const count = (key) => day?.hours.reduce((all, one) => all + one[key], 0) ?? 0
     const [requests, failed] = [count('count'), count('failed')]
+    const [siteUp, studioUp] = await theirs
+    const said = (works) => (works ? green('online') : red('does not respond'))
     const next = [
-      !up && `It does not respond. To upload it again, run: npx cloudlake update -c ${lake.name}`,
-      compare(lake.version, VERSION) < 0 && `To update it, run: npx cloudlake update -c ${lake.name}`,
-      failed > 0 && `To see the failed requests, run: npx cloudlake log -c ${lake.name} --failed`,
-      !lake.studio && `It has no Studio at Cloudflare. To publish the one on your computer, run: npx cloudlake deploy <folder> -c ${lake.name}`,
-      people?.length === 1 && `Only one person can sign in. To add someone, run: npx cloudlake people add -c ${lake.name}`,
+      !up && `It does not respond. To upload it again, run: npx cloudlake update${which(lake)}`,
+      compare(lake.version, VERSION) < 0 && `To update it, run: npx cloudlake update${which(lake)}`,
+      local && !local.pid && `To work on it on this computer, run: npx cloudlake dev`,
+      failed > 0 && `To see the failed requests, run: npx cloudlake log --failed${which(lake)}`,
+      !lake.studio && `It has no Studio at Cloudflare. To publish the one on your computer, run: npx cloudlake deploy <folder>${which(lake)}`,
+      people?.length === 1 && `Only one person can sign in. To add someone, run: npx cloudlake people add${which(lake)}`,
     ].filter(Boolean)
-    answer({...shown(lake), answers: up, address: own ? 'ready' : 'on its way', ms, people: people?.length, datasets: datasets?.map(({name, aclMode}) => ({name, aclMode})), lastDay: {requests, failed}, ai: ai?.provider ? {provider: ai.provider, model: ai.model} : null, next}, `${table([
-      [dim('Address'), `${lake.url}  ${own ? green(`responds in ${ms} ms`) : up ? yellow('waiting for its certificate') : red('does not respond')}`],
+    answer({...shown(lake), answers: up, address: own ? 'ready' : 'on its way', ms, people: people?.length, datasets: datasets?.map(({name, aclMode}) => ({name, aclMode})), lastDay: {requests, failed}, local: local ? {folder: local.folder, running: Boolean(local.pid), website: local.website ?? null, studio: local.studio ?? null} : null, ai: ai?.provider ? {provider: ai.provider, model: ai.model} : null, next}, `${table([
+      [dim('Server'), `${lake.url}  ${own ? green(`online, ${ms} ms`) : up ? yellow('waiting for its certificate') : red('does not respond')}`],
       ...(lake.url === lake.workersUrl ? [] : [[dim('Also at'), lake.workersUrl]]),
-      [dim('Studio'), lake.studio?.url ?? 'none at Cloudflare'],
-      ...(lake.website ? [[dim('Website'), lake.website.url]] : []),
+      ...(lake.website ? [[dim('Website'), `${lake.website.url}  ${said(siteUp)}`]] : []),
+      [dim('Studio'), lake.studio ? `${lake.studio.url}  ${said(studioUp)}` : 'none at Cloudflare'],
+      ...(!local ? [] : local.pid ? [local.website, local.studio].filter(Boolean).map((url, n) => [dim(n ? '' : 'Locally'), `${url}  ${green('running')}`]) : [[dim('Locally'), 'not running']]),
       [dim('Version'), lake.version ?? 'unknown'],
       [dim('Region'), lake.region ? REGIONS.find(({code}) => code === lake.region)?.title ?? lake.region : 'Automatic'],
       [dim('Account'), lake.account.name],
@@ -92,7 +101,7 @@ export const status = {
         [dim('Datasets'), datasets.map(({name, aclMode}) => `${name} (${aclMode})`).join(', ')],
         [dim('People'), String(people.length)],
         [dim('Last 24 h'), `${some(requests, 'request')}, ${failed ? red(`${failed} failed`) : 'none failed'}`],
-        [dim('AI'), ai?.provider ? `${ai.model}, ${ai.days.find((one) => one.day === new Date().toISOString().slice(0, 10))?.requests ?? 0} of ${ai.limit} requests today` : `not set up${ai ? `. To set it up, run: npx cloudlake ai -c ${lake.name}` : ''}`],
+        [dim('AI'), ai?.provider ? `${ai.model}, ${ai.days.find((one) => one.day === new Date().toISOString().slice(0, 10))?.requests ?? 0} of ${ai.limit} requests today` : `not set up${ai ? `. To set it up, run: npx cloudlake ai${which(lake)}` : ''}`],
       ] : []),
     ])}${next.length ? `\n\n${bold('Next')}\n${next.map((one) => `  ${one}`).join('\n')}` : ''}`)
   },
@@ -180,9 +189,9 @@ creates the DNS record and the certificate. The workers.dev address keeps workin
     }
     if (studio) {
       await allow(`https://${studio}`)
-      note(`The Studio is also at https://${studio}, but it still uses ${lake.url}. To change that, publish it again: npx cloudlake deploy <folder> -c ${lake.name}`)
+      note(`The Studio is also at https://${studio}, but it still uses ${lake.url}. To change that, publish it again: npx cloudlake deploy <folder>${which(lake)}`)
     }
-    say(`\nCode that uses the old address keeps working. To change the code, run: npx cloudlake connect -c ${lake.name}`)
+    say(`\nCode that uses the old address keeps working. To change the code, run: npx cloudlake connect${which(lake)}`)
     if (mode.json) answer({url, workersUrl: lake.workersUrl, studio: studio ? `https://${studio}` : null, website: website ? `https://${website}` : null})
   },
 }

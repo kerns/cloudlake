@@ -79,7 +79,7 @@ export async function secret(message, {flag}) {
   return kept(await clack.password({message}))?.trim() ?? ''
 }
 
-const ROWS = 12
+const ROWS = 14
 const option = ([value, label, hint, disabled]) => ({value, label, hint, disabled})
 /** `options`: [value, title, hint, whether it is only shown]. */
 export async function choose(message, options, {flag, start} = {}) {

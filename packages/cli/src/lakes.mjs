@@ -1,12 +1,14 @@
 // The Cloudlakes somebody has. They are found by asking Cloudflare, so any
 // computer and any colleague with access to the account sees the same ones, and
-// there is no file to lose.
+// there is no file to lose. For a day this computer remembers where they are, but
+// never what they are like: that is asked each time.
 import {createHash, randomBytes} from 'node:crypto'
-import {existsSync, readFileSync} from 'node:fs'
+import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs'
 import {createServer} from 'node:http'
 import {join} from 'node:path'
-import {chooseAccount, cloudflare, login, wantedAccount} from './cloudflare.mjs'
+import {chooseAccount, cloudflare, home, login, wantedAccount} from './cloudflare.mjs'
 import {STUDIO_OF, WEBSITE_OF} from './deploy.mjs'
+import {localProject} from './places.mjs'
 import {Refused, browse, choose, interactive, mode, note, pause, waiting} from './ui.mjs'
 import {VERSION, compare} from './version.mjs'
 
@@ -16,7 +18,11 @@ async function read(account, name, subdomain, scripts) {
   const settings = (worker) => cloudflare(`/accounts/${account.id}/workers/scripts/${worker}/settings`)
   const [studio, website] = [`${name}-studio`, `${name}-website`]
   // The name alone does not make it ours.
-  const isOurs = (worker, mark) => (scripts.has(worker) ? settings(worker).then((it) => binding(it.bindings ?? [], 'plain_text', mark)?.text === name) : false)
+  const isOurs = async (worker, mark) => {
+    if (scripts && !scripts.has(worker)) return false
+    const it = await settings(worker).catch((error) => { if (error.more?.status === 404) return {}; throw error })
+    return binding(it.bindings ?? [], 'plain_text', mark)?.text === name
+  }
   const [{bindings = []}, domains, ours, site] = await Promise.all([
     settings(name),
     cloudflare(`/accounts/${account.id}/workers/domains`).catch(() => []),
@@ -29,7 +35,7 @@ async function read(account, name, subdomain, scripts) {
   const at = own(name)
   const [studioAt] = own(studio)
   return {
-    name, account, project: project.text, version: binding(bindings, 'plain_text', 'CLOUDLAKE_VERSION')?.text,
+    name, account, subdomain, project: project.text, version: binding(bindings, 'plain_text', 'CLOUDLAKE_VERSION')?.text,
     region: binding(bindings, 'plain_text', 'REGION')?.text ?? '', database: db.database_id ?? db.id, bucket: media.bucket_name, jurisdiction: media.jurisdiction,
     workersUrl: workers, domains: at, url: at[0] ? `https://${at[0]}` : workers,
     ...(ours && {studio: {name: studio, url: studioAt ? `https://${studioAt}` : subdomain && `https://${studio}.${subdomain}.workers.dev`}}),
@@ -57,7 +63,37 @@ export async function lakes(accounts) {
       return []
     }
   }))
-  return found.flat().filter(Boolean).sort((a, b) => a.name.localeCompare(b.name))
+  const all = found.flat().filter(Boolean).sort((a, b) => a.name.localeCompare(b.name))
+  if (!accounts && !wantedAccount()) await remember(all)
+  return all
+}
+
+const PLACES = () => home('places.json')
+const DAY_MS = 24 * 3_600_000
+let email
+async function remember(all) {
+  const places = all.map(({name, account, subdomain, url, workersUrl}) => ({name, account: {id: account.id, name: account.name}, subdomain, at: [url, workersUrl]}))
+  try {
+    mkdirSync(home(), {recursive: true, mode: 0o700})
+    writeFileSync(PLACES(), JSON.stringify({time: Date.now(), email: (await login()).email, places}), {mode: 0o600})
+  } catch {
+    // Then the next command looks for them again.
+  }
+}
+/** The one with this name or address, as it is now, without looking through all accounts. Nothing when that is not certain. */
+async function remembered(wanted) {
+  try {
+    const known = JSON.parse(readFileSync(PLACES(), 'utf8'))
+    if (!(Date.now() - known.time < DAY_MS)) return
+    const account = wantedAccount()?.toLowerCase()
+    const found = known.places.filter((one) => (one.name === wanted || one.at.includes(wanted)) && (!account || [one.account.id, one.account.name.toLowerCase()].includes(account)))
+    if (found.length !== 1) return
+    const lake = await read(found[0].account, found[0].name, found[0].subdomain)
+    email = known.email
+    return lake
+  } catch {
+    // Gone, or another login: the search says what is the matter.
+  }
 }
 
 /** The address in the settings of a folder, which `cloudlake connect` put there. */
@@ -69,11 +105,17 @@ export function addressIn(folder = process.cwd()) {
   }
 }
 
+/** What somebody has to add to a command for this one: nothing in its own folder, or when there is no other. */
+export const which = (lake) => (lake.only || [lake.url, lake.workersUrl].includes(localProject()?.address ?? addressIn()) ? '' : ` -c ${lake.name}`)
+
 /** The one a command is about: by name or address, by this folder, the only one, or asked. */
 export const pick = (wanted = process.env.CLOUDLAKE) => (picked ??= choice(wanted).catch((error) => { picked = undefined; throw error }))
 let picked
 
 async function choice(wanted) {
+  const here = localProject()?.address ?? addressIn()
+  const known = (wanted || here) && await waiting('Connecting', () => remembered((wanted || here).replace(/\/$/, '')))
+  if (known) return known
   await login()
   const all = await waiting('Looking for your Cloudlakes', lakes)
   if (!all.length) throw new Refused('This Cloudflare account has no Cloudlake yet. To create one, run: npx cloudlake create')
@@ -84,11 +126,10 @@ async function choice(wanted) {
     if (found.length === 1) return found[0]
     throw new Refused(found.length ? `Several accounts have a Cloudlake "${wanted}". Use its address instead:\n${names}` : `There is no Cloudlake "${wanted}". Your Cloudlakes are:\n${names}`, {code: 2})
   }
-  const here = addressIn()
   const near = here && all.find(is(here))
   if (near) return near
   if (here) throw new Refused(`This folder is connected to ${here}, but your Cloudflare login has no access to it. Choose another one with -c <id>:\n${names}`, {code: 2, missing: '-c'})
-  if (all.length === 1) return all[0]
+  if (all.length === 1) return Object.assign(all[0], {only: true})
   if (!interactive()) throw new Refused(`You have several Cloudlakes. Add -c <id> to choose one:\n${names}`, {code: 2, missing: '-c'})
   const titles = await waiting('Looking for your Cloudlakes', () => titlesOf(all))
   return choose('Which Cloudlake do you want to use?', all.map((one, n) => [one, titles[n], one.url]), {flag: '-c'})
@@ -115,7 +156,7 @@ async function admin(lake, as) {
   if (!all.length) throw new Refused(`${lake.name} has no admin yet. To finish its setup, run: npx cloudlake create --id ${lake.name}`)
   const same = (email) => all.find((one) => one.email.toLowerCase() === email?.toLowerCase())
   if (as && !same(as)) throw new Refused(`${as} is not an admin of ${lake.name}. Admins: ${all.map(({email}) => email).join(', ')}`)
-  return same(as) ?? same((await login()).email) ?? all[0]
+  return same(as) ?? same(email ?? (await login()).email) ?? all[0]
 }
 
 const sessions = []

@@ -8,6 +8,7 @@ const server = {now: {}, sent: []}
 vi.mock('../../packages/cli/src/lakes.mjs', async () => {
   const {Refused} = await import('../../packages/cli/src/ui.mjs')
   return {
+    which: () => '',
     connection: async () => ({project: 'notes', lake: {name: 'notes', account: {id: 'account'}}}),
     call: async (path, method = 'GET', body) => {
       expect(path).toBe('/v1/projects/notes/ai')

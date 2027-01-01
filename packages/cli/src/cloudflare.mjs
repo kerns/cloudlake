@@ -59,7 +59,7 @@ export async function login() {
 
 let token
 // Without its log: Wrangler writes what it prints to a file, and here that is the key itself.
-const bearer = () => (token ??= process.env.CLOUDFLARE_API_TOKEN ? Promise.resolve(process.env.CLOUDFLARE_API_TOKEN) : wrangler(['auth', 'token'], {log: false}).then(({stdout}) => stdout.trim().split('\n').at(-1).trim()))
+const bearer = () => (token ??= process.env.CLOUDFLARE_API_TOKEN ? Promise.resolve(process.env.CLOUDFLARE_API_TOKEN) : wrangler(['auth', 'token'], {log: false}).then(({stdout}) => stdout.trim().split('\n').at(-1).trim()).catch((error) => { token = undefined; throw error }))
 
 export class CloudflareError extends Refused {}
 

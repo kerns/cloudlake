@@ -5,7 +5,7 @@ Cloudlake is a self-hosted backend for [Sanity Studio](https://github.com/sanity
 ![Sanity Studio running on Cloudlake: a website in the Preview pane, with the fields of the page next to it](docs/images/studio.png)
 
 > [!NOTE]
-> This is the first release. Try it on a test project before you trust it with a real one, and [export](docs/moving.md) your content regularly. There are no automatic backups yet.
+> This is an early release. Try it on a test project before you trust it with a real one, and [export](docs/moving.md) your content regularly. There are no automatic backups yet.
 
 Cloudlake is an independent project. It is not affiliated with or endorsed by Sanity or Cloudflare.
 

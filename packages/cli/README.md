@@ -12,7 +12,11 @@ Once it's running, these are the commands you'll use most:
 
 | Command | What it does |
 | --- | --- |
+| `npx cloudlake` | Opens a menu of what you can do with your project |
 | `npx cloudlake open` | Opens the dashboard and signs you in |
+| `npx cloudlake dev` | Starts the website and the Studio on your computer |
+| `npx cloudlake status` | Shows what is online and what runs on your computer |
+| `npx cloudlake tail` | Shows every request as it happens |
 | `npx cloudlake demo` | Adds a demo website with sample content |
 | `npx cloudlake connect <folder>` | Connects a website or Studio you already have |
 | `npx cloudlake import` | Imports content |

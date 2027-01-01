@@ -4,17 +4,20 @@
 
 | To | Run |
 | --- | --- |
+| Open a menu of what you can do | `npx cloudlake` |
 | Open the dashboard, signed in | `npx cloudlake open` |
-| See how it is doing, and what to do next | `npx cloudlake status` |
+| Start the website and the Studio on this computer | `npx cloudlake dev` |
+| See what is online, what runs on this computer, and what to do next | `npx cloudlake status` |
 | Choose a new password for yourself | `npx cloudlake people reset` |
 | Add somebody, or give them a new password | `npx cloudlake people add anna@example.com` |
-| See requests as they happen | `npx cloudlake log --follow` |
+| See requests as they happen | `npx cloudlake tail` |
 | Use a domain of your own | `npx cloudlake domain cms.example.com` |
 | Publish your Studio, so that editors can use it in any browser | `npx cloudlake deploy` |
 | Add a demo website, with a Studio that previews it | `npx cloudlake demo` |
 | Save a dataset in a file | `npx cloudlake export` |
 
-`npx cloudlake --help` lists the rest. `npx cloudlake list` shows every Cloudlake in the account, and `-c <id>` chooses the one to use.
+`npx cloudlake --help` lists the rest. `npx cloudlake list` shows every Cloudlake in the account, and `-c <id>` chooses the one to use. In the folder of a project
+you can leave it out. For a day, your computer remembers where a Cloudlake is, so that a command does not have to look through your accounts.
 
 **For scripts and agents:** nothing is asked without a terminal. What is missing is named in the error, `--json` answers in JSON,
 and `--yes` confirms. Exit code 2 means that the command was not complete, 3 that a person has to do something at Cloudflare first.
@@ -153,7 +156,7 @@ What the server was asked and what it did, as it happens: queries, changes, pict
 In the dashboard under **Log**, or in the terminal:
 
 ```sh
-npx cloudlake log --follow                      # every new line, until Ctrl+C
+npx cloudlake tail                              # every new line, until Ctrl+C
 npx cloudlake log --failed                      # what went wrong
 npx cloudlake log --kind read --slow 500        # queries that took half a second or more
 npx cloudlake log --limit all --json > log.ndjson
@@ -178,7 +181,7 @@ npx cloudlake log --help
   and `before` or `after` with the `id` of a line.
 
 Cost: one more request to a Durable Object and two rows (one to write, one to delete) for every 100 lines, or for every 2 seconds in which a server process
-is busy. For a small site that stays inside what the plan includes. An open Log page, or `--follow`, asks every 2 seconds: 1,800 requests an hour.
+is busy. For a small site that stays inside what the plan includes. An open Log page, or `tail`, asks every 2 seconds: 1,800 requests an hour.
 
 ## Queries from the terminal, and why one is slow
 

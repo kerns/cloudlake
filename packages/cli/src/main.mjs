@@ -1,5 +1,6 @@
 // Finds the command, reads its options, and says what went wrong in one way.
 import {parseArgs} from 'node:util'
+import {localProject} from './places.mjs'
 import {VERSION, newer} from './version.mjs'
 import {Refused, bold, choose, dim, failing, interactive, mode, note} from './ui.mjs'
 
@@ -11,6 +12,7 @@ const COMMANDS = {
   connect: [() => import('./connect.mjs'), 'Connect an existing website or Studio', 'Start'],
   studio: [() => import('./studio.mjs'), 'Create a Sanity Studio', 'Start'],
   demo: [() => import('./demo.mjs'), 'Add a demo website with sample content', 'Start'],
+  dev: [() => import('./dev.mjs'), 'Start the website and the Studio on this computer', 'Use'],
   deploy: [() => import('./studio.mjs').then(({deploy}) => deploy), 'Publish your Studio to your Cloudflare account', 'Use'],
   list: [manage('list'), 'List your Cloudlakes', 'Use'],
   open: [manage('open'), 'Open the dashboard, signed in', 'Use'],
@@ -28,7 +30,7 @@ const COMMANDS = {
 }
 // What people try first, coming from other tools.
 const ALSO = {
-  new: 'create', example: 'demo', sample: 'demo', website: 'demo', init: 'create', setup: 'create', ls: 'list', dashboard: 'open', login: 'open', logs: 'log', groq: 'query', explain: 'query', llm: 'ai', model: 'ai', tail: 'log', users: 'people', members: 'people', invite: 'people',
+  start: 'dev', serve: 'dev', run: 'dev', new: 'create', example: 'demo', sample: 'demo', website: 'demo', init: 'create', setup: 'create', ls: 'list', dashboard: 'open', login: 'open', logs: 'log', groq: 'query', explain: 'query', llm: 'ai', model: 'ai', tail: 'log', users: 'people', members: 'people', invite: 'people',
   tokens: 'keys', token: 'keys', key: 'keys', hooks: 'webhooks', webhook: 'webhooks', hook: 'webhooks', upgrade: 'update', publish: 'deploy', domains: 'domain', backup: 'export', rm: 'remove', delete: 'remove', move: 'import', restore: 'import',
 }
 const GLOBAL = {
@@ -55,7 +57,9 @@ ${EVERYWHERE}
 /** What `npx cloudlake` offers. The rest is in --help. */
 const MENU = [
   ['open', 'Open the dashboard', 'signed in'],
-  ['status', 'Show its status', 'and what to do next'],
+  ['dev', 'Start working on it', 'starts the website and the Studio on this computer'],
+  ['status', 'Show its status', 'online and on this computer'],
+  ['log --follow', 'Watch the log', 'every request, as it happens'],
   ['people add', 'Add a person', 'gives you a link to send them'],
   ['deploy', 'Publish the Studio', 'after you change its code'],
   ['ai', 'Set up AI', 'the model for editors, and its use'],
@@ -75,7 +79,7 @@ async function home() {
   const lake = await pick()
   process.env.CLOUDLAKE = lake.name
   process.env.CLOUDLAKE_ACCOUNT = lake.account.id
-  const chosen = await choose(`What do you want to do with ${bold(lake.name)}?`, MENU).catch((error) => { if (error.code !== 130) throw error })
+  const chosen = await choose(`What do you want to do with ${bold(lake.name)}?`, MENU.filter(([one]) => one !== 'dev' || localProject(undefined, {inside: true}))).catch((error) => { if (error.code !== 130) throw error })
   if (!chosen) return void console.log(`\n${AGAIN}`)
   return chosen.split(' ')
 }
@@ -110,7 +114,7 @@ async function command(args) {
     throw new Refused(`Unknown command "${asked}".${near.length ? ` Did you mean ${near.join(' or ')}?` : ''}\nTo list all commands, run: npx cloudlake --help`, {code: 2})
   }
   const it = await COMMANDS[name][0]()
-  const rest = args.toSpliced(first.index, 1)
+  const rest = [...args.toSpliced(first.index, 1), ...(asked === 'tail' ? ['--follow'] : [])]
   if (has('help')) return console.log(`${bold(`cloudlake ${name}`)}\n\n${it.help}\n\nOptions for every command:\n${['create', 'list'].includes(name) ? EVERYWHERE.slice(EVERYWHERE.indexOf('  --account')) : EVERYWHERE}`)
   const {values, positionals} = parseArgs({args: rest, options: {...GLOBAL, ...it.options}, allowPositionals: true})
   use(values)

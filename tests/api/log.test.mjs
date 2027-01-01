@@ -65,6 +65,13 @@ describe('a request in the log', () => {
     expect(line).toMatchObject({kind: 'read', status: 400, error: answer.json.error.description})
   })
 
+  it('does not count it as a failure that nobody is signed in yet', async () => {
+    const tag = `studio.${mark()}`
+    expect((await call(`/${V}/users/me?tag=${tag}`, {headers: {authorization: 'Bearer cls_unknown'}})).status).toBe(401)
+    expect(await lines(tag)).toMatchObject([{status: 401}])
+    expect((await log(`?text=${tag}&failed=true`)).json.lines).toEqual([])
+  })
+
   it('shows a website that is not on the list', async () => {
     const origin = `https://test-${mark()}.example.com`
     await call(`/${V}/data/query/${ds.name}?query=1`, {headers: {origin}})

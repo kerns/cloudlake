@@ -365,7 +365,10 @@ export async function summary(call: Call): Promise<Response> {
   return Response.json(await logStub(call.env, call.project.id).summary(), {headers: PRIVATE})
 }
 
-export const isFailure = ({status, blocked, error}: Line) => status === null || status >= 400 || Boolean(blocked) || Boolean(error)
+/** Every Studio asks first who is signed in, and for nobody the answer is a 401. That is no failure. */
+const nobodyYet = ({status, path}: Line) => status === 401 && /\/users\/me$/.test(path ?? '')
+export const isFailure = (line: Line) => !nobodyYet(line) && wentWrong(line)
+const wentWrong = ({status, blocked, error}: Line) => status === null || status >= 400 || Boolean(blocked) || Boolean(error)
 
 function matches(line: Line, {kinds, failed, blocked, slow, from, text}: Ask): boolean {
   if (kinds && !kinds.includes(line.kind)) return false

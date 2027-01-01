@@ -3,7 +3,7 @@
 // same under AI. The menu itself is the Studio plugin @kerns/cloudlake-studio-ai.
 import {join} from 'node:path'
 import {LIMIT, MODELS, PROVIDERS, titled} from '@kerns/cloudlake-server/connect/models.mjs'
-import {call, connection} from './lakes.mjs'
+import {call, connection, which} from './lakes.mjs'
 import {checkout} from './places.mjs'
 import {Refused, answer, aside, ask, bold, choose, dim, during, interactive, mode, say, secret, sure, table} from './ui.mjs'
 
@@ -109,7 +109,7 @@ async function wanted(now, given, again) {
 }
 
 function show(now, lake) {
-  const at = lake ? ` -c ${lake.name}` : ''
+  const at = lake ? which(lake) : ''
   if (now.broken) return answer(now, `The AI settings of this server are not valid. To choose a model again, run: npx cloudlake ai setup${at}\nTo delete the settings, run: npx cloudlake ai off${at}`)
   if (!now.provider) return answer(now, `AI is turned off. To use Cloudflare Workers AI, run: npx cloudlake ai${at} --provider cloudflare\nTo choose from all models in a terminal, run: npx cloudlake ai${at}`)
   const day = now.days.find((one) => one.day === new Date().toISOString().slice(0, 10))
