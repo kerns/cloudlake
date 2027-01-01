@@ -10,7 +10,7 @@ import {Input} from '@/components/ui/input'
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger} from '@/components/ui/dropdown-menu'
 import {Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar} from '@/components/ui/sidebar'
 import {Toaster} from '@/components/ui/sonner'
-import {DeskProvider, openStudio, useDesk, useLists} from './desk'
+import {DeskProvider, loadSites, openStudio, useDesk, useLists} from './desk'
 import {Confirm, type Form, FormDialog, type Handover, type Question} from './dialogs'
 import {Datasets} from './pages/Datasets'
 import {Tokens} from './pages/Tokens'
@@ -194,7 +194,11 @@ export function Welcome({guest: {name, email, needsPassword, project, enter}}: {
     if (password !== undefined && password.length < 12) return setWrong('Use at least 12 characters.')
     setBusy(true)
     try {
-      await enter(password)
+      const me = await enter(password)
+      // Somebody new who writes came for the Studio. An admin came for the dashboard.
+      const studio = password !== undefined && me.role !== 'administrator' && openStudio(await loadSites().catch(() => []))
+      if (studio) location.assign(studio.origin)
+      else location.reload()
     } catch (error) {
       setWrong((error as Error).message)
       setBusy(false)
@@ -223,11 +227,11 @@ export function Welcome({guest: {name, email, needsPassword, project, enter}}: {
 function Account({signOut}: {signOut: () => void}) {
   const {me, name, open, sites} = useDesk()
   useFresh(sites)
-  useEffect(() => { document.title = `Admins only | ${name}` }, [name])
+  useEffect(() => { document.title = `Account | ${name}` }, [name])
   const studio = openStudio(sites.rows)
   return (
     <Door name={name}>
-      <Heading title="Admins only">You are signed in as {me.name}, {roleOf(me.role)}. Only admins can use this dashboard. You edit content in the Studio.</Heading>
+      <Heading title={`Hello ${me.name}`}>You are signed in as {roleOf(me.role)}. {studio ? 'Your content is in the Studio.' : 'Your content is in the Studio. Ask an admin for its address.'} Only admins can use the dashboard.</Heading>
       <div className="flex flex-col gap-2">
         {studio && <LinkButton href={studio.origin}>Open Studio</LinkButton>}
         <Button variant="outline" onClick={() => changePassword(open, me)}>Change password</Button>

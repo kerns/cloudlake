@@ -281,3 +281,4 @@ Newest last. Each entry says what was chosen and why.
     nothing else; `NO_UPDATE_NOTIFIER` or `CI` turns it off.
 98. **A project is ready for Git, but Cloudlake never uses Git for anybody.** It makes no repository, commit or push, and no workflow. New folders get a `.gitignore` that leaves out keys, exports and leftovers. `connect` adds one line to somebody's own
     `.gitignore`, and only when Git would otherwise take `.env.local`. When that file is in Git already, it says so and writes no token. `export` and `keys --to` warn when they write something private to a place that Git would take.
+99. **Editors go to the Studio.** Somebody new who is not an admin chooses a password and then lands in the Studio, not on a page that is closed to them. Allowed origins are links; blocked ones are not, because anybody can put an address there.

@@ -151,6 +151,13 @@ export const Facts = ({of}: {of: [string, ReactNode][]}) => (
 /** An address, which may go on to the next line after a slash or a full stop. */
 export const Address = ({children, before}: {children: string; before?: string}) => <span className="wrap-break-word">{before && <span className="text-muted-foreground">{before}</span>}{children.split(/(?<=[/.])(?![/.])/).map((bit, n) => <Fragment key={n}>{bit}<wbr /></Fragment>)}</span>
 
+/** The same, and it opens. Not one with a * in it: that is no address. */
+export const SiteLink = ({origin}: {origin: string}) => {
+  const [before] = /^https:\/\//.exec(origin) ?? []
+  const text = <Address before={before}>{before ? origin.slice(before.length) : origin}</Address>
+  return /^https?:\/\/[^*]+$/.test(origin) ? <a href={origin} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">{text}</a> : text
+}
+
 /** What a program sent or asked, as it is. */
 export const Code = ({title, children}: {title: string; children?: string}) => (
   <div className="flex min-w-0 flex-col gap-1.5 text-xs">

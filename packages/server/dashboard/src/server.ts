@@ -182,7 +182,7 @@ export function signIn() {
 const ended = () => toast.error('Your session has expired', {id: 'ended', duration: Infinity, action: {label: 'Sign in', onClick: signIn}})
 
 /** Somebody with a link from an admin or the command line. */
-export interface Guest { name: string; email: string; needsPassword: boolean; project: string; enter: (password?: string) => Promise<void> }
+export interface Guest { name: string; email: string; needsPassword: boolean; project: string; enter: (password?: string) => Promise<Me> }
 
 const use = async (code: string) => {
   const {token} = await api<{token: string}>(`/v1/auth/fetch?sid=${part(code)}`)
@@ -217,8 +217,9 @@ export async function arrive(): Promise<Me | Guest | undefined> {
           used = true
           // Until now, so that loading the page again shows it again.
           tidy()
-          if (password !== undefined) await api(`${base}/members/${part((await api<Me>('/v1/users/me')).id)}/password`, 'PUT', {password})
-          location.reload()
+          const me = await api<Me>('/v1/users/me')
+          if (password !== undefined) await api(`${base}/members/${part(me.id)}/password`, 'PUT', {password})
+          return me
         },
       }
     }

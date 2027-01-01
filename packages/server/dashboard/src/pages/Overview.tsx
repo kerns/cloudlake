@@ -183,7 +183,7 @@ export const client = createClient({
 const Addresses = ({studio, prompt}: {studio?: string; prompt: string}) => (
   <Section title="Project">
     <Frame className="flex flex-1 flex-col text-xs"><dl className="flex flex-1 flex-col">{([['Project ID', PROJECT, IdentificationCardIcon], ['API', location.origin, PlugsConnectedIcon], ...(studio ? [['Studio', studio, PencilSimpleLineIcon]] : [])] as [string, string, Icon][]).map(([label, value, Shape]) => (
-      <div key={label} className="flex min-h-(--row) flex-1 items-center gap-3 border-t pr-(--end) pl-(--pad) first:border-t-0"><Sign of={Shape} /><dt className="w-20 shrink-0 text-muted-foreground">{label}</dt><dd className="min-w-0 flex-1 truncate font-medium">{bare(value)}</dd><CopyButton text={value} what={label} label={`Copy the ${label}`} /></div>
+      <div key={label} className="flex min-h-(--row) flex-1 items-center gap-3 border-t pr-(--end) pl-(--pad) first:border-t-0"><Sign of={Shape} /><dt className="w-20 shrink-0 text-muted-foreground">{label}</dt><dd className="min-w-0 flex-1 truncate font-medium">{value === studio ? <a href={studio} target="_blank" rel="noopener" className="underline-offset-4 hover:underline">{bare(studio)}</a> : bare(value)}</dd><CopyButton text={value} what={label} label={`Copy the ${label}`} /></div>
     ))}</dl>
       <div className="flex min-h-(--row) items-center gap-3 border-t px-(--pad) py-(--near)"><Sign of={TerminalWindowIcon} /><p className="min-w-0 flex-1 text-pretty text-muted-foreground">Paste the prompt into a coding agent, and it connects your website.</p><Button variant="outline" size="sm" onClick={() => copy(prompt, 'Prompt')}>Copy prompt</Button></div>
     </Frame>

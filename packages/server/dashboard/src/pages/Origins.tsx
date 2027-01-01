@@ -4,7 +4,7 @@ import {ShieldCheck, ShieldOff} from 'lucide-react'
 import {toast} from 'sonner'
 import {Button} from '@/components/ui/button'
 import {type Desk, isLocal, loadSites, useDesk} from '../desk'
-import {Address, Lead, More, None, Page, Section, focusHeading} from '../parts'
+import {Address, Lead, More, None, Page, Section, SiteLink, focusHeading} from '../parts'
 import {Trash} from '../icons'
 import {type LogPage, type Site, PROJECT, api, bare, base, date, here, moment, useFresh, useList} from '../server'
 import {Listed, columnsOf} from '../table'
@@ -40,7 +40,7 @@ export const addOrigin = ({open, sites}: Desk, start?: string, credentials = fal
 
 const column = columnsOf<Site>()
 const COLUMNS = column.columns([
-  column.accessor(({origin}) => bare(origin), {id: 'origin', header: 'Origin', meta: {lead: true}, cell: ({row: {original: {origin}}}) => <Lead of={GlobeSimpleIcon}><Address before={/^https:\/\//.exec(origin)?.[0]}>{bare(origin)}</Address></Lead>}),
+  column.accessor(({origin}) => bare(origin), {id: 'origin', header: 'Origin', meta: {lead: true}, cell: ({row: {original: {origin}}}) => <Lead of={GlobeSimpleIcon}><SiteLink origin={origin} /></Lead>}),
   column.accessor(({allowCredentials}) => (allowCredentials ? 'Allowed' : 'Not allowed'), {id: 'credentials', header: 'Credentials', meta: {className: 'whitespace-nowrap'}}),
   column.accessor('createdAt', {header: 'Added', sortDescFirst: true, meta: {className: 'max-lg:hidden text-muted-foreground whitespace-nowrap'}, cell: ({getValue}) => date(getValue())}),
   column.display({id: 'more', meta: {end: true}, cell: ({row}) => <Actions of={row.original} />}),
@@ -65,7 +65,7 @@ function Actions({of: one}: {of: Site}) {
   return <More of={bare(one.origin)} actions={[one.allowCredentials ? {title: 'Disallow credentials…', icon: ShieldOff, run: block} : {title: 'Allow credentials…', icon: ShieldCheck, run: allow}, {title: 'Remove…', icon: Trash, gone: true, run: remove}]} />
 }
 
-/** An origin the browser turned away, because it is not on the list. */
+/** An origin the browser turned away, because it is not on the list. No link: anybody can put an address there. */
 interface Refused { origin: string; requests: number; last: string }
 const BLOCKED_SHOWN = 5
 

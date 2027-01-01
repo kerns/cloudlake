@@ -88,6 +88,8 @@ test('dashboard: people are added, given a role, and removed', async ({page, doc
 
   // An editor may sign in here, but sees none of it.
   const other = await page.context().browser().newContext({ignoreHTTPSErrors: true})
+  // Which Studio is first in the list differs by machine, and it need not run.
+  await other.route((url) => url.origin !== new URL(api).origin, (route) => route.fulfill({contentType: 'text/html', body: '<h1>A Studio</h1>'}))
   const theirs = await other.newPage()
   // Also in a tab that was at the sign-in page just before.
   await theirs.goto(`${api}/admin`)
@@ -103,6 +105,13 @@ test('dashboard: people are added, given a role, and removed', async ({page, doc
   await expect(theirs.getByRole('alert')).toHaveText('Use at least 12 characters.')
   await theirs.getByLabel('Password').fill(guest.password)
   await theirs.getByRole('button', {name: 'Save and continue'}).click()
+  // An editor came for the Studio, not for a page that is closed to them.
+  await expect(theirs.getByText('A Studio')).toBeVisible()
+  const studios = (await call(`/v1/projects/${project}/cors`, {token: docs.token})).json.filter((one) => one.allowCredentials)
+  expect(studios.map((one) => one.origin)).toContain(new URL(theirs.url()).origin)
+  await theirs.goto(`${api}/admin`)
+  await expect(heading(theirs, /^Hello /)).toBeVisible()
+  await expect(theirs.getByRole('link', {name: 'Open Studio'})).toBeVisible()
   await expect(theirs.getByRole('button', {name: 'Change password'})).toBeVisible()
   await expect(theirs.getByRole('navigation')).toHaveCount(0)
   await expect(theirs.getByRole('table')).toHaveCount(0)
@@ -333,6 +342,7 @@ test('dashboard: a dataset asks before it is public or gone, an origin before it
   await page.getByRole('textbox', {name: 'Origin'}).fill(`${name}.example.com/some/page`)
   await page.getByRole('dialog').getByRole('button', {name: 'Add origin'}).click()
   await expect(row(page, name)).toContainText('Not allowed')
+  await expect(row(page, name).getByRole('link')).toHaveAttribute('href', `https://${name}.example.com`)
   expect(await allowed()).toBe(false)
   await more(page, `${name}.example.com`, 'Allow credentials…')
   await page.getByRole('alertdialog').getByRole('button', {name: 'Allow credentials'}).click()
@@ -353,9 +363,9 @@ test('the plugin opens Manage project in the dashboard with the same session', a
   await page.context().route(/^https:\/\/(?:www\.)?sanity\.io\//, (route) => route.abort())
   const [admin] = await Promise.all([page.waitForEvent('popup'), page.getByRole('link', {name: /Manage project/}).first().click()])
   await expect(admin).toHaveURL((url) => [api, own].includes(url.origin))
-  // Eva is an editor: the dashboard knows her without asking, and says it is not for her.
-  await expect(heading(admin, 'Admins only')).toBeVisible()
-  await expect(admin.getByText('You are signed in as Eva')).toBeVisible()
+  // Eva is an editor: the dashboard knows her without asking, and leads her to the Studio.
+  await expect(heading(admin, /^Hello Eva/)).toBeVisible()
+  await expect(admin.getByText('Only admins can use the dashboard')).toBeVisible()
   // Signing out there ends the Studio too; until then, a new Studio takes one click.
   const another = await page.context().newPage()
   await another.goto('/structure')
