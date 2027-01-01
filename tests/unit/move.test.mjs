@@ -81,7 +81,7 @@ describe('a later import', () => {
   it('never touches what was edited or made here', () => {
     expect(run([doc('a', 's1', 'A')], [doc('a', 'l2', 'Mine')], seen).keep).toEqual(['edited in Cloudlake'])
     expect(run([doc('a', 's2', 'New')], [doc('a', 'l2', 'Mine')], seen)).toEqual({...nothing, keep: ['edited in both places']})
-    expect(run([], [doc('a', 'l2', 'Mine')], seen)).toEqual({...nothing, keep: ['deleted in Sanity, edited in Cloudlake']})
+    expect(run([], [doc('a', 'l2', 'Mine')], seen)).toEqual({...nothing, keep: ['deleted in the original, edited in Cloudlake']})
     expect(run([doc('a', 's1', 'A')], [], seen)).toEqual({...nothing, keep: ['deleted in Cloudlake']})
     expect(run([], [doc('own', 'l1', 'Mine')], {})).toEqual(nothing)
     expect(run([doc('a', 's1', 'A')], [doc('a', 'l1', 'Mine')], {})).toEqual({...nothing, keep: ['edited in both places']})

@@ -86,7 +86,7 @@ export function plan(source, here, seen = {}, writing = new Set()) {
   const there = new Set(source.documents.map(({_id}) => _id))
   for (const [id, doc] of ours) {
     if (there.has(id) || !seen[id]) continue
-    if (touched(doc)) out.keep.push({id, why: 'deleted in Sanity, edited in Cloudlake'})
+    if (touched(doc)) out.keep.push({id, why: 'deleted in the original, edited in Cloudlake'})
     else out.remove.push(id)
   }
   const has = new Set(here.filter(isAsset).map(({_id}) => _id))

@@ -7,7 +7,7 @@ import {Refused, bold, choose, dim, failing, interactive, mode, note} from './ui
 const manage = (name) => () => import('./manage.mjs').then((all) => all[name])
 const COMMANDS = {
   create: [() => import('./create.mjs'), 'Create a Cloudlake in your Cloudflare account', 'Start'],
-  import: [() => import('./import.mjs'), 'Copy content from Sanity or from a file', 'Start'],
+  import: [() => import('./import.mjs'), 'Import content', 'Start'],
   connect: [() => import('./connect.mjs'), 'Connect an existing website or Studio', 'Start'],
   studio: [() => import('./studio.mjs'), 'Create a Sanity Studio', 'Start'],
   demo: [() => import('./demo.mjs'), 'Add a demo website with sample content', 'Start'],

@@ -13,10 +13,10 @@ export const home = (...path) => join(process.env.XDG_CONFIG_HOME ?? join(homedi
 const WRANGLER = join(dirname(createRequire(import.meta.url).resolve('wrangler/package.json')), 'bin/wrangler.js')
 
 /** Runs Wrangler; its answer, or an error with what it said. */
-export async function wrangler(args, {input, cwd = root, allowFailure = false, show = false, account} = {}) {
+export async function wrangler(args, {input, cwd = root, allowFailure = false, show = false, account, log = true} = {}) {
   const {status, stdout, output} = await run(process.execPath, [WRANGLER, ...args], {
     cwd, input, ...(show && {stdio: 'inherit'}),
-    env: {...process.env, WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', ...(!show && {CI: '1'}), ...(account && {CLOUDFLARE_ACCOUNT_ID: account})},
+    env: {...process.env, WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', ...(!show && {CI: '1'}), ...(account && {CLOUDFLARE_ACCOUNT_ID: account}), ...(!log && {WRANGLER_WRITE_LOGS: 'false'})},
   })
   if (status !== 0 && !allowFailure) throw new Refused(`${explained(output)}\n  From: wrangler ${args.filter((one) => !one.startsWith('-')).slice(0, 4).join(' ')}`)
   return {ok: status === 0, output, stdout}
@@ -58,7 +58,8 @@ export async function login() {
 }
 
 let token
-const bearer = () => (token ??= process.env.CLOUDFLARE_API_TOKEN ? Promise.resolve(process.env.CLOUDFLARE_API_TOKEN) : wrangler(['auth', 'token']).then(({stdout}) => stdout.trim().split('\n').at(-1).trim()))
+// Without its log: Wrangler writes what it prints to a file, and here that is the key itself.
+const bearer = () => (token ??= process.env.CLOUDFLARE_API_TOKEN ? Promise.resolve(process.env.CLOUDFLARE_API_TOKEN) : wrangler(['auth', 'token'], {log: false}).then(({stdout}) => stdout.trim().split('\n').at(-1).trim()))
 
 export class CloudflareError extends Refused {}
 

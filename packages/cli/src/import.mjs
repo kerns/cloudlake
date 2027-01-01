@@ -1,5 +1,5 @@
-// cloudlake import: moves a Sanity project to a Cloudlake. Sanity is only read,
-// never changed. With a file it restores a dataset export instead.
+// cloudlake import: copies the content of a project at Sanity, which is only read, or of an export file.
+// What people read here names no other service (DECISIONS 106); docs/moving.md says what it works with.
 import {execFileSync} from 'node:child_process'
 import {existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
@@ -16,27 +16,29 @@ export const options = {
   site: {type: 'string', multiple: true, default: []}, project: {type: 'string'}, dataset: {type: 'string'}, to: {type: 'string'},
   check: {type: 'boolean', default: false}, private: {type: 'boolean', default: false}, replace: {type: 'boolean', default: false},
 }
-export const help = `Copies documents, drafts, images and files from a Sanity project. It changes nothing at
-Sanity. After copying, it compares every document and file.
+export const help = `Imports documents, drafts, images and files from a project or from a file. It changes
+nothing in that project. After copying, it compares every document and file.
 
   npx cloudlake import                              Ask for everything it needs
   npx cloudlake import --site ../my-site --check    Check the project without copying
   npx cloudlake import --project abc12345 --yes     Copy the content without asking
 
   --site <folder>    The code of your website or Studio. You can use it twice.
-  --project <id>     The Sanity project ID.
-  --dataset <name>   The dataset at Sanity. The default is production.
+  --project <id>     The ID of the project to copy.
+  --dataset <name>   The dataset to copy. The default is production.
   --to <name>        The dataset in Cloudlake. The default is the same name.
   --private          Require an API token or a sign-in to read the copy.
 
-  Set SANITY_TOKEN to an API token of the Sanity project with the role Viewer.
+  Set IMPORT_TOKEN to an API token of that project with the role Viewer.
   Run the command again to copy later changes. It does not overwrite documents that were
   edited in Cloudlake.
 
-To import a file from "cloudlake export" or "sanity datasets export":
+To import the file of a dataset export:
 
   npx cloudlake import backup.tar.gz [dataset]             Add documents that are missing
-  npx cloudlake import backup.tar.gz [dataset] --replace   Also overwrite documents with the same ID`
+  npx cloudlake import backup.tar.gz [dataset] --replace   Also overwrite documents with the same ID
+
+  What can be imported: https://github.com/kerns/cloudlake/blob/main/docs/moving.md`
 
 const some = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 const megabytes = (bytes) => `${Math.max(1, Math.round(bytes / 1e6))} MB`
@@ -73,21 +75,21 @@ async function move(given) {
     if (site.old.length) {
       throw new Refused(`This code uses packages that are too old:\n${site.old.map(({file, name, version, oldest, current}) => `    ${name} ${version} in ${file}. Use ${oldest} or ${current}`).join('\n')}
 
-Nothing was copied. Update the packages first and check that the site still works
-with Sanity. Then run this command again.`, {old: site.old})
+Nothing was copied. Update the packages first and check that the site still works.
+Then run this command again.`, {old: site.old})
     }
     good('Its package versions are supported')
     for (const {name, version, tested} of site.untested) note(`${name} ${version} is older than ${tested}, the version that Cloudlake is tested with`)
     for (const {name, why} of site.plugins) note(`${name}: ${why}`)
   }
-  const project = given.project ?? sites.find((site) => site.project)?.project ?? (await ask('Sanity project ID (8 letters and digits)', {flag: '--project'}))
-  if (!/^[a-z0-9]{8}$/.test(project ?? '')) throw new Refused('Add --project with the Sanity project ID. It has 8 letters and digits. You find it at sanity.io/manage.', {code: 2, missing: '--project'})
+  const project = given.project ?? sites.find((site) => site.project)?.project ?? (await ask('ID of the project to copy (8 letters and digits)', {flag: '--project'}))
+  if (!/^[a-z0-9]{8}$/.test(project ?? '')) throw new Refused('Add --project with the ID of the project to copy. It has 8 letters and digits. You find it in the settings of that project.', {code: 2, missing: '--project'})
   const dataset = given.dataset ?? sites.find((site) => site.dataset)?.dataset ?? 'production'
 
-  // 2. What is at Sanity.
-  const token = process.env.SANITY_TOKEN?.trim() || (await secret('Sanity API token with the role Viewer (it is not saved)', {flag: 'SANITY_TOKEN, an API token of the Sanity project, to the environment'}))
-  if (!token) throw new Refused('Enter an API token. To create one, open sanity.io/manage, choose API and use the permission Viewer.', {code: 2})
-  say(`\n${bold(`Sanity project ${project}, dataset ${dataset}`)}`)
+  // 2. What is there.
+  const token = process.env.IMPORT_TOKEN?.trim() || (await secret('API token of that project, with the role Viewer (it is not saved)', {flag: 'IMPORT_TOKEN, an API token of the project to copy, to the environment'}))
+  if (!token) throw new Refused('Enter an API token. You create one in the settings of that project, with the role Viewer.', {code: 2})
+  say(`\n${bold(`Project ${project}, dataset ${dataset}`)}`)
   const found = await survey({project, dataset, token}).catch((error) => { throw new Refused(error.message) })
   good(`${some(found.documents, 'document')}, including ${some(found.drafts, 'draft')}, and ${some(found.assets, 'file')} (${megabytes(found.bytes)})`)
   if (found.versions) note(`${some(found.versions, 'document')} in releases will not be copied. To copy them, publish the releases first.`)
@@ -95,8 +97,8 @@ with Sanity. Then run this command again.`, {old: site.old})
   if (found.large.length) note(`${some(found.large.length, 'image')} over 20 MB cannot be resized`)
   if (found.tooLarge.length) throw new Refused(`Files over 100 MB cannot be copied:\n${found.tooLarge.map((name) => `    ${name}`).join('\n')}`)
   if (found.webhooks?.length) good(`${some(found.webhooks.length, 'webhook')}`)
-  if (found.webhooks === undefined) note('This API token cannot read webhooks and CORS origins. Check them at sanity.io/manage under API.')
-  if (found.people) note(`${some(found.people, 'person has', 'people have')} access at Sanity. Invite them again in Cloudlake.`)
+  if (found.webhooks === undefined) note('This API token cannot read webhooks and CORS origins. Check them in the settings of that project.')
+  if (found.people) note(`${some(found.people, 'person has', 'people have')} access to that project. Invite them again in Cloudlake.`)
   note('History and comments will not be copied')
   const {large, tooLarge, webhooks, ...counts} = found
   if (given.check) return finish({checked: true, found: counts})
@@ -128,8 +130,8 @@ with Sanity. Then run this command again.`, {old: site.old})
   clean()
   try {
     let source
-    await during('Fetching from Sanity', async (step) => {
-      await backup({url: 'https://api.sanity.io', atSanity: true, projectId: project, dataset, token, say: (what) => step(`Fetching from Sanity: ${what.toLowerCase()}`)}, archive)
+    await during('Fetching the content', async (step) => {
+      await backup({url: 'https://api.sanity.io', atSanity: true, projectId: project, dataset, token, say: (what) => step(`Fetching the content: ${what.toLowerCase()}`)}, archive)
       mkdirSync(unpacked)
       execFileSync('tar', ['-xzf', archive, '-C', unpacked])
       renameSync(join(unpacked, readdirSync(unpacked)[0]), folder)
@@ -173,7 +175,7 @@ with Sanity. Then run this command again.`, {old: site.old})
     for (const id of Object.keys(state.seen)) if (!there.has(id) && !kept.has(id)) delete state.seen[id]
     state.writing = result.documents.map((one) => one.split(' ')[1])
     save()
-    say(`\n${bold('Compared with Sanity')}`)
+    say(`\n${bold('Compared with the original')}`)
     const documents = source.documents.length - kept.size
     if (result.documents.length) {
       note(`${some(result.documents.length, 'document')} of ${documents} ${result.documents.length === 1 ? 'is' : 'are'} different:`)
@@ -184,7 +186,7 @@ with Sanity. Then run this command again.`, {old: site.old})
       list(result.files)
     } else good(`All ${source.files.length} files match byte for byte`)
     if (result.dangling.length) {
-      note(`${some(result.dangling.length, 'link')} to a document that does not exist at Sanity either:`)
+      note(`${some(result.dangling.length, 'link')} to a document that does not exist in the original either:`)
       list(result.dangling)
     }
     await copyWebhooks()
@@ -203,11 +205,11 @@ with Sanity. Then run this command again.`, {old: site.old})
       say(`  To get a prompt for your coding agent, run: npx cloudlake connect${at} ${folder}`)
     }
     const failed = result.different?.length
-    answer(result, result.checked ? '\nThe check is finished. Nothing was copied.' : failed ? '' : '\nCopied the content. To copy later changes, run this command again. Nothing changed at Sanity.')
+    answer(result, result.checked ? '\nThe check is finished. Nothing was copied.' : failed ? '' : '\nCopied the content. To copy later changes, run this command again. The original was not changed.')
     if (failed) throw new Refused('Some content did not arrive. Run this command again.')
   }
 
-  /** The website may still read from Sanity, so they wait until somebody switches them on. */
+  /** The website may still read from the other project, so they wait until somebody switches them on. */
   async function copyWebhooks() {
     if (!found.webhooks?.length) return
     const path = `/v2025-02-19/hooks/projects/${own}`
@@ -220,7 +222,7 @@ with Sanity. Then run this command again.`, {old: site.old})
       await call(path, 'POST', hook).then(() => made++, (error) => note(`${hook.name} could not be created: ${error.message}`))
     }
     if (made) good(`Created ${some(made, 'webhook')}, turned off. When your website uses Cloudlake, run: npx cloudlake webhooks on <name>`)
-    if (unsigned.length) note(`Sanity did not return a secret for ${unsigned.join(', ')}. If your website checks signatures, create the webhook again with HOOK_SECRET`)
+    if (unsigned.length) note(`The project did not give a secret for ${unsigned.join(', ')}. If your website checks signatures, create the webhook again with HOOK_SECRET`)
     for (const {name, why} of skip) note(`${name}: ${why}`)
   }
 }

@@ -20,11 +20,11 @@ const ID = /(?<![a-zA-Z0-9])(?:projectId|PROJECT_ID)\b[^\n]{0,60}?["'=]\s*([a-z0
 const DATASET = /(?<![a-zA-Z0-9])(?:dataset|DATASET)\b[^\n]{0,60}?["'=]\s*([a-z0-9][a-z0-9_-]{0,63})(?=["'\s]|$)/gm
 
 const AT_SANITY = {
-  '@sanity/assist': 'AI Assist runs on Sanity\'s servers. Remove it from the Studio.',
+  '@sanity/assist': 'Cloudlake does not support AI Assist. Remove it from the Studio.',
   '@sanity/vercel-protection-bypass': 'Not tested with Cloudlake.',
-  '@sanity/functions': 'Functions run at Sanity. Cloudlake does not support them.',
-  '@sanity/blueprints': 'Blueprints describe resources at Sanity. Cloudlake does not support them.',
-  '@sanity/embeddings-index-ui': 'The embeddings index runs at Sanity. Cloudlake does not support it.',
+  '@sanity/functions': 'Cloudlake does not support Functions.',
+  '@sanity/blueprints': 'Cloudlake does not support Blueprints.',
+  '@sanity/embeddings-index-ui': 'Cloudlake does not support the embeddings index.',
 }
 const LINES = [
   [/\bcreateClient\s*\(/, 'client', 'give the client Cloudlake\'s address'],
@@ -32,7 +32,7 @@ const LINES = [
   [/\bdefineConfig\s*\((?=[\s\S]*projectId)/, 'studio', 'give the Studio Cloudlake\'s address'],
   [/(?:cdn|\*)\.sanity\.io/, 'address', 'allow or use Cloudlake\'s address here'],
   [/\b(?:api|apicdn)\.sanity\.io/, 'address', 'use Cloudlake\'s address here'],
-  [/sanity\.build|sanity-cdn\.com/, 'address', 'loads code from Sanity while building or running'],
+  [/sanity\.build|sanity-cdn\.com/, 'address', 'loads code from another server while building or running'],
   [/\/graphql\/|deploy-graphql/, 'graphql', 'Cloudlake has no GraphQL API'],
 ]
 

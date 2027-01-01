@@ -348,7 +348,7 @@ function nextSteps(name, here, folder, site, failed) {
     ...(folder ? [[`${way === '.' ? '' : `cd ${way} && `}npm run dev`, site ? 'Start the website and the Studio on this computer' : 'Start the Studio on this computer']] : []),
     ...(site ? [[`${way === '.' ? '' : `cd ${way} && `}npm run deploy`, 'Publish both again after you change their code']]
       : folder ? [[`npx cloudlake deploy ${way} ${at}`, 'Publish the Studio, now or after you change its code']] : []),
-    ...(here.project ? [[`npx cloudlake import ${at} --site .`, `Copy the content of Sanity project ${here.project}, which this folder uses`]] : []),
+    ...(here.project ? [[`npx cloudlake import ${at} --site .`, `Import the content of project ${here.project}, which this folder uses`]] : []),
     ...(here.packages && here.uses ? [[`npx cloudlake connect ${at}`, 'Get a prompt that tells your coding agent how to connect this website']]
       : folder ? [] : [[`npx cloudlake connect ${at} <folder>`, 'Get a prompt that tells your coding agent how to connect a website or Studio']]),
   ]

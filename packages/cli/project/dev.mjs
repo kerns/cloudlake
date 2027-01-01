@@ -16,6 +16,7 @@ const verbose = process.argv.includes('--verbose')
 // The setup of Cloudlake also starts a Studio alone with this, and comes back to its own menu.
 const alone = process.argv.slice(2).find((one) => !one.startsWith('-'))
 const back = process.env.CLOUDLAKE_SETUP
+const both = alone ? 'the Studio' : 'the website and the Studio'
 const places = {website: join(import.meta.dirname, 'website'), studio: alone ? resolve(alone) : join(import.meta.dirname, 'studio')}
 const running = []
 let stopping = false
@@ -28,12 +29,15 @@ const print = (text) => { menu?.clear(); console.log(text); menu?.draw() }
 const stop = (code = 0) => {
   if (stopping) return
   stopping = true
-  if (menu) menu.close()
-  else if (quiet) process.stdin.off('data', wait).setRawMode(false).pause()
+  // Their addresses stay on the screen, so it has to say that nothing is there any more.
+  if (menu) {
+    menu.close()
+    if (!code || code === 130) console.log(`  Stopped ${both}.${back ? '' : ' To start again, run: npm run dev'}\n`)
+  } else if (quiet) process.stdin.off('data', wait).setRawMode(false).pause()
   for (const child of running) child.kill()
   process.exitCode = code
 }
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => stop())
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => stop())
 
 /**
  * Starts a program of a package. With `address`, it is quiet until it says that
@@ -91,7 +95,7 @@ while (await used(port)) port++
 // Keys do nothing yet, and should not end up on the screen either.
 if (quiet) process.stdin.setRawMode(true).on('data', wait).resume()
 
-console.log(styleText('dim', `\n  Starting ${alone ? 'the Studio' : 'the website and the Studio'}…`))
+console.log(styleText('dim', `\n  Starting ${both}…`))
 const website = alone ? undefined : `http://localhost:${port}`
 if (website) {
   // At this level it says nothing but mistakes, and those in full.
@@ -162,6 +166,6 @@ function choices(items) {
 }
 if (!stopping) {
   // Everything the two say would push a menu around.
-  if (quiet) menu = choices([...all.map(([name, url]) => [`Open the ${name}`, url]), [back ? 'Stop, and go back to the setup' : 'Stop']])
+  if (quiet) menu = choices([...all.map(([name, url]) => [`Open the ${name}`, url]), [`Stop ${both}${back ? ', and go back to the setup' : ''}`]])
   else console.log(`  ${styleText('dim', 'Press Ctrl+C to stop')}\n`)
 }
