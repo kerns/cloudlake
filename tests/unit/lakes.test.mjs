@@ -1,6 +1,7 @@
 // How the commands talk to a Cloudlake, with Cloudflare and the server played by a few lines.
 import {createHash} from 'node:crypto'
 import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
+import {createServer} from 'node:net'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {afterEach, expect, it, vi} from 'vitest'
@@ -94,4 +95,22 @@ it('finds the project of a folder, and leaves -c out of its advice there', async
   expect(which(lake)).toBe(' -c notes')
   expect(which({...lake, only: true})).toBe('')
   cwd.mockRestore()
+})
+
+it('says that a project runs only when its process is there and its addresses answer', async () => {
+  const {running} = await import('../../packages/cli/src/places.mjs')
+  const folder = join(own, 'running')
+  mkdirSync(join(folder, 'node_modules'), {recursive: true})
+  expect(await running(folder)).toBeUndefined()
+  const server = createServer().listen(0, 'localhost')
+  await new Promise((resolve) => server.on('listening', resolve))
+  const note = (pid) => writeFileSync(join(folder, 'node_modules/.cloudlake-dev.json'), JSON.stringify({pid, studio: `http://localhost:${server.address().port}`}))
+  note(process.pid)
+  expect(await running(folder)).toMatchObject({pid: process.pid})
+  note(2 ** 30)
+  expect(await running(folder)).toBeUndefined()
+  // Left behind by a crash, and another program has the number now.
+  note(process.pid)
+  await new Promise((resolve) => server.close(resolve))
+  expect(await running(folder)).toBeUndefined()
 })

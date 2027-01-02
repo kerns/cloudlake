@@ -1,6 +1,7 @@
 // Where things are: this package, and the source code of Cloudlake when it runs from there.
 import {spawnSync} from 'node:child_process'
 import {appendFileSync, existsSync, readFileSync, readdirSync, realpathSync} from 'node:fs'
+import {connect} from 'node:net'
 import {basename, dirname, join, relative, resolve, sep} from 'node:path'
 
 export const root = resolve(import.meta.dirname, '..')
@@ -53,11 +54,22 @@ export function localProject(from = process.cwd(), {inside: deeper = false} = {}
   }
   return inside.length === 1 ? inside[0] : undefined
 }
-/** What `npm run dev` says about itself while it runs: {pid, website, studio}. */
-export function running(folder) {
+/** Whether something listens at an address on this computer. */
+const answersAt = (url) => new Promise((resolve) => {
+  const socket = connect({host: 'localhost', port: Number(new URL(url).port)})
+  socket.setTimeout(1000, () => socket.destroy())
+  socket.on('connect', () => resolve(true)).on('error', () => resolve(false)).on('close', () => resolve(false))
+  socket.on('connect', () => socket.destroy())
+})
+/**
+ * What `npm run dev` of this folder runs: {pid, website, studio}. It leaves a note, which a crash can leave behind.
+ * So its process has to be there, and its addresses have to answer.
+ */
+export async function running(folder) {
   try {
     const it = JSON.parse(readFileSync(join(folder, 'node_modules/.cloudlake-dev.json'), 'utf8'))
     process.kill(it.pid, 0)
-    return it
+    const all = await Promise.all([it.website, it.studio].filter(Boolean).map(answersAt))
+    return all.every(Boolean) ? it : undefined
   } catch {}
 }

@@ -19,7 +19,7 @@ export async function run({values: given, positionals: [path]}) {
   if (!existsSync(from) || !statSync(from).isDirectory()) throw new Refused(`The folder ${from} does not exist`, {code: 2})
   const it = localProject(from, {inside: true})
   if (!it) throw new Refused(`There is no project in ${from}. Go to the folder that "npx cloudlake create" made, or give it: npx cloudlake dev <folder>`, {code: 2})
-  const up = running(it.folder)
+  const up = await running(it.folder)
   if (up) return say(`It is running already:\n${[up.website, up.studio].filter(Boolean).map((url) => `  ${url}`).join('\n')}`)
   if (!existsSync(join(it.folder, 'node_modules'))) throw new Refused(`Its packages are not installed. In ${it.folder}, run: npm install`, {code: 2})
   const code = await new Promise((resolve) => spawn(process.execPath, [...(it.alone ? [join(root, 'project/dev.mjs'), it.folder] : [join(it.folder, 'dev.mjs')]), ...(given.verbose ? ['--verbose'] : [])], {cwd: it.folder, stdio: 'inherit'}).on('exit', resolve))

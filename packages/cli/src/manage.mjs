@@ -70,7 +70,7 @@ export const status = {
     const online = (one) => one && fetch(`${one.url}/cloudlake-notices.txt`, {method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(8000)}).then(({status}) => status < 500, () => false)
     const theirs = Promise.all([online(lake.website), online(lake.studio)])
     const at = localProject(undefined, {inside: true})
-    const local = at && [lake.url, lake.workersUrl].includes(at.address) ? {folder: at.folder, ...running(at.folder)} : undefined
+    const local = at && [lake.url, lake.workersUrl].includes(at.address) ? {folder: at.folder, ...(await running(at.folder))} : undefined
     const {project} = await connection()
     const base = `/v1/projects/${project}`
     const [people, all, day, ai] = up ? await Promise.all([call(`${base}/members`), call('/v1/datasets'), call(`${base}/log/summary`), call(`${base}/ai`).catch(() => undefined)]) : []
